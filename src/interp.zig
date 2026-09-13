@@ -317,6 +317,31 @@ pub const Interp = struct {
             }
         }
 
+        // Duration scaling: number * duration, duration * number,
+        // duration / number.
+        if (op == .mul or op == .div) {
+            const lt = temporalValueOf(lv);
+            const rt = temporalValueOf(rv);
+            // duration op number
+            if (lt != null and rt == null and rv == .number) {
+                const n = num.Impl.toF64(rv.number);
+                const is_div = op == .div;
+                if (is_div and n == 0) return .null_v;
+                if (temporal.scaleDuration(lt.?, n, is_div)) |scaled| {
+                    return temporalToValue(scaled);
+                }
+                return .null_v;
+            }
+            // number op duration (only mul is defined)
+            if (op == .mul and rt != null and lt == null and lv == .number) {
+                const n = num.Impl.toF64(lv.number);
+                if (temporal.scaleDuration(rt.?, n, false)) |scaled| {
+                    return temporalToValue(scaled);
+                }
+                return .null_v;
+            }
+        }
+
         switch (op) {
             .eq => return .{ .bool_v = value.valuesEqual(lv, rv) },
             .neq => return .{ .bool_v = !value.valuesEqual(lv, rv) },

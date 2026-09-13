@@ -649,6 +649,26 @@ pub fn sub(a: Value, b: Value) ?Value {
     return null;
 }
 
+/// Scales a duration by a numeric factor. Returns null for non-duration
+/// values or division producing non-integral month counts.
+pub fn scaleDuration(v: Value, factor: f64, is_div: bool) ?Value {
+    switch (v) {
+        .ym => |d| {
+            const f = if (is_div) 1.0 / factor else factor;
+            const scaled: f64 = @as(f64, @floatFromInt(d.months)) * f;
+            if (scaled != @floor(scaled) or scaled > 1e15 or scaled < -1e15) return null;
+            return .{ .ym = .{ .months = @intFromFloat(scaled) } };
+        },
+        .dt => |d| {
+            const f = if (is_div) 1.0 / factor else factor;
+            const scaled: f64 = @as(f64, @floatFromInt(d.total_nanos)) * f;
+            if (!std.math.isFinite(scaled) or @abs(scaled) > 9e37) return null;
+            return .{ .dt = .{ .total_nanos = @intFromFloat(scaled) } };
+        },
+        else => return null,
+    }
+}
+
 // -{10,} calendar extraction
 
 /// 1-based day within the year.

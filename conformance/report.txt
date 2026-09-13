@@ -1,4 +1,4 @@
-total: 3334  passed: 2133  failed: 1201  conformance: 64.0%
+total: 3334  passed: 2240  failed: 1094  conformance: 67.2%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -820,26 +820,6 @@ FAIL 0072-feel-in#number_002: expr=1 in [[2..4], [1..3]]
   want (boolean): true
 FAIL 0072-feel-in#number_002_a: expr=5 in [[2..4], [1..3]]
   want (boolean): false
-FAIL 0072-feel-in#number_003: expr=1 in <= 10
-  want (boolean): true
-FAIL 0072-feel-in#number_003_1: expr=10 in <= 10
-  want (boolean): true
-FAIL 0072-feel-in#number_003_a: expr=11 in <= 10
-  want (boolean): false
-FAIL 0072-feel-in#number_004: expr=1 in < 10
-  want (boolean): true
-FAIL 0072-feel-in#number_004_a: expr=10 in < 10
-  want (boolean): false
-FAIL 0072-feel-in#number_005: expr=11 in >= 10
-  want (boolean): true
-FAIL 0072-feel-in#number_005_1: expr=10 in >= 10
-  want (boolean): true
-FAIL 0072-feel-in#number_005_a: expr=9 in >= 10
-  want (boolean): false
-FAIL 0072-feel-in#number_006: expr=11 in > 10
-  want (boolean): true
-FAIL 0072-feel-in#number_006_a: expr=10 in > 10
-  want (boolean): false
 FAIL 0072-feel-in#number_014: expr=10 in (1, < 5, >=10)
   want (boolean): true
 FAIL 0072-feel-in#number_015_a: expr=10 in =10
@@ -857,26 +837,6 @@ FAIL 0072-feel-in#number_016_c: expr=10 in !=11
 FAIL 0072-feel-in#string_002: expr="b" in [["f".."h"], ["a".."c"]]
   want (boolean): true
 FAIL 0072-feel-in#string_002_a: expr="i" in [["f".."h"], ["a".."c"]]
-  want (boolean): false
-FAIL 0072-feel-in#string_003: expr="a" in <= "b"
-  want (boolean): true
-FAIL 0072-feel-in#string_003_1: expr="b" in <= "b"
-  want (boolean): true
-FAIL 0072-feel-in#string_003_a: expr="c" in <= "b"
-  want (boolean): false
-FAIL 0072-feel-in#string_004: expr="a" in < "b"
-  want (boolean): true
-FAIL 0072-feel-in#string_004_a: expr="b" in < "b"
-  want (boolean): false
-FAIL 0072-feel-in#string_005: expr="b" in >= "a"
-  want (boolean): true
-FAIL 0072-feel-in#string_005_1: expr="b" in >= "b"
-  want (boolean): true
-FAIL 0072-feel-in#string_005_a: expr="a" in >= "b"
-  want (boolean): false
-FAIL 0072-feel-in#string_006: expr="b" in > "a"
-  want (boolean): true
-FAIL 0072-feel-in#string_006_a: expr="b" in > "b"
   want (boolean): false
 FAIL 0072-feel-in#string_014: expr="d" in ("c", < "c", >="d")
   want (boolean): true
@@ -910,26 +870,6 @@ FAIL 0072-feel-in#date_002: expr=date("2018-12-11") in [[date("2018-12-05") .. d
   want (boolean): true
 FAIL 0072-feel-in#date_002_a: expr=date("2018-12-04") in [[date("2018-12-05") .. date("2018-12-07")], [date("2018-12-10") .. date("2018-12-12")]]
   want (boolean): false
-FAIL 0072-feel-in#date_003: expr=date("2018-12-04") in <= date("2018-12-05")
-  want (boolean): true
-FAIL 0072-feel-in#date_003_1: expr=date("2018-12-04") in <= date("2018-12-04")
-  want (boolean): true
-FAIL 0072-feel-in#date_003_a: expr=date("2018-12-05") in <= date("2018-12-04")
-  want (boolean): false
-FAIL 0072-feel-in#date_004: expr=date("2018-12-01") in < date("2018-12-10")
-  want (boolean): true
-FAIL 0072-feel-in#date_004_a: expr=date("2018-12-10") in < date("2018-12-10")
-  want (boolean): false
-FAIL 0072-feel-in#date_005: expr=date("2018-12-11") in >= date("2018-12-10")
-  want (boolean): true
-FAIL 0072-feel-in#date_005_1: expr=date("2018-12-10") in >= date("2018-12-10")
-  want (boolean): true
-FAIL 0072-feel-in#date_005_a: expr=date("2018-12-09") in >= date("2018-12-10")
-  want (boolean): false
-FAIL 0072-feel-in#date_006: expr=date("2018-12-11") in > date("2018-12-10")
-  want (boolean): true
-FAIL 0072-feel-in#date_006_a: expr=date("2018-12-10") in > date("2018-12-10")
-  want (boolean): false
 FAIL 0072-feel-in#date_014: expr=date("2018-12-05") in (date("2018-12-04"), >=date("2018-12-05"))
   want (boolean): true
 FAIL 0072-feel-in#date_014_a: expr=date("2018-12-05") in (date("2018-12-04"), >=date("2018-12-06"))
@@ -950,26 +890,6 @@ FAIL 0072-feel-in#time_002: expr=time("10:30:11") in [[time("10:30:05") .. time(
   want (boolean): true
 FAIL 0072-feel-in#time_002_a: expr=time("10:30:04") in [[time("10:30:05") .. time("10:30:07")], [time("10:30:10") .. time("10:30:12")]]
   want (boolean): false
-FAIL 0072-feel-in#time_003: expr=time("10:30:04") in <= time("10:30:05")
-  want (boolean): true
-FAIL 0072-feel-in#time_003_1: expr=time("10:30:04") in <= time("10:30:04")
-  want (boolean): true
-FAIL 0072-feel-in#time_003_a: expr=time("10:30:05") in <= time("10:30:04")
-  want (boolean): false
-FAIL 0072-feel-in#time_004: expr=time("10:30:01") in < time("10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#time_004_a: expr=time("10:30:10") in < time("10:30:10")
-  want (boolean): false
-FAIL 0072-feel-in#time_005: expr=time("10:30:11") in >= time("10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#time_005_1: expr=time("10:30:10") in >= time("10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#time_005_a: expr=time("10:30:09") in >= time("10:30:10")
-  want (boolean): false
-FAIL 0072-feel-in#time_006: expr=time("10:30:11") in > time("10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#time_006_a: expr=time("10:30:10") in > time("10:30:10")
-  want (boolean): false
 FAIL 0072-feel-in#time_014: expr=time("10:30:05") in (time("10:30:04"), >=time("10:30:05"))
   want (boolean): true
 FAIL 0072-feel-in#time_014_a: expr=time("10:30:05") in (time("10:30:04"), >=time("10:30:06"))
@@ -989,26 +909,6 @@ FAIL 0072-feel-in#time_016_c: expr=@"10:30:05" in !=@"10:30:06"
 FAIL 0072-feel-in#dateTime_002: expr=date and time("2018-12-08T10:30:11") in [[date and time("2018-12-08T10:30:05") .. date and time("2018-12-08T10:30:07")], [date and time("2018-12-08T10:30:10") .. date and time("2018-12-08T10:30:12")]]
   want (boolean): true
 FAIL 0072-feel-in#dateTime_002_a: expr=date and time("2018-12-08T10:30:04") in [[date and time("2018-12-08T10:30:05") .. date and time("2018-12-08T10:30:07")], [date and time("2018-12-08T10:30:10") .. date and time("2018-12-08T10:30:12")]]
-  want (boolean): false
-FAIL 0072-feel-in#dateTime_003: expr=date and time("2018-12-08T10:30:04") in <= date and time("2018-12-08T10:30:05")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_003_1: expr=date and time("2018-12-08T10:30:04") in <= date and time("2018-12-08T10:30:04")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_003_a: expr=date and time("2018-12-08T10:30:05") in <= date and time("2018-12-08T10:30:04")
-  want (boolean): false
-FAIL 0072-feel-in#dateTime_004: expr=date and time("2018-12-08T10:30:01") in < date and time("2018-12-08T10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_004_a: expr=date and time("2018-12-08T10:30:10") in < date and time("2018-12-08T10:30:10")
-  want (boolean): false
-FAIL 0072-feel-in#dateTime_005: expr=date and time("2018-12-08T10:30:11") in >= date and time("2018-12-08T10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_005_1: expr=date and time("2018-12-08T10:30:10") in >= date and time("2018-12-08T10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_005_a: expr=date and time("2018-12-08T10:30:09") in >= date and time("2018-12-08T10:30:10")
-  want (boolean): false
-FAIL 0072-feel-in#dateTime_006: expr=date and time("2018-12-08T10:30:11") in > date and time("2018-12-08T10:30:10")
-  want (boolean): true
-FAIL 0072-feel-in#dateTime_006_a: expr=date and time("2018-12-08T10:30:10") in > date and time("2018-12-08T10:30:10")
   want (boolean): false
 FAIL 0072-feel-in#dateTime_014: expr=date and time("2018-12-08T10:30:05") in (date and time("2018-12-08T10:30:04"), >=date and time("2018-12-08T10:30:05"))
   want (boolean): true
@@ -1042,7 +942,7 @@ FAIL 0072-feel-in#list_016_c: expr=[1,2,3] in !=[1,2,3,4]
   want (boolean): true
 FAIL 0072-feel-in#context_001: expr={a: "foo"}
   want (): 
-  0072-feel-in: 129/242
+  0072-feel-in: 179/242
 FAIL #: expr=
   want (): 
 FAIL #: expr=
@@ -1082,26 +982,6 @@ FAIL 0072-feel-in#ym_duration_002: expr=duration("P11Y") in [[duration("P5Y") ..
   want (boolean): true
 FAIL 0072-feel-in#ym_duration_002_a: expr=duration("P4Y") in [[duration("P5Y") .. duration("P7Y")], [duration("P10Y") .. duration("P12Y")]]
   want (boolean): false
-FAIL 0072-feel-in#ym_duration_003: expr=duration("P4Y") in <= duration("P5Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_003_1: expr=duration("P4Y") in <= duration("P4Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_003_a: expr=duration("P5Y") in <= duration("P4Y")
-  want (boolean): false
-FAIL 0072-feel-in#ym_duration_004: expr=duration("P1Y") in < duration("P10Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_004_a: expr=duration("P10Y") in < duration("P10Y")
-  want (boolean): false
-FAIL 0072-feel-in#ym_duration_005: expr=duration("P11Y") in >= duration("P10Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_005_1: expr=duration("P10Y") in >= duration("P10Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_005_a: expr=duration("P9Y") in >= duration("P10Y")
-  want (boolean): false
-FAIL 0072-feel-in#ym_duration_006: expr=duration("P11Y") in > duration("P10Y")
-  want (boolean): true
-FAIL 0072-feel-in#ym_duration_006_a: expr=duration("P10Y") in > duration("P10Y")
-  want (boolean): false
 FAIL 0072-feel-in#ym_duration_014: expr=duration("P5Y") in (duration("P4Y"), >=duration("P5Y"))
   want (boolean): true
 FAIL 0072-feel-in#ym_duration_014_a: expr=duration("P5Y") in (duration("P4Y"), >=duration("P6Y"))
@@ -1109,26 +989,6 @@ FAIL 0072-feel-in#ym_duration_014_a: expr=duration("P5Y") in (duration("P4Y"), >
 FAIL 0072-feel-in#dt_duration_002: expr=duration("P11D") in [[duration("P5D") .. duration("P7D")], [duration("P10D") .. duration("P12D")]]
   want (boolean): true
 FAIL 0072-feel-in#dt_duration_002_a: expr=duration("P4D") in [[duration("P5D") .. duration("P7D")], [duration("P10D") .. duration("P12D")]]
-  want (boolean): false
-FAIL 0072-feel-in#dt_duration_003: expr=duration("P4D") in <= duration("P5D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_003_1: expr=duration("P4D") in <= duration("P4D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_003_a: expr=duration("P5D") in <= duration("P4D")
-  want (boolean): false
-FAIL 0072-feel-in#dt_duration_004: expr=duration("P1D") in < duration("P10D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_004_a: expr=duration("P10D") in < duration("P10D")
-  want (boolean): false
-FAIL 0072-feel-in#dt_duration_005: expr=duration("P11D") in >= duration("P10D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_005_1: expr=duration("P10D") in >= duration("P10D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_005_a: expr=duration("P9D") in >= duration("P10D")
-  want (boolean): false
-FAIL 0072-feel-in#dt_duration_006: expr=duration("P11D") in > duration("P10D")
-  want (boolean): true
-FAIL 0072-feel-in#dt_duration_006_a: expr=duration("P10D") in > duration("P10D")
   want (boolean): false
 FAIL 0072-feel-in#dt_duration_014: expr=duration("P5D") in (duration("P4D"), >=duration("P5D"))
   want (boolean): true
@@ -1146,7 +1006,7 @@ FAIL 0072-feel-in#dt_duration_016_b: expr=@"P5D" in (!=@"P5D")
   want (boolean): false
 FAIL 0072-feel-in#dt_duration_016_c: expr=@"P5D" in !=@"P6D"
   want (boolean): true
-  0072-feel-in: 51/85
+  0072-feel-in: 71/85
   0073-feel-comments: 3/3
 FAIL 0074-feel-properties#context_001: expr={a: "foo"}
   want (): 
@@ -1608,90 +1468,16 @@ FAIL 0098-feel-week-of-year-function#datetime_005: expr=week of year(date: @"201
 FAIL 0099-arithmetic-negation#decision_008: expr=-{a: 1}
   want (): 
   0099-arithmetic-negation: 13/14
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_001: expr=10 * @"P1D"
-  want (duration): P10D
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_002: expr=10 * @"-P1D"
-  want (duration): -P10D
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_003: expr=-10 * @"-P1D"
-  want (duration): P10D
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_004: expr=24 * @"PT1H"
-  want (duration): P1D
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_005: expr=26 * @"PT1H"
-  want (duration): P1DT2H
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_006: expr=0 * @"P1D"
-  want (duration): P0D
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_007: expr=1.5 * @"P4DT1H"
-  want (duration): P6DT1H30M
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_008: expr=2.5 * @"PT23H"
-  want (duration): P2DT9H30M
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_001: expr=@"P1D" * 10
-  want (duration): P10D
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_002: expr=@"-P1D" * 10
-  want (duration): -P10D
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_003: expr=@"-P1D" * -10
-  want (duration): P10D
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_004: expr=@"PT1H" * 24
-  want (duration): P1D
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_005: expr=@"PT1H" * 26
-  want (duration): P1DT2H
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_006: expr=@"P1D" * 0
-  want (duration): P0D
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_007: expr=@"P4DT1H" * 1.5
-  want (duration): P6DT1H30M
-FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_008: expr=@"PT23H" * 2.5
-  want (duration): P2DT9H30M
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_001: expr=10 * @"P1Y"
-  want (duration): P10Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_002: expr=10 * @"-P1Y"
-  want (duration): -P10Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_003: expr=-10 * @"-P1Y"
-  want (duration): P10Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_004: expr=12 * @"P1M"
-  want (duration): P1Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_005: expr=24 * @"P1M"
-  want (duration): P2Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_006: expr=26 * @"P1M"
-  want (duration): P2Y2M
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_007: expr=0 * @"P1M"
-  want (duration): P0Y
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_008: expr=1.5 * @"P2M"
-  want (duration): P3M
-FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_009: expr=-1.5 * @"P2M"
-  want (duration): -P3M
 FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_010: expr=-2.5 * @"P1Y11M"
   want (duration): -P4Y9M
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_001: expr=@"P1Y" * 10
-  want (duration): P10Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_002: expr=@"-P1Y" * 10
-  want (duration): -P10Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_003: expr=@"-P1Y" * -10
-  want (duration): P10Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_004: expr=@"P1M" * 12
-  want (duration): P1Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_005: expr=@"P1M" * 24
-  want (duration): P2Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_006: expr=@"P1M" * 26
-  want (duration): P2Y2M
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_007: expr=@"P1M" * 0
-  want (duration): P0Y
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_008: expr=@"P2M" * 1.5
-  want (duration): P3M
-FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_009: expr=@"P2M" * -1.5
-  want (duration): -P3M
 FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_010: expr=@"P1Y11M" * -2.5
   want (duration): -P4Y9M
-FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_001: expr=@"P10Y" / 10
-  want (duration): P1Y
 FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_003: expr=@"P10Y11M" / 2.5
   want (duration): P4Y4M
 FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_004: expr=@"P10Y11M" / -2.5
   want (duration): -P4Y4M
 FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_ymDuration_001: expr=@"P10Y" / @"P5Y"
   want (decimal): 2
-FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_number_001: expr=@"P10D" / 10
-  want (duration): P1D
-FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_number_003: expr=@"P10DT23H" / 2.5
-  want (duration): P4DT9H12M
 FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_dtDuration_001: expr=@"P10D" / @"P5D"
   want (decimal): 2
 FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_009: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" + @"P1M")
@@ -1858,7 +1644,7 @@ FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_list: expr={a: 10}
   want (): 
 FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_context: expr={a: 10}
   want (): 
-  0100-arithmetic: 251/376
+  0100-arithmetic: 288/376
 FAIL #: expr=
   want (): 
   : 0/1

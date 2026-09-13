@@ -526,6 +526,29 @@ pub const Parser = struct {
 
         if (self.atKind(.kw_in)) {
             self.pos += 1;
+
+            // `in <= expr` / `in >= expr` / `in < expr` / `in > expr`:
+            // comparison operator acts as an open-ended interval test.
+            const cmp_ops = [_]struct { k: Kind, op: ast.BinaryOp }{
+                .{ .k = .lte, .op = .lte },
+                .{ .k = .lt, .op = .lt },
+                .{ .k = .gte, .op = .gte },
+                .{ .k = .gt, .op = .gt },
+            };
+            var is_cmp = false;
+            inline for (cmp_ops) |co| {
+                if (self.atKind(co.k)) {
+                    is_cmp = true;
+                    self.pos += 1;
+                    const rhs = (try self.rule(.additive)) orelse {
+                        self.fail("expected expression after comparison in 'in'");
+                        self.pos = start_pos;
+                        return null;
+                    };
+                    return try self.mkNode(lhs.span.start, .{ .binary = .{ .op = co.op, .lhs = lhs, .rhs = rhs } });
+                }
+            }
+
             const options = (try self.rule(.in_rhs)) orelse {
                 self.fail("expected membership test after 'in'");
                 self.pos = start_pos;

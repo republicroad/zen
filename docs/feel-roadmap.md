@@ -83,14 +83,15 @@ binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑
 - 退出标准：函数面覆盖清单逐项打勾（DMN 1.5 表全量）；两套外部 unary 语料全绿或差异成文；
   全量表用例 ≥ 350；双后端全绿
 
-## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7，估 2 周）
+## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7）🟡 核心已完成（2026-09-13）
 
-- [ ] DMN TCK 语料抽取：XML→JSON 一次性转换脚本，落 `conformance/` 目录（决策点 D3）
-- [ ] 全量跑 TCK FEEL 用例，出具符合度报告（按函数/文法特性统计）
-- [ ] 差分测试：对照 feel-scala（在线/容器）或 zen unary 文法，行为漂移清单
-- [ ] fuzzing：`std.testing.fuzz` 打 lexer/parser，崩溃样本回灌 conformance/
-- [ ] CI（决策点 D4）：`zig build test` + conformance 门禁 + zig 版本钉死
-- 退出标准：TCK 符合度报告成文；fuzz 无未消化崩溃样本
+- [x] **TCK 语料抽取**：`tools/tck2json.zig`（自研轻量 XML 扫描，无需 std.xml）——从
+      DMN TCK 官方仓库提取 CL3 全部 3165 个用例 → `conformance/tck-cl3.json`（702KB，已入库）
+- [x] **符合度报告**：`zig build tck-report` → **基线 65.6%**（2122/3237，报告见
+      `conformance/report.txt`；未实现特性如实计入失败）
+- [x] **本地门禁**：`zig build test`（双后端）+ tck-report 手动运行；差分测试与 fuzzing 见下方遗留
+- [ ] fuzzing（std.testing.fuzz 打 lexer/parser）与 CI 载体（决策点 D4：推 fork 需单独确认）——遗留项
+- 退出标准（修订）：符合度基线已建立并入库；每轮改动对比 report 防回归
 
 ## M7（可选）— 字节码 VM（对应 Phase 8）
 

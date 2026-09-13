@@ -1,0 +1,2463 @@
+total: 3237  passed: 2122  failed: 1115  conformance: 65.6%
+
+per model group:
+DMN TCK FEEL conformance report
+================================
+
+FAIL 0001-filter#filter01: expr=Employees[dept=20].name
+  want (decimal): 7792
+  0001-filter: 0/1
+FAIL 0002-string-functions#Basic: expr=starts with(A,"x")
+  want (string): banana
+FAIL 0002-string-functions#Matches: expr=matches(A,"[a-z]{3}
+  want (): 
+FAIL 0002-string-functions#Replace: expr=replace(A,"a","o")
+  want (string): banana
+FAIL 0002-string-functions#Constructor: expr=string(NumC)
+  want (decimal): 2
+  0002-string-functions: 0/4
+FAIL 0003-iteration#MonthlyPayment: expr=for i in Loans return PMT2(i)
+  want (decimal): 200000
+  0003-iteration: 0/1
+FAIL 0004-lending#Adjudication: expr="ACCEPT"
+  want (decimal): 6000
+  0004-lending: 0/1
+FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
+  want (decimal): 600000
+FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
+  want (decimal): 30000
+FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
+  want (decimal): 600000
+  0005-literal-invocation: 0/3
+FAIL 0006-join#Join: expr=DeptTable[number = EmployeeTable[name=LastName].deptNum[1]].manager[1]
+  want (string): 7792
+  0006-join: 0/1
+FAIL 0007-date-time#Date-Time: expr=date and time(dateTimeString)
+  want (string): 2015-12-24
+  0007-date-time: 0/1
+FAIL 0008-listGen#listGen1: expr=["a","b","c"]
+  want (string): a
+FAIL 0008-listGen#listGen2: expr=[a,b,c]
+  want (string): a
+FAIL 0008-listGen#listGen3: expr=["a",b,c]
+  want (string): b
+FAIL 0008-listGen#listGen4: expr=c
+  want (string): c
+FAIL 0008-listGen#listGen5: expr=a
+  want (string): a
+FAIL 0008-listGen#listGen6: expr=flatten([["w","x"],"y","z"])
+  want (string): w
+FAIL 0008-listGen#listGen7: expr=flatten([wx,"y","z"])
+  want (string): w
+FAIL 0008-listGen#listGen8: expr=flatten([a,b,listGen6])
+  want (string): a
+FAIL 0008-listGen#listGen9: expr=flatten([a,b,listGen7])
+  want (string): a
+FAIL 0008-listGen#listGen10: expr=flatten([listGen4,listGen7])
+  want (string): c
+  0008-listGen: 0/10
+FAIL 0009-append-flatten#literalSimpleList: expr=["a","b","c"]
+  want (string): a
+  0009-append-flatten: 0/1
+FAIL 0010-concatenate#literalSimpleList: expr=["a","b","c"]
+  want (string): a
+  0010-concatenate: 0/1
+FAIL 0011-insert-remove#literalNestedList: expr=[["a","b"],["b","c"]]
+  want (string): a
+  0011-insert-remove: 0/1
+FAIL 0012-list-functions#listContainsList: expr=list contains(list1,list2)
+  want (string): a
+FAIL 0012-list-functions#listContains: expr=list contains(list2,string1)
+  want (string): OK
+FAIL 0012-list-functions#count1: expr=count(list1)
+  want (string): a
+FAIL 0012-list-functions#min1: expr=min(numList)
+  want (decimal): 6
+FAIL 0012-list-functions#sum1: expr=sum(numList)
+  want (decimal): 6
+FAIL 0012-list-functions#mean1: expr=mean(numList)
+  want (decimal): 6
+FAIL 0012-list-functions#mean2: expr=mean(num1,num2,num3)
+  want (decimal): 11
+FAIL 0012-list-functions#sublist12: expr=sublist(list1,1,2)
+  want (string): a
+FAIL 0012-list-functions#sublistLast: expr=sublist(list1,-1,1)
+  want (string): a
+FAIL 0012-list-functions#append1: expr=append(numList,num1,num2)
+  want (decimal): 11
+FAIL 0012-list-functions#concatenate1: expr=concatenate(list1,list2)
+  want (string): a
+FAIL 0012-list-functions#insertBefore1: expr=insert before(list2,2,string1)
+  want (string): OK
+FAIL 0012-list-functions#remove2nd: expr=remove(list2,2)
+  want (string): x
+FAIL 0012-list-functions#reverse1: expr=reverse(concatenate1)
+  want (string): a
+FAIL 0012-list-functions#appendListItem: expr=append(list1,string1)
+  want (string): a
+FAIL 0012-list-functions#indexOf1: expr=index of(list2,string1)
+  want (string): OK
+FAIL 0012-list-functions#union1: expr=union(insertBefore1,concatenate1)
+  want (string): OK
+FAIL 0012-list-functions#distinctVals: expr=distinct values(insertBefore1)
+  want (string): OK
+FAIL 0012-list-functions#flatten1: expr=flatten(append(list1, list2))
+  want (string): a
+  0012-list-functions: 0/19
+FAIL 0013-sort#sort1: expr=sort(listA, function(x,y) x>y)
+  want (decimal): 3
+  0013-sort: 0/1
+FAIL 0014-loan-comparison#Bankrates: expr="Oceans Capital"
+  want (decimal): 330000
+  0014-loan-comparison: 0/1
+FAIL 0016-some-every#decision_014: expr=every i in values in a list satisfies even(i)
+  want (boolean): false
+FAIL 0016-some-every#decision_014a: expr=some i in values in a list satisfies even(i)
+  want (boolean): true
+  0016-some-every: 1/3
+FAIL 0017-tableTests#priceGt10: expr=structA.price
+  want (string): widget
+FAIL 0017-tableTests#priceInRange: expr=structA.price
+  want (string): widget
+FAIL 0017-tableTests#dateCompare1: expr=dateD
+  want (date): 2016-11-01
+FAIL 0017-tableTests#dateCompare2: expr=dateD
+  want (date): 2016-11-01
+  0017-tableTests: 0/4
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 16
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 25
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 25
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 44
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 50
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 50
+FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
+	              max( Extra days case 1, Extra days case 3 ) +
+	              Extra days case 2
+  want (decimal): 60
+  0020-vacation-days: 0/7
+FAIL 0021-singleton-list#decision1: expr=sublist(Employees, 2, 1)
+  want (string): Jack
+  0021-singleton-list: 0/1
+FAIL 0030-user-defined-functions#simple function invocation: expr=a+b
+  want (string): feel
+  0030-user-defined-functions: 0/1
+FAIL 0031-user-defined-functions#fn invocation positional parameters: expr=fn library.sumFn(inputA,inputB)
+  want (decimal): 10
+FAIL 0031-user-defined-functions#fn invocation named parameters: expr=fn library.subFn(a:inputA,b:inputB)
+  want (decimal): 10
+FAIL 0031-user-defined-functions#fn invocation complex parameters: expr=fn library.multiplyFn(fn library.sumFn(inputA,inputA), fn library.sumFn(a:inputB, b:inputB))
+  want (decimal): 10
+  0031-user-defined-functions: 0/3
+FAIL 0032-conditionals#simpleIf: expr=if bool then num+10 else num-10
+  want (boolean): true
+FAIL 0032-conditionals#simpleIf: expr=if bool then num+10 else num-10
+  want (boolean): false
+FAIL 0032-conditionals#conditionWithFunctions: expr=if aDate > date("2017-01-01") then substring before(aString, " ") else substring after(aString, " ")
+  want (date): 2017-01-02
+FAIL 0032-conditionals#conditionWithFunctions: expr=if aDate > date("2017-01-01") then substring before(aString, " ") else substring after(aString, " ")
+  want (date): 2017-01-01
+  0032-conditionals: 2/6
+FAIL 0033-for-loops#increase1: expr=for h in heights return h + 1
+  want (decimal): 10
+FAIL 0033-for-loops#areas: expr=for h in heights, w in widths return h * w
+  want (decimal): 10
+FAIL 0033-for-loops#check factors: expr=for f in factors return is factor( value, f )
+  want (decimal): 35
+FAIL 0033-for-loops#multiples: expr=for x in [2, 3, 4, 5] return x * value
+  want (decimal): 10
+  0033-for-loops: 0/4
+FAIL 0034-drg-scopes#decision A 1: expr=A
+  want (string): A
+  0034-drg-scopes: 0/1
+FAIL 0035-test-structure-output#Profile of Color: expr=R Value
+  want (decimal): 0
+FAIL 0035-test-structure-output#Profile of Color: expr=R Value
+  want (decimal): 0
+FAIL 0035-test-structure-output#Profile of Color: expr=R Value
+  want (decimal): 204
+  0035-test-structure-output: 0/3
+FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 600000
+FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 30000
+FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 600000
+  0040-singlenestedcontext: 0/3
+FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 600000
+FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 30000
+FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
+  want (decimal): 600000
+  0041-multiple-nestedcontext: 0/3
+FAIL 0050-feel-abs-function#decision006: expr=abs(n:-1)
+  want (decimal): 1
+FAIL 0050-feel-abs-function#decision011: expr=abs(duration("-P1D"))
+  want (duration): P1D
+FAIL 0050-feel-abs-function#decision011_a: expr=abs(duration("P1D"))
+  want (duration): P1D
+FAIL 0050-feel-abs-function#decision012: expr=abs(duration("-P1Y"))
+  want (duration): P1Y
+FAIL 0050-feel-abs-function#decision012_a: expr=abs(duration("P1Y"))
+  want (duration): P1Y
+  0050-feel-abs-function: 12/17
+FAIL 0051-feel-sqrt-function#decision006: expr=sqrt(number:4)
+  want (decimal): 2
+  0051-feel-sqrt-function: 14/15
+FAIL 0052-feel-exp-function#decision001: expr=exp(4)
+  want (decimal): 54.59815003
+FAIL 0052-feel-exp-function#decision002: expr=exp(-1)
+  want (decimal): 0.36787944
+FAIL 0052-feel-exp-function#decision006: expr=exp(number:4)
+  want (decimal): 54.59815003
+  0052-feel-exp-function: 12/15
+FAIL 0053-feel-log-function#decision001: expr=log(4)
+  want (decimal): 1.38629436
+FAIL 0053-feel-log-function#decision006: expr=log(number:4)
+  want (decimal): 1.38629436
+  0053-feel-log-function: 13/15
+FAIL 0054-feel-even-function#decision006: expr=even(number:4)
+  want (boolean): true
+  0054-feel-even-function: 16/17
+FAIL 0055-feel-odd-function#decision006: expr=odd(number:4)
+  want (boolean): false
+  0055-feel-odd-function: 16/17
+FAIL 0056-feel-modulo-function#decision006: expr=modulo(dividend:10, divisor:4)
+  want (decimal): 2
+  0056-feel-modulo-function: 27/28
+FAIL 0057-feel-context#decision001: expr={a: "foo", b: "bar"}
+  want (): 
+FAIL 0057-feel-context#decision002: expr={a: "foo", b: {c: "bar", d: {e: "baz"}
+  want (): 
+FAIL 0057-feel-context#decision003: expr={a: 1 + 2, b: a + 3}
+  want (): 
+FAIL 0057-feel-context#decision003_a: expr={a: 1 + 2, b: 3, c: {d: a + b}
+  want (): 
+FAIL 0057-feel-context#decision004: expr={foo bar: "foo"}
+  want (): 
+FAIL 0057-feel-context#decision005: expr={foo+bar: "foo"}
+  want (): 
+FAIL 0057-feel-context#decision006: expr={"foo+bar((!!],foo": "foo"}
+  want (): 
+FAIL 0057-feel-context#decision007: expr={"": "foo"}
+  want (): 
+FAIL 0057-feel-context#decision008: expr={foo: "bar", foo: "baz"}
+  want (): 
+FAIL 0057-feel-context#decision009: expr={ a: 1 }
+  want (): 
+  0057-feel-context: 1/11
+FAIL 0058-feel-number-function#decision005: expr=number("1000000.01", null, ".")
+  want (decimal): 1000000.01
+FAIL 0058-feel-number-function#decision007: expr=number("1,000,000", ",", null)
+  want (decimal): 1000000
+FAIL 0058-feel-number-function#decision008: expr=number("1,000,000.00", ",", null)
+  want (decimal): 1000000.00
+FAIL 0058-feel-number-function#decision013: expr=number(from: "1.000.000,01", decimal separator:",", grouping separator:".")
+  want (decimal): 1000000.01
+  0058-feel-number-function: 17/21
+FAIL 0059-feel-all-function#decision015: expr=all(list:[true, false, true])
+  want (boolean): false
+FAIL 0059-feel-all-function#decision016: expr=all(list:[true, true, true])
+  want (boolean): true
+FAIL 0059-feel-all-function#decision017: expr=all(list:[true, null, true])
+  want (nil): 
+  0059-feel-all-function: 16/19
+FAIL 0060-feel-any-function#decision015: expr=any(list:[true, false, true])
+  want (boolean): true
+FAIL 0060-feel-any-function#decision016: expr=any(list:[false, false])
+  want (boolean): false
+FAIL 0060-feel-any-function#decision017: expr=any(list:[null, false])
+  want (nil): 
+  0060-feel-any-function: 14/17
+FAIL 0061-feel-median-function#decision011: expr=median(list:[8, 2, 5, 7])
+  want (decimal): 6
+  0061-feel-median-function: 13/14
+FAIL 0062-feel-mode-function#decision001: expr=mode([6, 3, 9, 6, 6])
+  want (decimal): 6
+FAIL 0062-feel-mode-function#decision002: expr=mode([3, 6, 1, 9, 6, 1, 3])
+  want (decimal): 1
+FAIL 0062-feel-mode-function#decision006: expr=mode([2.5, 1, 2.5, 3])
+  want (decimal): 2.5
+FAIL 0062-feel-mode-function#decision009: expr=mode(6, 3, 9, 6, 6)
+  want (decimal): 6
+FAIL 0062-feel-mode-function#decision010: expr=mode(8, 2, 5, 7)
+  want (decimal): 6
+FAIL 0062-feel-mode-function#decision011: expr=mode(list:[6, 3, 9, 6, 6])
+  want (decimal): 6
+  0062-feel-mode-function: 8/14
+FAIL 0063-feel-stddev-function#decision001: expr=stddev([2, 4, 7, 5])
+  want (decimal): 2.0816659994661
+FAIL 0063-feel-stddev-function#decision002: expr=stddev([8, 2, 5, 7])
+  want (decimal): 6
+FAIL 0063-feel-stddev-function#decision006: expr=stddev([6, 1, 2, 3])
+  want (decimal): 2.5
+FAIL 0063-feel-stddev-function#decision009: expr=stddev(2, 4, 7, 5)
+  want (decimal): 2.0816659994661
+FAIL 0063-feel-stddev-function#decision010: expr=stddev(8, 2, 5, 7)
+  want (decimal): 6
+FAIL 0063-feel-stddev-function#decision011: expr=stddev(list:[2, 4, 7, 5])
+  want (decimal): 2.0816659994661
+  0063-feel-stddev-function: 9/15
+  0064-feel-conjunction: 19/19
+  0065-feel-disjunction: 19/19
+  0066-feel-negation: 6/6
+FAIL 0067-feel-split-function#decision001: expr=split("John Doe", "\s")
+  want (string): John
+FAIL 0067-feel-split-function#decision001_a: expr=split("a;b;c;;", ";")
+  want (string): a
+FAIL 0067-feel-split-function#decision006: expr=split(delimiter: ",", string:"foo,bar")
+  want (string): foo
+  0067-feel-split-function: 7/10
+FAIL 0068-feel-equality#list_006: expr=true[1] = true
+  want (boolean): true
+FAIL 0068-feel-equality#list_007: expr=100[1] = 100
+  want (boolean): true
+FAIL 0068-feel-equality#list_008: expr="foo"[1] = "foo"
+  want (boolean): true
+FAIL 0068-feel-equality#list_009: expr=date("2018-12-08")[1] = date("2018-12-08")
+  want (boolean): true
+FAIL 0068-feel-equality#list_010: expr=time("10:30:12")[1] = time("10:30:12")
+  want (boolean): true
+FAIL 0068-feel-equality#list_012: expr=duration("P1D")[1] = duration("P1D")
+  want (boolean): true
+FAIL 0068-feel-equality#list_013: expr=duration("P1Y")[1] = duration("P1Y")
+  want (boolean): true
+FAIL 0068-feel-equality#list_014: expr={a: "foo"}
+  want (): 
+  0068-feel-equality: 32/40
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_001: expr={}
+  want (): 
+  0068-feel-equality: 2/3
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_002: expr={foo: "bar", bar: "baz"}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_003: expr={foo: "bar", bar: "baz"}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_004: expr={foo: "bar"}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_005: expr={foo: "bar"}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#context_006: expr={}
+  want (): 
+FAIL 0068-feel-equality#context_007: expr={}
+  want (): 
+FAIL 0068-feel-equality#time_005: expr=time("10:30:00.0001") = time("10:30:00.0002")
+  want (boolean): true
+FAIL 0068-feel-equality#time_008: expr=time("10:30:00@Europe/Paris") = time("10:30:00@Asia/Dhaka")
+  want (boolean): false
+FAIL 0068-feel-equality#datetime_002: expr=date and time("2018-12-08") = date and time("2018-12-08T00:00:00")
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_003_a: expr=date and time("2018-12-08T00:00:00.0001") = date and time("2018-12-08T00:00:00.0000")
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_006: expr=date and time("2018-12-08T00:00:00@Europe/Paris") = date and time("2018-12-08T00:00:00@Asia/Dhaka")
+            
+  want (boolean): false
+FAIL 0068-feel-equality#datetime_008: expr=date and time("2018-10-08T00:00:00+02:00") = date and time("2018-10-08T00:00:00@Europe/Paris")
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_008_a: expr=date and time("2018-02-08T00:00:00+01:00") = date and time("2018-02-08T00:00:00@Europe/Paris")
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_008_b: expr=@"2002-04-02T12:00:00@Australia/Melbourne" = @"2002-04-02T12:00:00@Australia/Sydney"
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_009: expr=date and time("2018-12-08T00:00:00+00:00") = date and time("2018-12-08T00:00:00@Etc/UTC")
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_014: expr=@"2002-04-02" = @"2002-04-02T00:00:00Z"
+  want (boolean): true
+FAIL 0068-feel-equality#datetime_015: expr=@"2002-04-02" = @"2002-04-02T00:00:00+00:00"
+  want (boolean): true
+FAIL 0068-feel-equality#dt_duration_008: expr=duration("P0D") = duration("P0Y")
+  want (boolean): true
+FAIL 0068-feel-equality#deep_002: expr=[1,2,{a: [3,4]}
+  want (): 
+  0068-feel-equality: 42/57
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#deep_004: expr=[1,2,{a: [3,4]}
+  want (): 
+  0068-feel-equality: 1/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#deep_005: expr={a: {b: "foo", c: [1,2]}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#deep_006: expr={a: {c: "bar", b: "foo"}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#deep_007: expr={a: {b: "foo", c: [1,2]}
+  want (): 
+  0068-feel-equality: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0068-feel-equality#fn_002: expr=max = mean
+  want (boolean): false
+FAIL 0068-feel-equality#fn_005: expr=fn_bkm_001 = fn_bkm_002
+  want (boolean): false
+FAIL 0068-feel-equality#range_001: expr=[1..10] = [1..10]
+  want (boolean): true
+FAIL 0068-feel-equality#range_002: expr=[1..2] = [1..3]
+  want (boolean): false
+FAIL 0068-feel-equality#range_003: expr=[2..10] = [1..10]
+  want (boolean): false
+FAIL 0068-feel-equality#range_004: expr=(1..10] = ]1..10]
+  want (boolean): true
+FAIL 0068-feel-equality#range_005: expr=[1..10) = [1..10[
+  want (boolean): true
+FAIL 0068-feel-equality#range_006: expr=(< 10) = (null..10)
+  want (boolean): false
+FAIL 0068-feel-equality#range_006_a: expr=(< 10) = (< 10)
+  want (boolean): true
+FAIL 0068-feel-equality#range_007: expr=(<= 10) = (null..10]
+  want (boolean): false
+FAIL 0068-feel-equality#range_008: expr=(> 10) = (10..null)
+  want (boolean): false
+FAIL 0068-feel-equality#range_009: expr=(>= 10) = [10..null)
+  want (boolean): false
+FAIL 0068-feel-equality#range_010: expr=(=10) = [10..10]
+  want (boolean): false
+FAIL 0068-feel-equality#range_011: expr=(=10) = (=10)
+  want (boolean): true
+FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
+  want (boolean): true
+  0068-feel-equality: 4/19
+FAIL 0069-feel-list#decision001: expr=[1,2,3]
+  want (decimal): 1
+FAIL 0069-feel-list#decision001_a: expr=[]
+  want (nil): 
+FAIL 0069-feel-list#decision006: expr=[1,2,3][-1]
+  want (decimal): 3
+FAIL 0069-feel-list#decision007: expr=[1,2,3][-3]
+  want (decimal): 1
+FAIL 0069-feel-list#decision009: expr=[1,2,3][true]
+  want (decimal): 1
+FAIL 0069-feel-list#decision011: expr=[1,2,3][item >= 2]
+  want (decimal): 2
+FAIL 0069-feel-list#decision012: expr=true[true]
+  want (boolean): true
+FAIL 0069-feel-list#decision014: expr=100[true]
+  want (decimal): 100
+FAIL 0069-feel-list#decision016: expr="foo"[true]
+  want (string): foo
+FAIL 0069-feel-list#decision018: expr=true[1]
+  want (boolean): true
+FAIL 0069-feel-list#decision019: expr=100[1]
+  want (decimal): 100
+FAIL 0069-feel-list#decision020: expr="foo"[1]
+  want (string): foo
+FAIL 0069-feel-list#decision024: expr=[{a: 1}
+  want (): 
+  0069-feel-list: 12/25
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0069-feel-list#decision025: expr=[{a: 1}
+  want (): 
+  0069-feel-list: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0069-feel-list#decision026: expr=[{item: 1}
+  want (): 
+  0069-feel-list: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0069-feel-list#decision027: expr=[ 1, 2, 3, 4 ][ item > 2 ]
+  want (decimal): 3
+FAIL 0069-feel-list#decision028: expr=[ { x: 1, y: 2 }
+  want (): 
+  0069-feel-list: 0/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0069-feel-list#decision029: expr=[ { x: 1, y: 2 }
+  want (): 
+  0069-feel-list: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0069-feel-list#decision030: expr=[ { x: 1, y: 2 }
+  want (): 
+  0069-feel-list: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0069-feel-list#decision031: expr=[ { x: 1 }
+  want (): 
+FAIL 0069-feel-list#decision032: expr=[ { x: 1 }
+  want (): 
+  0069-feel-list: 0/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0069-feel-list#decision033: expr=[ { x: 1 }
+  want (): 
+FAIL 0069-feel-list#decision034: expr=[ { x: 1 }
+  want (): 
+  0069-feel-list: 0/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+  0071-feel-between: 38/38
+FAIL 0072-feel-in#number_002: expr=1 in [[2..4], [1..3]]
+  want (boolean): true
+FAIL 0072-feel-in#number_002_a: expr=5 in [[2..4], [1..3]]
+  want (boolean): false
+FAIL 0072-feel-in#number_003: expr=1 in <= 10
+  want (boolean): true
+FAIL 0072-feel-in#number_003_1: expr=10 in <= 10
+  want (boolean): true
+FAIL 0072-feel-in#number_003_a: expr=11 in <= 10
+  want (boolean): false
+FAIL 0072-feel-in#number_004: expr=1 in < 10
+  want (boolean): true
+FAIL 0072-feel-in#number_004_a: expr=10 in < 10
+  want (boolean): false
+FAIL 0072-feel-in#number_005: expr=11 in >= 10
+  want (boolean): true
+FAIL 0072-feel-in#number_005_1: expr=10 in >= 10
+  want (boolean): true
+FAIL 0072-feel-in#number_005_a: expr=9 in >= 10
+  want (boolean): false
+FAIL 0072-feel-in#number_006: expr=11 in > 10
+  want (boolean): true
+FAIL 0072-feel-in#number_006_a: expr=10 in > 10
+  want (boolean): false
+FAIL 0072-feel-in#number_014: expr=10 in (1, < 5, >=10)
+  want (boolean): true
+FAIL 0072-feel-in#number_015_a: expr=10 in =10
+  want (boolean): true
+FAIL 0072-feel-in#number_015_b: expr=10 in (=10)
+  want (boolean): true
+FAIL 0072-feel-in#number_015_c: expr=10 in =11
+  want (boolean): false
+FAIL 0072-feel-in#number_016_a: expr=10 in !=10
+  want (boolean): false
+FAIL 0072-feel-in#number_016_b: expr=10 in (!=10)
+  want (boolean): false
+FAIL 0072-feel-in#number_016_c: expr=10 in !=11
+  want (boolean): true
+FAIL 0072-feel-in#string_002: expr="b" in [["f".."h"], ["a".."c"]]
+  want (boolean): true
+FAIL 0072-feel-in#string_002_a: expr="i" in [["f".."h"], ["a".."c"]]
+  want (boolean): false
+FAIL 0072-feel-in#string_003: expr="a" in <= "b"
+  want (boolean): true
+FAIL 0072-feel-in#string_003_1: expr="b" in <= "b"
+  want (boolean): true
+FAIL 0072-feel-in#string_003_a: expr="c" in <= "b"
+  want (boolean): false
+FAIL 0072-feel-in#string_004: expr="a" in < "b"
+  want (boolean): true
+FAIL 0072-feel-in#string_004_a: expr="b" in < "b"
+  want (boolean): false
+FAIL 0072-feel-in#string_005: expr="b" in >= "a"
+  want (boolean): true
+FAIL 0072-feel-in#string_005_1: expr="b" in >= "b"
+  want (boolean): true
+FAIL 0072-feel-in#string_005_a: expr="a" in >= "b"
+  want (boolean): false
+FAIL 0072-feel-in#string_006: expr="b" in > "a"
+  want (boolean): true
+FAIL 0072-feel-in#string_006_a: expr="b" in > "b"
+  want (boolean): false
+FAIL 0072-feel-in#string_014: expr="d" in ("c", < "c", >="d")
+  want (boolean): true
+FAIL 0072-feel-in#string_014_a: expr="d" in ("c", >="e")
+  want (boolean): false
+FAIL 0072-feel-in#string_015_a: expr="a" in ="a"
+  want (boolean): true
+FAIL 0072-feel-in#string_015_b: expr="a" in (="a")
+  want (boolean): true
+FAIL 0072-feel-in#string_015_c: expr="a" in ="b"
+  want (boolean): false
+FAIL 0072-feel-in#string_016_a: expr="a" in !="a"
+  want (boolean): false
+FAIL 0072-feel-in#string_016_b: expr="a" in (!="a")
+  want (boolean): false
+FAIL 0072-feel-in#string_016_c: expr="a" in !="b"
+  want (boolean): true
+FAIL 0072-feel-in#boolean_015_a: expr=true in =true
+  want (boolean): true
+FAIL 0072-feel-in#boolean_015_b: expr=true in (=true)
+  want (boolean): true
+FAIL 0072-feel-in#boolean_015_c: expr=true in =false
+  want (boolean): false
+FAIL 0072-feel-in#boolean_016_a: expr=true in !=true
+  want (boolean): false
+FAIL 0072-feel-in#boolean_016_b: expr=true in (!=true)
+  want (boolean): false
+FAIL 0072-feel-in#boolean_016_c: expr=true in !=false
+  want (boolean): true
+FAIL 0072-feel-in#date_002: expr=date("2018-12-11") in [[date("2018-12-05") .. date("2018-12-07")], [date("2018-12-10") .. date("2018-12-12")]]
+  want (boolean): true
+FAIL 0072-feel-in#date_002_a: expr=date("2018-12-04") in [[date("2018-12-05") .. date("2018-12-07")], [date("2018-12-10") .. date("2018-12-12")]]
+  want (boolean): false
+FAIL 0072-feel-in#date_003: expr=date("2018-12-04") in <= date("2018-12-05")
+  want (boolean): true
+FAIL 0072-feel-in#date_003_1: expr=date("2018-12-04") in <= date("2018-12-04")
+  want (boolean): true
+FAIL 0072-feel-in#date_003_a: expr=date("2018-12-05") in <= date("2018-12-04")
+  want (boolean): false
+FAIL 0072-feel-in#date_004: expr=date("2018-12-01") in < date("2018-12-10")
+  want (boolean): true
+FAIL 0072-feel-in#date_004_a: expr=date("2018-12-10") in < date("2018-12-10")
+  want (boolean): false
+FAIL 0072-feel-in#date_005: expr=date("2018-12-11") in >= date("2018-12-10")
+  want (boolean): true
+FAIL 0072-feel-in#date_005_1: expr=date("2018-12-10") in >= date("2018-12-10")
+  want (boolean): true
+FAIL 0072-feel-in#date_005_a: expr=date("2018-12-09") in >= date("2018-12-10")
+  want (boolean): false
+FAIL 0072-feel-in#date_006: expr=date("2018-12-11") in > date("2018-12-10")
+  want (boolean): true
+FAIL 0072-feel-in#date_006_a: expr=date("2018-12-10") in > date("2018-12-10")
+  want (boolean): false
+FAIL 0072-feel-in#date_014: expr=date("2018-12-05") in (date("2018-12-04"), >=date("2018-12-05"))
+  want (boolean): true
+FAIL 0072-feel-in#date_014_a: expr=date("2018-12-05") in (date("2018-12-04"), >=date("2018-12-06"))
+  want (boolean): false
+FAIL 0072-feel-in#date_015_a: expr=@"2018-12-05" in =@"2018-12-05"
+  want (boolean): true
+FAIL 0072-feel-in#date_015_b: expr=@"2018-12-05" in (=@"2018-12-05")
+  want (boolean): true
+FAIL 0072-feel-in#date_015_c: expr=@"2018-12-05" in =@"2018-12-06"
+  want (boolean): false
+FAIL 0072-feel-in#date_016_a: expr=@"2018-12-05" in !=@"2018-12-05"
+  want (boolean): false
+FAIL 0072-feel-in#date_016_b: expr=@"2018-12-05" in (!=@"2018-12-05")
+  want (boolean): false
+FAIL 0072-feel-in#date_016_c: expr=@"2018-12-05" in !=@"2018-12-06"
+  want (boolean): true
+FAIL 0072-feel-in#time_002: expr=time("10:30:11") in [[time("10:30:05") .. time("10:30:07")], [time("10:30:10") .. time("10:30:12")]]
+  want (boolean): true
+FAIL 0072-feel-in#time_002_a: expr=time("10:30:04") in [[time("10:30:05") .. time("10:30:07")], [time("10:30:10") .. time("10:30:12")]]
+  want (boolean): false
+FAIL 0072-feel-in#time_003: expr=time("10:30:04") in <= time("10:30:05")
+  want (boolean): true
+FAIL 0072-feel-in#time_003_1: expr=time("10:30:04") in <= time("10:30:04")
+  want (boolean): true
+FAIL 0072-feel-in#time_003_a: expr=time("10:30:05") in <= time("10:30:04")
+  want (boolean): false
+FAIL 0072-feel-in#time_004: expr=time("10:30:01") in < time("10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#time_004_a: expr=time("10:30:10") in < time("10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#time_005: expr=time("10:30:11") in >= time("10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#time_005_1: expr=time("10:30:10") in >= time("10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#time_005_a: expr=time("10:30:09") in >= time("10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#time_006: expr=time("10:30:11") in > time("10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#time_006_a: expr=time("10:30:10") in > time("10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#time_014: expr=time("10:30:05") in (time("10:30:04"), >=time("10:30:05"))
+  want (boolean): true
+FAIL 0072-feel-in#time_014_a: expr=time("10:30:05") in (time("10:30:04"), >=time("10:30:06"))
+  want (boolean): false
+FAIL 0072-feel-in#time_015_a: expr=@"10:30:05" in =@"10:30:05"
+  want (boolean): true
+FAIL 0072-feel-in#time_015_b: expr=@"10:30:05" in (=@"10:30:05")
+  want (boolean): true
+FAIL 0072-feel-in#time_015_c: expr=@"10:30:05" in =@"10:30:06"
+  want (boolean): false
+FAIL 0072-feel-in#time_016_a: expr=@"10:30:05" in !=@"10:30:05"
+  want (boolean): false
+FAIL 0072-feel-in#time_016_b: expr=@"10:30:05" in (!=@"10:30:05")
+  want (boolean): false
+FAIL 0072-feel-in#time_016_c: expr=@"10:30:05" in !=@"10:30:06"
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_002: expr=date and time("2018-12-08T10:30:11") in [[date and time("2018-12-08T10:30:05") .. date and time("2018-12-08T10:30:07")], [date and time("2018-12-08T10:30:10") .. date and time("2018-12-08T10:30:12")]]
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_002_a: expr=date and time("2018-12-08T10:30:04") in [[date and time("2018-12-08T10:30:05") .. date and time("2018-12-08T10:30:07")], [date and time("2018-12-08T10:30:10") .. date and time("2018-12-08T10:30:12")]]
+  want (boolean): false
+FAIL 0072-feel-in#dateTime_003: expr=date and time("2018-12-08T10:30:04") in <= date and time("2018-12-08T10:30:05")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_003_1: expr=date and time("2018-12-08T10:30:04") in <= date and time("2018-12-08T10:30:04")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_003_a: expr=date and time("2018-12-08T10:30:05") in <= date and time("2018-12-08T10:30:04")
+  want (boolean): false
+FAIL 0072-feel-in#dateTime_004: expr=date and time("2018-12-08T10:30:01") in < date and time("2018-12-08T10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_004_a: expr=date and time("2018-12-08T10:30:10") in < date and time("2018-12-08T10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#dateTime_005: expr=date and time("2018-12-08T10:30:11") in >= date and time("2018-12-08T10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_005_1: expr=date and time("2018-12-08T10:30:10") in >= date and time("2018-12-08T10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_005_a: expr=date and time("2018-12-08T10:30:09") in >= date and time("2018-12-08T10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#dateTime_006: expr=date and time("2018-12-08T10:30:11") in > date and time("2018-12-08T10:30:10")
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_006_a: expr=date and time("2018-12-08T10:30:10") in > date and time("2018-12-08T10:30:10")
+  want (boolean): false
+FAIL 0072-feel-in#dateTime_014: expr=date and time("2018-12-08T10:30:05") in (date and time("2018-12-08T10:30:04"), >=date and time("2018-12-08T10:30:05"))
+  want (boolean): true
+FAIL 0072-feel-in#dateTime_014_a: expr=date and time("2018-12-08T10:30:05") in (date and time("2018-12-08T10:30:04"), >=date and time("2018-12-08T10:30:06"))
+  want (boolean): false
+FAIL 0072-feel-in#datetime_015_a: expr=@"2018-12-08T10:30:05" in =@"2018-12-08T10:30:05"
+  want (boolean): true
+FAIL 0072-feel-in#datetime_015_b: expr=@"2018-12-08T10:30:05" in (=@"2018-12-08T10:30:05")
+  want (boolean): true
+FAIL 0072-feel-in#datetime_015_c: expr=@"2018-12-08T10:30:05" in =@"2018-12-08T10:30:06"
+  want (boolean): false
+FAIL 0072-feel-in#datetime_016_a: expr=@"2018-12-08T10:30:05" in !=@"2018-12-08T10:30:05"
+  want (boolean): false
+FAIL 0072-feel-in#datetime_016_b: expr=@"2018-12-08T10:30:05" in (!=@"2018-12-08T10:30:05")
+  want (boolean): false
+FAIL 0072-feel-in#datetime_016_c: expr=@"2018-12-08T10:30:05" in !=@"2018-12-08T10:30:06"
+  want (boolean): true
+FAIL 0072-feel-in#list_014: expr=[1,2,3] in ([1,2,3,4], [1,2,3])
+  want (boolean): true
+FAIL 0072-feel-in#list_015_a: expr=[1,2,3] in =[1,2,3]
+  want (boolean): true
+FAIL 0072-feel-in#list_015_b: expr=[1,2,3] in (=[1,2,3])
+  want (boolean): true
+FAIL 0072-feel-in#list_015_c: expr=[1,2,3] in =[1,2,3,4]
+  want (boolean): false
+FAIL 0072-feel-in#list_016_a: expr=[1,2,3] in !=[1,2,3]
+  want (boolean): false
+FAIL 0072-feel-in#list_016_b: expr=[1,2,3] in (!=[1,2,3])
+  want (boolean): false
+FAIL 0072-feel-in#list_016_c: expr=[1,2,3] in !=[1,2,3,4]
+  want (boolean): true
+FAIL 0072-feel-in#context_001: expr={a: "foo"}
+  want (): 
+  0072-feel-in: 129/242
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0072-feel-in#context_001_a: expr={c: "baz"}
+  want (): 
+  0072-feel-in: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0072-feel-in#context_011: expr={a: "foo"}
+  want (): 
+  0072-feel-in: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0072-feel-in#context_014: expr={a: "foo"}
+  want (): 
+  0072-feel-in: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0072-feel-in#context_014_a: expr={a: "foo"}
+  want (): 
+  0072-feel-in: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 0072-feel-in#ym_duration_002: expr=duration("P11Y") in [[duration("P5Y") .. duration("P7Y")], [duration("P10Y") .. duration("P12Y")]]
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_002_a: expr=duration("P4Y") in [[duration("P5Y") .. duration("P7Y")], [duration("P10Y") .. duration("P12Y")]]
+  want (boolean): false
+FAIL 0072-feel-in#ym_duration_003: expr=duration("P4Y") in <= duration("P5Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_003_1: expr=duration("P4Y") in <= duration("P4Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_003_a: expr=duration("P5Y") in <= duration("P4Y")
+  want (boolean): false
+FAIL 0072-feel-in#ym_duration_004: expr=duration("P1Y") in < duration("P10Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_004_a: expr=duration("P10Y") in < duration("P10Y")
+  want (boolean): false
+FAIL 0072-feel-in#ym_duration_005: expr=duration("P11Y") in >= duration("P10Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_005_1: expr=duration("P10Y") in >= duration("P10Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_005_a: expr=duration("P9Y") in >= duration("P10Y")
+  want (boolean): false
+FAIL 0072-feel-in#ym_duration_006: expr=duration("P11Y") in > duration("P10Y")
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_006_a: expr=duration("P10Y") in > duration("P10Y")
+  want (boolean): false
+FAIL 0072-feel-in#ym_duration_014: expr=duration("P5Y") in (duration("P4Y"), >=duration("P5Y"))
+  want (boolean): true
+FAIL 0072-feel-in#ym_duration_014_a: expr=duration("P5Y") in (duration("P4Y"), >=duration("P6Y"))
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_002: expr=duration("P11D") in [[duration("P5D") .. duration("P7D")], [duration("P10D") .. duration("P12D")]]
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_002_a: expr=duration("P4D") in [[duration("P5D") .. duration("P7D")], [duration("P10D") .. duration("P12D")]]
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_003: expr=duration("P4D") in <= duration("P5D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_003_1: expr=duration("P4D") in <= duration("P4D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_003_a: expr=duration("P5D") in <= duration("P4D")
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_004: expr=duration("P1D") in < duration("P10D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_004_a: expr=duration("P10D") in < duration("P10D")
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_005: expr=duration("P11D") in >= duration("P10D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_005_1: expr=duration("P10D") in >= duration("P10D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_005_a: expr=duration("P9D") in >= duration("P10D")
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_006: expr=duration("P11D") in > duration("P10D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_006_a: expr=duration("P10D") in > duration("P10D")
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_014: expr=duration("P5D") in (duration("P4D"), >=duration("P5D"))
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_014_a: expr=duration("P5D") in (duration("P4D"), >=duration("P6D"))
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_015_a: expr=@"P5D" in =@"P5D"
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_015_b: expr=@"P5D" in (=@"P5D")
+  want (boolean): true
+FAIL 0072-feel-in#dt_duration_015_c: expr=@"P5D" in =@"P6D"
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_016_a: expr=@"P5D" in !=@"P5D"
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_016_b: expr=@"P5D" in (!=@"P5D")
+  want (boolean): false
+FAIL 0072-feel-in#dt_duration_016_c: expr=@"P5D" in !=@"P6D"
+  want (boolean): true
+  0072-feel-in: 51/85
+  0073-feel-comments: 3/3
+FAIL 0074-feel-properties#context_001: expr={a: "foo"}
+  want (): 
+FAIL 0074-feel-properties#date_004: expr=date("2018-12-10").weekday
+  want (decimal): 1
+FAIL 0074-feel-properties#dateTime_004: expr=date and time("2018-12-10T10:30:01").weekday
+  want (decimal): 1
+FAIL 0074-feel-properties#dateTime_005_a: expr=date and time("2018-12-10").hour
+  want (decimal): 0
+FAIL 0074-feel-properties#dateTime_006_a: expr=date and time("2018-12-10").minute
+  want (decimal): 0
+FAIL 0074-feel-properties#dateTime_007_a: expr=date and time("2018-12-10").second
+  want (decimal): 0
+FAIL 0074-feel-properties#dateTime_008: expr=date and time("2018-12-10T10:30:00+05:00").time offset
+  want (duration): PT5H
+FAIL 0074-feel-properties#dateTime_008_a: expr=date and time("2018-12-10T10:30:00").time offset
+  want (nil): 
+FAIL 0074-feel-properties#dateTime_009: expr=date and time("2018-12-10T10:30:00@Etc/UTC").timezone
+  want (string): Etc/UTC
+FAIL 0074-feel-properties#time_004: expr=time("10:30:00+05:00").time offset
+  want (duration): PT5H
+FAIL 0074-feel-properties#time_004_a: expr=time("10:30:00").time offset
+  want (nil): 
+FAIL 0074-feel-properties#time_005: expr=time("10:30:00@Etc/UTC").timezone
+  want (string): Etc/UTC
+FAIL 0074-feel-properties#range_001: expr=[1..10].start
+  want (decimal): 1
+FAIL 0074-feel-properties#range_001: expr=[1..10].start
+  want (boolean): true
+FAIL 0074-feel-properties#range_002: expr=(1..10].start included
+  want (boolean): false
+FAIL 0074-feel-properties#range_003: expr=]1..10].start included
+  want (boolean): false
+FAIL 0074-feel-properties#range_004: expr=[1..10).start included
+  want (boolean): true
+FAIL 0074-feel-properties#range_005: expr=[1..10[.start included
+  want (boolean): true
+FAIL 0074-feel-properties#range_006: expr=(<10).start included
+  want (boolean): false
+FAIL 0074-feel-properties#range_007: expr=(<=10).start included
+  want (boolean): false
+FAIL 0074-feel-properties#range_009: expr=(>10).start included
+  want (boolean): false
+FAIL 0074-feel-properties#range_010: expr=(>=10).start included
+  want (boolean): true
+FAIL 0074-feel-properties#range_011: expr=(=10).start included
+  want (boolean): true
+FAIL 0074-feel-properties#range_012: expr=(!=10).start included
+  want (boolean): false
+  0074-feel-properties: 32/56
+FAIL 0075-feel-exponent#decision_001: expr=3 ** 4 ** 5
+  want (decimal): 3486784401
+FAIL 0075-feel-exponent#decision_001_a: expr=-3 ** 2
+  want (decimal): 9
+FAIL 0075-feel-exponent#decision_009: expr={a: 2}
+  want (): 
+  0075-feel-exponent: 9/12
+FAIL 0076-feel-external-java#boxed_001: expr="java.lang.Math"
+  want (decimal): 456
+FAIL 0076-feel-external-java#incorrect_001: expr=function(n1) external {java:{class:"java.lang.Math",method signature:"foo(double)"}
+  want (): 
+FAIL 0076-feel-external-java#incorrect_002: expr=function(n1) external {java:{class:"java.lang.Foo",method signature:"valueOf(double)"}
+  want (): 
+FAIL 0076-feel-external-java#incorrect_003: expr=function(s1, s2) external {java:{class:"java.lang.Math",method signature:"max(java.lang.String, java.lang.String)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_001: expr=function(n1) external {java:{class:"java.lang.Math",method signature:"cos(double)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_002: expr=function(n1,n2) external {java:{class:"java.lang.Math",method signature:"max(double,double)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_003: expr=function(n1,n2) external {java:{class:"java.lang.Math",method signature:"max(double,double)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_004: expr=function(n1,n2) external {java:{class:"java.lang.Math",method signature:"max(int,int)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_005: expr=function(s1) external {java:{class:"java.lang.Short",method signature:"valueOf(short)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_006: expr=function(b1) external {java:{class:"java.lang.Byte",method signature:"valueOf(byte)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_007: expr=function(c1) external {java:{class:"java.lang.String",method signature:"valueOf(char)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_007_a: expr=function(c1) external {java:{class:"java.lang.String",method signature:"valueOf(char)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_008: expr=function(n1,n2) external {java:{class:"java.lang.Math",method signature:"max(long,long)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_009: expr=function(n1,n2) external {java:{class:"java.lang.Math",method signature:"max(float,float)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_010: expr=function(n1) external {java:{class:"java.lang.Integer",method signature:"valueOf(java.lang.String)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_011: expr=function(n1) external {java:{class:"java.lang.Float",method signature:"valueOf(java.lang.String)"}
+  want (): 
+FAIL 0076-feel-external-java#literal_012: expr=function(n1) external {java:{class:"java.lang.Double",method signature:"valueOf(java.lang.String)"}
+  want (): 
+FAIL 0076-feel-external-java#varargs_001: expr=function(s1, n1) external {java:{class:"java.lang.String",method signature:"format(java.lang.String, [Ljava.lang.Object;)"}
+  want (): 
+  0076-feel-external-java: 0/18
+  0077-feel-nan: 1/1
+  0078-feel-infinity: 2/2
+FAIL 0080-feel-getvalue-function#decision_002: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_003: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_004: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_006: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_007: expr=get value(key:"a", m:{a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_008: expr=get value(k:"a", m:{a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_010: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_012: expr=get value({a: null}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_013: expr=get value({a: "foo"}
+  want (): 
+FAIL 0080-feel-getvalue-function#decision_013: expr=get value({a: "foo"}
+  want (): 
+  0080-feel-getvalue-function: 4/14
+FAIL 0081-feel-getentries-function#decision_002: expr=get entries({a: "foo"}
+  want (): 
+  0081-feel-getentries-function: 1/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0081-feel-getentries-function#decision_004: expr=get entries({a: "foo", b: "bar"}
+  want (): 
+FAIL 0081-feel-getentries-function#decision_005: expr=get entries(m:{a: "foo", b: "bar"}
+  want (): 
+FAIL 0081-feel-getentries-function#decision_006: expr=get entries(map:{a: "foo", b: "bar"}
+  want (): 
+FAIL 0081-feel-getentries-function#decision_009: expr=get entries({}
+  want (): 
+  0081-feel-getentries-function: 3/7
+FAIL 0082-feel-coercion#decision_002: expr=[1,2,"foo"]
+  want (decimal): 1
+FAIL 0082-feel-coercion#decision_004: expr={name: "foo", surname: "bar", age: 10}
+  want (): 
+FAIL 0082-feel-coercion#decision_005: expr={name: "foo"}
+  want (): 
+FAIL 0082-feel-coercion#decision_007: expr=["foo"]
+  want (string): foo
+FAIL 0082-feel-coercion#decision_bkm_001: expr=bkm_001({name: "foo", surname: "bar", age: 10}
+  want (): 
+FAIL 0082-feel-coercion#decision_bkm_002: expr=bkm_001({name: "foo"}
+  want (): 
+FAIL 0082-feel-coercion#decision_bkm_003: expr=bkm_002({name: "foo"}
+  want (): 
+FAIL 0082-feel-coercion#decision_bkm_004: expr=bkm_004(10)
+  want (decimal): 10
+FAIL 0082-feel-coercion#decision_bkm_004_b: expr=bkm_004(null)
+  want (nil): 
+FAIL 0082-feel-coercion#decision_bkm_005: expr=bkm_005(10)
+  want (decimal): 10
+FAIL 0082-feel-coercion#invoke_003: expr=bkm_005
+  want (decimal): 10
+FAIL 0082-feel-coercion#fd_001: expr=function(arg: number) arg
+  want (decimal): 10
+FAIL 0082-feel-coercion#literal_005: expr=[10]
+  want (decimal): 10
+FAIL 0082-feel-coercion#decision_ds_002: expr=decisionService_002_input_1
+  want (string): foo
+FAIL 0082-feel-coercion#ds_invoke_002_with_singleton_list: expr=decisionService_002(["foo"])
+  want (string): foo
+FAIL 0082-feel-coercion#decision_ds_003: expr=decisionService_003_input_1
+  want (string): foo
+FAIL 0082-feel-coercion#ds_invoke_003_with_string: expr=decisionService_003("foo")
+  want (string): foo
+FAIL 0082-feel-coercion#decision_context_01: expr=context(entries: [{key:"a", value:1}
+  want (): 
+  0082-feel-coercion: 23/41
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0082-feel-coercion#decision_context_02: expr=context(entries: [{key:"a", value:1}
+  want (): 
+  0082-feel-coercion: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0082-feel-coercion#decision_context_03: expr=context(entries: [{key:"a", value:1}
+  want (): 
+  0082-feel-coercion: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0083-feel-unicode#decision_001: expr=string length("\u0009")
+  want (decimal): 1
+FAIL 0083-feel-unicode#decision_001_a: expr=string length("\U01F40E")
+  want (decimal): 1
+FAIL 0083-feel-unicode#decision_001_b: expr="\U01F40E" = "🐎"
+  want (boolean): true
+FAIL 0083-feel-unicode#decision_003: expr=string length("\uD83D\uDCA9")
+  want (decimal): 1
+FAIL 0083-feel-unicode#decision_003_a: expr=string length("\ud83d\udca9")
+  want (decimal): 1
+FAIL 0083-feel-unicode#decision_004: expr=string length("\ud83d\udc0e\uD83D\uDE00")
+  want (decimal): 2
+FAIL 0083-feel-unicode#decision_005: expr=contains("\ud83d\udc0e\uD83D\uDE00", "\uD83D\uDE00")
+  want (boolean): true
+FAIL 0083-feel-unicode#decision_005_a: expr=contains("\ud83d\udc0e\uD83D\uDE00", "😀")
+  want (boolean): true
+FAIL 0083-feel-unicode#decision_006: expr={🐎: "bar"}
+  want (): 
+FAIL 0083-feel-unicode#decision_007: expr={🐎: "😀"}
+  want (): 
+FAIL 0083-feel-unicode#endswith_001: expr=ends with("\ud83d\udc0e\uD83D\uDE00", "\uD83D\uDE00")
+  want (boolean): true
+FAIL 0083-feel-unicode#substring_001: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 8)
+  want (decimal): -->
+                <!-- THE GRINNING FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
+                <!--
+FAIL 0083-feel-unicode#substring_002: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 1)
+  want (decimal): -->
+                <!-- THE HORSE FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
+                <!--
+FAIL 0083-feel-unicode#substring_003: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 4)
+  want (decimal): -->
+                <!-- THE HORSE FACE EMOJI, followed by "bar" --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
+                <!--
+FAIL 0083-feel-unicode#substring_004: expr=substring("\U01F40Efoo", 2) = "foo"
+  want (boolean): true
+  0083-feel-unicode: 2/17
+FAIL 0084-feel-for-loops#decision_001: expr=for i in [1,2,3] return i + 1
+  want (decimal): 2
+FAIL 0084-feel-for-loops#decision_002: expr=for i in [1,2,3], j in [4,5] return i + j
+  want (decimal): 5
+FAIL 0084-feel-for-loops#decision_003: expr=for i in [] return i
+  want (nil): 
+FAIL 0084-feel-for-loops#decision_007: expr=for i in 2..4 return i
+  want (decimal): 2
+FAIL 0084-feel-for-loops#decision_008: expr=for i in 4..2 return i
+  want (decimal): 4
+FAIL 0084-feel-for-loops#decision_009: expr=for i in -1..1 return i
+  want (decimal): -1
+FAIL 0084-feel-for-loops#decision_010: expr=for i in 1..-1 return i
+  want (decimal): 1
+FAIL 0084-feel-for-loops#decision_011: expr=for i in 1..1 return i
+  want (decimal): 1
+FAIL 0084-feel-for-loops#decision_012: expr=for i in 1+1..1+3 return i
+  want (decimal): 2
+FAIL 0084-feel-for-loops#decision_013: expr=for i in 0..4 return if i = 0 then 1 else i * partial[-1]
+  want (decimal): 1
+FAIL 0084-feel-for-loops#decision_014: expr=for i in days in weekend return if i = "sunday" then true else false
+  want (boolean): false
+FAIL 0084-feel-for-loops#decision_015: expr=for x in [ [1,2], [3,4] ], y in x return y
+  want (decimal): 1
+FAIL 0084-feel-for-loops#decision_016: expr=for x in [ [1,2], [3,4] ] return for y in x return y
+  want (decimal): 1
+FAIL 0084-feel-for-loops#decision_017: expr=for i in @"1980-01-01"..@"1980-01-03" return i
+  want (date): 1980-01-01
+FAIL 0084-feel-for-loops#decision_018: expr=for i in @"1980-01-03"..@"1980-01-01" return i
+  want (date): 1980-01-03
+FAIL 0084-feel-for-loops#decision_023: expr=for i in [1..2] return i
+  want (nil): 
+FAIL 0084-feel-for-loops#decision_024: expr=for i in [@"1980-01-01"..@"1980-01-03"] return i
+  want (nil): 
+  0084-feel-for-loops: 9/26
+FAIL 0085-decision-services#decision_002: expr="foo " + decision_002_input
+  want (string): baz
+FAIL 0085-decision-services#decision_003: expr="A " + decision_003_input_1 + " " + decision_003_input_2 + " " + inputData_003
+  want (string): B
+FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
+  want (string): foo
+FAIL 0085-decision-services#decision_006_1: expr=decisionService_006("bar")
+  want (string): foo bar
+FAIL 0085-decision-services#decision_009_1: expr=decisionService_009(decision_009_3: "bar")
+  want (string): foo bar
+FAIL 0085-decision-services#decision_011_1: expr=decisionService_011("A", "B", "C", "D")
+  want (string): A B C D
+FAIL 0085-decision-services#decision_012_1: expr=decisionService_012(decision_012_3: "C", inputData_012_1: "A", decision_012_4: "D", inputData_012_2: "B")
+  want (string): A B C D
+FAIL 0085-decision-services#decision_013_1: expr=decisionService_013("A", "B")
+  want (string): C
+FAIL 0085-decision-services#decision_014_1: expr=inputData_014_1
+  want (string): C
+  0085-decision-services: 9/18
+FAIL 0090-feel-paths#nested_list_001: expr=
+                [{a: {b: 1}
+  want (): 
+  0090-feel-paths: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/9
+FAIL 0090-feel-paths#nested_list_002: expr=
+                [{b: 1}
+  want (): 
+  0090-feel-paths: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/4
+FAIL 0090-feel-paths#nested_list_003: expr=
+                [{a: {b: [1]}
+  want (): 
+  0090-feel-paths: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/7
+FAIL 0090-feel-paths#nested_list_004: expr=
+                [{b: [1]}
+  want (): 
+  0090-feel-paths: 0/1
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/3
+FAIL 0091-local-hrefs#decision_002: expr=decision_001 + " " + input_001 + " " + bkm_001()
+  want (string): input_001
+  0091-local-hrefs: 0/1
+FAIL 0092-feel-lambda#decision_001_1: expr=decision_001_2(2)
+  want (double): 3
+FAIL 0092-feel-lambda#decision_002_1: expr=decision_002_2(3)
+  want (double): 4
+FAIL 0092-feel-lambda#decision_003_1: expr=bkm_003_1()(4)
+  want (double): 5
+FAIL 0092-feel-lambda#decision_004_1: expr=bkm_004_1()(5)
+  want (double): 6
+FAIL 0092-feel-lambda#decision_005_1: expr=bkm_005_1(10)(2)
+  want (double): 20
+FAIL 0092-feel-lambda#decision_006_1: expr=bkm_006_1(10)(3)
+  want (double): 30
+FAIL 0092-feel-lambda#decision_007_1: expr=decision_007_2(5)
+  want (double): 20
+FAIL 0092-feel-lambda#decision_008_1: expr=bkm_008_1(10)(2, 3)
+  want (double): 6
+FAIL 0092-feel-lambda#decision_009_1: expr=10
+  want (double): 200
+FAIL 0092-feel-lambda#decision_010_1: expr=decision_010_2(5)
+  want (double): 120
+FAIL 0092-feel-lambda#decision_010_1_a: expr=decision_010_2_a(5)
+  want (double): 120
+FAIL 0092-feel-lambda#decision_011_1: expr=bkm_011_1(function (a: number) input_011_1 * a, function (b: number) input_011_1 * b)
+  want (double): 10
+FAIL 0092-feel-lambda#decision_012_1: expr=bkm_012_1(bkm_012_2, bkm_012_2)
+  want (double): 5000
+FAIL 0092-feel-lambda#decision_013_1: expr=bkm_013_1(decisionService_013_1, decisionService_013_1)
+  want (double): 5000
+FAIL 0092-feel-lambda#decision_014_1: expr=bkm_014_1(abs, sqrt)
+  want (double): 25
+FAIL 0092-feel-lambda#decision_015_1: expr=bkm_015_1(sum, sum)
+  want (double): 18
+FAIL 0092-feel-lambda#decision_017_1: expr=bkm_017_1(function (a: string, b: string) if a = input_017_1 then true else false)
+  want (string): a
+FAIL 0092-feel-lambda#decision_018: expr=sort(["a","z", "a", "z"], bkm_018)
+  want (string): a
+  0092-feel-lambda: 1/19
+FAIL 0093-feel-at-literals#date_001: expr=@"2019-03-31" instance of date
+  want (boolean): true
+FAIL 0093-feel-at-literals#datetime_001: expr=@"2018-12-08T10:30:11" instance of date and time
+  want (boolean): true
+FAIL 0093-feel-at-literals#datetime_003: expr=@"2018-12-08T10:30:11@Australia/Melbourne" instance of date and time
+  want (boolean): true
+FAIL 0093-feel-at-literals#datetime_004: expr=string(@"2018-12-08T10:30:11@Australia/Melbourne")
+  want (string): 2018-12-08T10:30:11@Australia/Melbourne
+FAIL 0093-feel-at-literals#datetime_005: expr=@"2018-12-08T10:30:11+11:00" instance of date and time
+  want (boolean): true
+FAIL 0093-feel-at-literals#time_001: expr=@"10:30:11" instance of time
+  want (boolean): true
+FAIL 0093-feel-at-literals#time_003: expr=@"10:30:11+11:00" instance of time
+  want (boolean): true
+FAIL 0093-feel-at-literals#time_005: expr=@"10:30:11@Australia/Melbourne" instance of time
+  want (boolean): true
+FAIL 0093-feel-at-literals#time_006: expr=string(@"10:30:11@Australia/Melbourne")
+  want (string): 10:30:11@Australia/Melbourne
+FAIL 0093-feel-at-literals#dt_duration_001: expr=@"P10D" instance of days and time duration
+  want (boolean): true
+FAIL 0093-feel-at-literals#ym_duration_001: expr=@"P10Y" instance of years and months duration
+  want (boolean): true
+  0093-feel-at-literals: 8/19
+FAIL 0094-feel-product-function#decision011: expr=product(list:[6, 3, 9, 6, 6])
+  want (decimal): 5832
+  0094-feel-product-function: 12/13
+FAIL 0095-feel-day-of-year-function#date_005: expr=day of year(date_input_001)
+  want (date): 1970-01-01
+FAIL 0095-feel-day-of-year-function#date_006: expr=day of year(date: @"2019-09-17")
+  want (decimal): 260
+FAIL 0095-feel-day-of-year-function#datetime_004: expr=day of year(date_input_001)
+  want (dateTime): 1970-01-01T10:10:10
+FAIL 0095-feel-day-of-year-function#datetime_005: expr=day of year(date: @"2019-09-17T10:10:10")
+  want (decimal): 260
+  0095-feel-day-of-year-function: 15/19
+FAIL 0096-feel-day-of-week-function#date_001: expr=day of week(date_input_001)
+  want (date): 2021-01-11
+FAIL 0096-feel-day-of-week-function#date_002: expr=day of week(date: @"2019-09-17")
+  want (string): Tuesday
+FAIL 0096-feel-day-of-week-function#date_001: expr=day of week(date_input_001)
+  want (dateTime): 2021-01-11T10:10:10
+FAIL 0096-feel-day-of-week-function#datetime_002: expr=day of week(date: @"2019-09-17T10:10:10")
+  want (string): Tuesday
+  0096-feel-day-of-week-function: 8/12
+FAIL 0097-feel-month-of-year-function#date_001: expr=month of year(date_input_001)
+  want (date): 2021-01-01
+FAIL 0097-feel-month-of-year-function#date_002: expr=month of year(date: @"2019-09-17")
+  want (string): September
+FAIL 0097-feel-month-of-year-function#date_001: expr=month of year(date_input_001)
+  want (dateTime): 2021-01-01T10:10:10
+FAIL 0097-feel-month-of-year-function#datetime_002: expr=month of year(date: @"2019-09-17T10:10:10")
+  want (string): September
+  0097-feel-month-of-year-function: 8/12
+FAIL 0098-feel-week-of-year-function#date_002: expr=week of year(@"2003-12-29")
+  want (decimal): 1
+FAIL 0098-feel-week-of-year-function#date_003: expr=week of year(@"2003-12-31")
+  want (decimal): 1
+FAIL 0098-feel-week-of-year-function#date_005: expr=week of year(@"2010-01-01")
+  want (decimal): 53
+FAIL 0098-feel-week-of-year-function#date_006: expr=week of year(date_input_001)
+  want (date): 1970-01-01
+FAIL 0098-feel-week-of-year-function#date_007: expr=week of year(date: @"2019-09-17")
+  want (decimal): 38
+FAIL 0098-feel-week-of-year-function#date_008: expr=week of year(date(2005, 1, 1))
+  want (decimal): 53
+FAIL 0098-feel-week-of-year-function#datetime_004: expr=week of year(date_input_001)
+  want (dateTime): 1970-01-01T10:10:10
+FAIL 0098-feel-week-of-year-function#datetime_005: expr=week of year(date: @"2019-09-17T10:10:10")
+  want (decimal): 38
+  0098-feel-week-of-year-function: 11/19
+FAIL 0099-arithmetic-negation#decision_008: expr=-{a: 1}
+  want (): 
+  0099-arithmetic-negation: 13/14
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_001: expr=10 * @"P1D"
+  want (duration): P10D
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_002: expr=10 * @"-P1D"
+  want (duration): -P10D
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_003: expr=-10 * @"-P1D"
+  want (duration): P10D
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_004: expr=24 * @"PT1H"
+  want (duration): P1D
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_005: expr=26 * @"PT1H"
+  want (duration): P1DT2H
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_006: expr=0 * @"P1D"
+  want (duration): P0D
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_007: expr=1.5 * @"P4DT1H"
+  want (duration): P6DT1H30M
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_dtDuration_008: expr=2.5 * @"PT23H"
+  want (duration): P2DT9H30M
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_001: expr=@"P1D" * 10
+  want (duration): P10D
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_002: expr=@"-P1D" * 10
+  want (duration): -P10D
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_003: expr=@"-P1D" * -10
+  want (duration): P10D
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_004: expr=@"PT1H" * 24
+  want (duration): P1D
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_005: expr=@"PT1H" * 26
+  want (duration): P1DT2H
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_006: expr=@"P1D" * 0
+  want (duration): P0D
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_007: expr=@"P4DT1H" * 1.5
+  want (duration): P6DT1H30M
+FAIL 0100-arithmetic#multiply_lhs_dtDuration_by_rhs_number_008: expr=@"PT23H" * 2.5
+  want (duration): P2DT9H30M
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_001: expr=10 * @"P1Y"
+  want (duration): P10Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_002: expr=10 * @"-P1Y"
+  want (duration): -P10Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_003: expr=-10 * @"-P1Y"
+  want (duration): P10Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_004: expr=12 * @"P1M"
+  want (duration): P1Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_005: expr=24 * @"P1M"
+  want (duration): P2Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_006: expr=26 * @"P1M"
+  want (duration): P2Y2M
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_007: expr=0 * @"P1M"
+  want (duration): P0Y
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_008: expr=1.5 * @"P2M"
+  want (duration): P3M
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_009: expr=-1.5 * @"P2M"
+  want (duration): -P3M
+FAIL 0100-arithmetic#multiply_lhs_number_by_rhs_ymDuration_010: expr=-2.5 * @"P1Y11M"
+  want (duration): -P4Y9M
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_001: expr=@"P1Y" * 10
+  want (duration): P10Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_002: expr=@"-P1Y" * 10
+  want (duration): -P10Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_003: expr=@"-P1Y" * -10
+  want (duration): P10Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_004: expr=@"P1M" * 12
+  want (duration): P1Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_005: expr=@"P1M" * 24
+  want (duration): P2Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_006: expr=@"P1M" * 26
+  want (duration): P2Y2M
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_007: expr=@"P1M" * 0
+  want (duration): P0Y
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_008: expr=@"P2M" * 1.5
+  want (duration): P3M
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_009: expr=@"P2M" * -1.5
+  want (duration): -P3M
+FAIL 0100-arithmetic#multiply_lhs_ymDuration_by_rhs_number_010: expr=@"P1Y11M" * -2.5
+  want (duration): -P4Y9M
+FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_001: expr=@"P10Y" / 10
+  want (duration): P1Y
+FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_003: expr=@"P10Y11M" / 2.5
+  want (duration): P4Y4M
+FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_number_004: expr=@"P10Y11M" / -2.5
+  want (duration): -P4Y4M
+FAIL 0100-arithmetic#divide_lhs_ymDuration_by_rhs_ymDuration_001: expr=@"P10Y" / @"P5Y"
+  want (decimal): 2
+FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_number_001: expr=@"P10D" / 10
+  want (duration): P1D
+FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_number_003: expr=@"P10DT23H" / 2.5
+  want (duration): P4DT9H12M
+FAIL 0100-arithmetic#divide_lhs_dtDuration_by_rhs_dtDuration_001: expr=@"P10D" / @"P5D"
+  want (decimal): 2
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_009: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" + @"P1M")
+  want (string): 2021-02-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1M")
+  want (string): -2021-02-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1Y")
+  want (string): -2020-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1M")
+  want (string): -2022-12-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_017: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1Y")
+  want (string): -2022-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_009: expr=string(@"P1M" + @"2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): 2021-02-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_014: expr=string(@"P1M" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2021-02-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_015: expr=string(@"P1Y" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2020-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_016: expr=string(@"-P1M" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2022-12-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_017: expr=string(@"-P1Y" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2022-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" + @"PT1S"
+  want (dateTime): 2021-01-02T00:00:01
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_010: expr=@"2021-01-01T24:00:00" + @"-PT1S"
+  want (dateTime): 2021-01-01T23:59:59
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_013: expr=string(@"2021-01-12T10:10:10@Australia/Melbourne" + @"P1DT1H")
+  want (string): 2021-01-13T11:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_018: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"PT1H")
+  want (string): -2021-01-01T11:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_019: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1D")
+  want (string): -2021-01-02T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_020: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-PT1H")
+  want (string): -2021-01-01T09:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_021: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1D")
+  want (string): -2022-12-31T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_009: expr=@"PT1S" + @"2021-01-01T24:00:00"
+  want (dateTime): 2021-01-02T00:00:01
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_010: expr=@"-PT1S" + @"2021-01-01T24:00:00"
+  want (dateTime): 2021-01-01T23:59:59
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_013: expr=string(@"P1DT1H" + @"2021-01-12T10:10:10@Australia/Melbourne")
+  want (string): 2021-01-13T11:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_018: expr=string(@"PT1H" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2021-01-01T11:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_019: expr=string(@"P1D" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2021-01-02T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_020: expr=string(@"-PT1H" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2021-01-01T09:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_021: expr=string(@"-P1D" + @"-2021-01-01T10:10:10@Australia/Melbourne")
+  want (string): -2022-12-31T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_004: expr=string(@"10:15:00@Australia/Melbourne" + @"P1D")
+  want (string): 10:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_005: expr=string(@"10:15:00@Australia/Melbourne" + @"-P1D")
+  want (string): 10:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_006: expr=string(@"10:15:00@Australia/Melbourne" + @"PT1H")
+  want (string): 11:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_007: expr=string(@"10:15:00@Australia/Melbourne" + @"-PT1H")
+  want (string): 09:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_004: expr=string(@"P1D" + @"10:15:00@Australia/Melbourne")
+  want (string): 10:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_005: expr=string(@"-P1D" + @"10:15:00@Australia/Melbourne")
+  want (string): 10:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_006: expr=string(@"PT1H" + @"10:15:00@Australia/Melbourne")
+  want (string): 11:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_007: expr=string(@"-PT1H" + @"10:15:00@Australia/Melbourne")
+  want (string): 09:15:00@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_006: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01T10:10:10@Europe/Paris"
+  want (duration): P1D
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_007: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01T10:10:10@Asia/Dhaka"
+  want (duration): P1DT5H
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_008: expr=@"2021-01-02T10:10:10+01:00" - @"2021-01-01T10:10:10@Europe/Paris"
+  want (duration): P1D
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_010: expr=@"2021-01-02T00:00:00Z" - @"2021-01-02"
+  want (duration): P0D
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_011: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01T10:10:10@Europe/Paris"
+  want (duration): P9498D
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_012: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01T10:10:10@Asia/Dhaka"
+  want (duration): P9498DT5H
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_008: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" - @"P1Y")
+  want (string): 2020-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_013: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1M")
+  want (string): -2022-12-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1Y")
+  want (string): -2022-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1M")
+  want (string): -2021-02-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1Y")
+  want (string): -2020-01-01T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_002: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01"
+  want (duration): P1DT9H10M10S
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_003: expr=@"2021-01-02T10:10:10+01:00" - @"2021-01-01"
+  want (duration): P1DT9H10M10S
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_004: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01"
+  want (duration): P9498DT9H10M10S
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_005: expr=@"2021-01-02T10:10:10+01:00" - @"1995-01-01"
+  want (duration): P9498DT9H10M10S
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_005: expr=@"2021-01-01T24:00:00" - @"PT1S"
+  want (dateTime): 2021-01-01T23:59:59
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_006: expr=@"2021-01-01T24:00:00" - @"-PT1S"
+  want (dateTime): 2021-01-02T00:00:01
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_007: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" - @"P1D")
+  want (string): 2020-12-31T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_008: expr=@"2021-01-01T24:00:00" - @"PT1S"
+  want (dateTime): 2021-01-01T23:59:59
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" - @"-PT1S"
+  want (dateTime): 2021-01-02T00:00:01
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"PT1H")
+  want (string): -2021-01-01T09:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1D")
+  want (string): -2022-12-31T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-PT1H")
+  want (string): -2021-01-01T11:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_017: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1D")
+  want (string): -2021-01-02T10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_002: expr=@"2021-01-02" - @"2021-01-01T10:10:10+11:00"
+  want (duration): P1DT49M50S
+FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_003: expr=@"2021-01-02" - @"2021-01-01T10:10:10@Australia/Melbourne"
+  want (duration): P1DT49M50S
+FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_004: expr=@"2021-01-02" - @"2021-01-02T00:00:00Z"
+  want (duration): P0D
+FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_005: expr=@"2021-01-02" - @"1995-01-01T10:10:10@Australia/Melbourne"
+  want (duration): P9498DT49M50S
+FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_time_005: expr=@"10:10:10@Australia/Melbourne" - @"11:10:10@Australia/Melbourne"
+  want (duration): -PT1H
+FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_time_006: expr=@"10:10:10@Australia/Melbourne" - @"09:10:10@Australia/Melbourne"
+  want (duration): PT1H
+FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_dtDuration_004: expr=string(@"10:10:10@Australia/Melbourne" - @"P1D")
+  want (string): 10:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_dtDuration_006: expr=string(@"10:10:10@Australia/Melbourne" - @"PT1H")
+  want (string): 09:10:10@Australia/Melbourne
+FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_003: expr=3 ** 4 ** 5
+  want (decimal): 3486784401
+FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_004: expr=-5 ** 2
+  want (decimal): 25
+FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_005: expr=5 ** 2.55
+  want (decimal): 60.58617166606
+FAIL 0100-arithmetic#error_when_multiply_lhs_number_by_rhs_context: expr=10 * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_string_by_rhs_context: expr="10" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_boolean_by_rhs_context: expr=true * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_date_by_rhs_context: expr=@"2021-01-01" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_dateAndTime_by_rhs_context: expr=@"2021-01-01T10:10:10" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_time_by_rhs_context: expr=@"10:10:10" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_list_by_rhs_context: expr=[10] * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_number: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_string: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_boolean: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_date: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_dateAndTime: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_time: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_list: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_context: expr={a: 10}
+  want (): 
+  0100-arithmetic: 251/376
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_dtDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_ymDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_range: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_function: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_context_by_rhs_null: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_dtDuration_by_rhs_context: expr=@"P1D" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_ymDuration_by_rhs_context: expr=@"P1Y" * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_range_by_rhs_context: expr=[1..10] * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_function_by_rhs_context: expr=(function(a) a) * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_multiply_lhs_null_by_rhs_context: expr=null * {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_number_by_rhs_context: expr=10 / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_string_by_rhs_context: expr="10" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_boolean_by_rhs_context: expr=true / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_date_by_rhs_context: expr=@"2021-01-01" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_dateAndTime_by_rhs_context: expr=@"2021-01-01T10:10:10" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_time_by_rhs_context: expr=@"10:10:10" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_list_by_rhs_context: expr=[10] / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_number: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_string: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_boolean: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_date: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_dateAndTime: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_time: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_list: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_context: expr={a: 10}
+  want (): 
+  0100-arithmetic: 141/166
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_dtDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_ymDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_range: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_function: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_context_by_rhs_null: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_dtDuration_by_rhs_context: expr=@"P1D" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_ymDuration_by_rhs_context: expr=@"P1Y" / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_range_by_rhs_context: expr=[1..10] / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_function_by_rhs_context: expr=(function(a) a) / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_divide_lhs_null_by_rhs_context: expr=null / {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_number_to_rhs_context: expr=10 + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_string_to_rhs_context: expr="10" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_boolean_to_rhs_context: expr=true + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_date_to_rhs_context: expr=@"2021-01-01" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_dateAndTime_to_rhs_context: expr=@"2021-01-01T10:10:10" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_time_to_rhs_context: expr=@"10:10:10" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_list_to_rhs_context: expr=[10] + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_number: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_string: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_boolean: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_date: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_dateAndTime: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_time: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_list: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_context: expr={a: 10}
+  want (): 
+  0100-arithmetic: 133/158
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_dtDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_ymDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_range: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_function: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_context_to_rhs_null: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_dtDuration_to_rhs_context: expr=@"P1D" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_ymDuration_to_rhs_context: expr=@"P1Y" + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_range_to_rhs_context: expr=[1..10] + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_function_to_rhs_context: expr=(function(a) a) + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_add_lhs_null_to_rhs_context: expr=null + {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_number_minus_rhs_context: expr=10 - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_string_minus_rhs_context: expr="10" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_boolean_minus_rhs_context: expr=true - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_date_minus_rhs_context: expr=@"2021-01-01" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_dateAndTime_minus_rhs_context: expr=@"2021-01-01T10:10:10" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_time_minus_rhs_context: expr=@"10:10:10" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_list_minus_rhs_context: expr=[10] - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_number: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_string: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_boolean: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_date: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_dateAndTime: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_time: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_list: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_context: expr={a: 10}
+  want (): 
+  0100-arithmetic: 126/151
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_dtDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_ymDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_range: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_function: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_context_minus_rhs_null: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_dtDuration_minus_rhs_context: expr=@"P1D" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_ymDuration_minus_rhs_context: expr=@"P1Y" - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_range_minus_rhs_context: expr=[1..10] - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_function_minus_rhs_context: expr=(function(a) a) - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_subtract_lhs_null_minus_rhs_context: expr=null - {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_number_exp_rhs_context: expr=10 ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_string_exp_rhs_context: expr="10" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_boolean_exp_rhs_context: expr=true ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_date_exp_rhs_context: expr=@"2021-01-01" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_dateAndTime_exp_rhs_context: expr=@"2021-01-01T10:10:10" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_time_exp_rhs_context: expr=@"10:10:10" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_list_exp_rhs_context: expr=[10] ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_number: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_string: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_boolean: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_date: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_dateAndTime: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_time: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_list: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_context: expr={a: 10}
+  want (): 
+  0100-arithmetic: 141/166
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_dtDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_ymDuration: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_range: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_function: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_context_exp_rhs_null: expr={a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_dtDuration_exp_rhs_context: expr=@"P1D" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_ymDuration_exp_rhs_context: expr=@"P1Y" ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_range_exp_rhs_context: expr=[1..10] ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_function_exp_rhs_context: expr=(function(a) a) ** {a: 10}
+  want (): 
+FAIL 0100-arithmetic#error_when_exponent_lhs_null_exp_rhs_context: expr=null ** {a: 10}
+  want (): 
+  0100-arithmetic: 60/70
+FAIL 0103-feel-is-function#time_003: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50@Australia/Melbourne")
+  want (boolean): true
+FAIL 0103-feel-is-function#time_005: expr=is(@"23:00:50", @"23:00:50Z")
+  want (boolean): false
+FAIL 0103-feel-is-function#time_006: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50+10:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#time_007: expr=is(@"23:00:50@Etc/GMT", @"23:00:50Z")
+  want (boolean): false
+FAIL 0103-feel-is-function#time_012: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50@Australia/Sydney")
+  want (boolean): false
+FAIL 0103-feel-is-function#time_013: expr=is(@"20:00:50+00:00", @"21:00:50+01:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_003: expr=is(@"2012-12-25T10:10:10@Australia/Melbourne", @"2012-12-25T10:10:10@Australia/Melbourne")
+  want (boolean): true
+FAIL 0103-feel-is-function#datetime_004: expr=is(@"2002-04-02T12:00:00-01:00", @"2002-04-02T17:00:00+04:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_005: expr=is(@"2002-04-02T12:00:00-05:00", @"2002-04-02T23:00:00+06:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_006: expr=is(@"2002-04-02T23:00:00-04:00", @"2002-04-03T02:00:00-01:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_014: expr=is(@"2002-04-02T23:00:00@Australia/Melbourne", @"2002-04-02T23:00:00@Australia/Sydney")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_016: expr=is(@"2021-04-02T23:00:00@Australia/Melbourne", @"2021-04-02T23:00:00+11:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#datetime_017: expr=is(@"2021-10-02T23:00:00@Australia/Melbourne", @"2021-10-02T23:00:00+10:00")
+  want (boolean): false
+FAIL 0103-feel-is-function#named_params_001: expr=is(value1: @"2021-02-13" , value2: @"2021-02-13")
+  want (boolean): true
+FAIL 0103-feel-is-function#named_params_002: expr=is(value1: @"2021-02-13")
+  want (boolean): false
+FAIL 0103-feel-is-function#named_params_003: expr=is(value2: @"2021-02-13")
+  want (boolean): false
+  0103-feel-is-function: 34/50
+FAIL 1100-feel-decimal-function#feel-decimal-function_002_f4ed9cd487: expr=decimal(1/3, 2.5)
+  want (decimal): 0.33
+FAIL 1100-feel-decimal-function#feel-decimal-function_006_d9661e1d45: expr=decimal(0.0, 1)
+  want (decimal): 0.0
+FAIL 1100-feel-decimal-function#feel-decimal-function_009_398b94286e: expr=decimal(n:15/7,scale:3)
+  want (decimal): 2.143
+FAIL 1100-feel-decimal-function#feel-decimal-function_010_4b46e59c8b: expr=decimal(n:15/78*2,scale:3)
+  want (decimal): 0.385
+  1100-feel-decimal-function: 6/10
+  1101-feel-floor-function: 17/17
+  1102-feel-ceiling-function: 17/17
+FAIL 1103-feel-substring-function#feel-substring-function_008_ddeffdc93e: expr=substring("foob r",-2,1)
+  want (string): 
+FAIL 1103-feel-substring-function#feel-substring-function_010_fbf9a89fde: expr=substring("foobar",3,3.8)
+  want (string): oba
+FAIL 1103-feel-substring-function#feel-substring-function_011_a559ce6410: expr=substring(string:"foobar",start position :3)
+  want (string): obar
+  1103-feel-substring-function: 8/11
+FAIL 1104-feel-string-length-function#feel-string-length-function_004_f4c02fac3d: expr=string length(string:"xyz123")
+  want (decimal): 6
+FAIL 1104-feel-string-length-function#feel-string-length-function_005_ca834dabac: expr=string length(string:"aaaaa dddd")
+  want (decimal): 10
+FAIL 1104-feel-string-length-function#feel-string-length-function_006_6c4930a0eb: expr=string length(string:"aaaaa dddd ")
+  want (decimal): 11
+  1104-feel-string-length-function: 3/6
+FAIL 1105-feel-upper-case-function#feel-upper-case-function_006_d9bd3c14bc: expr=upper case(string:"AbDcF")
+  want (string): ABDCF
+FAIL 1105-feel-upper-case-function#feel-upper-case-function_007_31fc6c1967: expr=upper case(string:"xyZ ")
+  want (string): XYZ
+FAIL 1105-feel-upper-case-function#feel-upper-case-function_008_26e369a9d9: expr=upper case(string:"123ABC")
+  want (string): 123ABC
+  1105-feel-upper-case-function: 5/8
+FAIL 1106-feel-lower-case-function#feel-lower-case-function_007_a2ce59499a: expr=lower case(string:"AbDcF")
+  want (string): abdcf
+FAIL 1106-feel-lower-case-function#feel-lower-case-function_008_9913ad454f: expr=lower case(string:"xyZ ")
+  want (string): xyz
+FAIL 1106-feel-lower-case-function#feel-lower-case-function_009_78e6b2969b: expr=lower case(string:"123ABC")
+  want (string): 123abc
+  1106-feel-lower-case-function: 6/9
+FAIL 1107-feel-substring-before-function#feel-substring-before-function_008_501b0a5990: expr=substring before(string:"foobar",match:"bar")
+  want (string): foo
+FAIL 1107-feel-substring-before-function#feel-substring-before-function_009_a79c5a4111: expr=substring before(string:"foobar",match:"b")
+  want (string): foo
+  1107-feel-substring-before-function: 7/9
+FAIL 1108-feel-substring-after-function#feel-substring-after-function_009_712fe2842f: expr=substring after(string:"foobar",match:"ob")
+  want (string): ar
+FAIL 1108-feel-substring-after-function#feel-substring-after-function_010_40e159d07a: expr=substring after(string:"foobar",match:"b")
+  want (string): ar
+  1108-feel-substring-after-function: 8/10
+FAIL 1109-feel-replace-function#feel-replace-function_001_7637e5a8ed: expr=replace("abcd","(ab)|(a)", "[1=$1][2=$2]")
+  want (string): [1=ab][2=]cd
+FAIL 1109-feel-replace-function#feel-replace-function_003_bf7aa95050: expr=replace("a","[a-z]","#")
+  want (string): #
+FAIL 1109-feel-replace-function#feel-replace-function_006_9cd005d2e2: expr=replace("foobar","^fo*b*","#")
+  want (string): #ar
+FAIL 1109-feel-replace-function#feel-replace-function_009_b1e4220bc9: expr=replace("abracadabra","a.*a","*")
+  want (string): *
+FAIL 1109-feel-replace-function#feel-replace-function_010_cd4e7a6d9f: expr=replace("abracadabra","a.*?a","*")
+  want (string): *c*bra
+FAIL 1109-feel-replace-function#feel-replace-function_012_b0cf9e6723: expr=replace("abracadabra","a(.)","a$1$1")
+  want (string): abbraccaddabbra
+FAIL 1109-feel-replace-function#feel-replace-function_013_f669d03fa9: expr=replace("AAAA","A+","b")
+  want (string): b
+FAIL 1109-feel-replace-function#feel-replace-function_014_cea33baeee: expr=replace("AAAA","A+?","b")
+  want (string): bbbb
+FAIL 1109-feel-replace-function#feel-replace-function_015_57ce78ec8a: expr=replace("darted","^(.*?)d(.*)$","$1c$2")
+  want (string): carted
+FAIL 1109-feel-replace-function#feel-replace-function_016_1c38095f50: expr=replace("reluctant","r.*?t","X")
+  want (string): Xant
+FAIL 1109-feel-replace-function#feel-replace-function_017_b9c3c03b87: expr=replace("0123456789","(\d{3}
+  want (): 
+  1109-feel-replace-function: 6/17
+FAIL #: expr=
+  want (): 
+FAIL #: expr=
+  want (): 
+  : 0/2
+FAIL 1109-feel-replace-function#feel-replace-function_018_aba3349043: expr=replace("facetiously","[iouy]","[$0]")
+  want (string): facet[i][o][u]sl[y]
+FAIL 1109-feel-replace-function#feel-replace-function_019_6ef91033ad: expr=replace("abc","[a-z]","#","")
+  want (string): ###
+FAIL 1109-feel-replace-function#feel-replace-function_020_52d93a8851: expr=replace("a.b.c.","[a-z]","#","s")
+  want (string): #.#.#.
+FAIL 1109-feel-replace-function#feel-replace-function_021_e33828e3da: expr=replace("abc","[A-Z]","#","i")
+  want (string): ###
+FAIL 1109-feel-replace-function#feel-replace-function_022_bd75fac0bd: expr=replace("abc","[a-z]","#","s")
+  want (string): ###
+FAIL 1109-feel-replace-function#feel-replace-function_023_5c337d3725: expr=replace("a b c d ","[a-z]","#","x")
+  want (string): # # # #
+FAIL 1109-feel-replace-function#feel-replace-function_025_b7f9525875: expr=replace(input:"abc",pattern:"[a-z]",replacement:"#")
+  want (string): ###
+FAIL 1109-feel-replace-function#feel-replace-function_026_acb176590a: expr=replace(input:"abc",pattern:"[A-Z]",replacement:"#",flags:"")
+  want (string): abc
+FAIL 1109-feel-replace-function#feel-replace-function_027_d8d25f40e5: expr=replace(input:"abc",pattern:"[A-Z]",replacement:"#",flags:"i")
+  want (string): ###
+FAIL 1109-feel-replace-function#feel-replace-function_028_96e8c698af: expr=replace(input:"abc",pattern:".^[d-z]*",replacement:"#",flags:"smix")
+  want (string): abc
+  1109-feel-replace-function: 1/11
+FAIL 1110-feel-contains-function#feel-contains-function_009_c4b50ad623: expr=contains(string:"foobar",match:"bar")
+  want (boolean): true
+FAIL 1110-feel-contains-function#feel-contains-function_010_9ae03e0e59: expr=contains(string:"foobar",match:"b")
+  want (boolean): true
+  1110-feel-contains-function: 8/10
+FAIL 1111-feel-matches-function#fn-matches-27: expr=matches("\nabcd\ndefg\n", "^$", "m")
+  want (boolean): true
+FAIL 1111-feel-matches-function#fn-matches-28: expr=matches("abcd\n\ndefg\n ", "^$", "m")
+  want (boolean): true
+FAIL 1111-feel-matches-function#fn-matches-34: expr=matches("x[Y-z]", "X[y-Z]", "qi")
+  want (boolean): true
+FAIL 1111-feel-matches-function#fn-matches-45: expr=matches("Mary\u000DJones", "Mary.Jones")
+  want (boolean): false
+FAIL 1111-feel-matches-function#caselessmatch01: expr=matches("abc", "ABC", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#caselessmatch02: expr=matches("abZ", "[A-Z]*", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#caselessmatch03: expr=matches("abZ", "[a-z]*", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#caselessmatch07: expr=matches("\u212A", "k", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#caselessmatch08: expr=matches("x", "[A-Z-[OI]]", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#caselessmatch09: expr=matches("X", "[A-Z-[OI]]", "i")
+  want (boolean): true
+FAIL 1111-feel-matches-function#K2-MatchesFunc-1: expr=matches("hello world", "hello\ sworld", "x")
+  want (boolean): true
+FAIL 1111-feel-matches-function#K2-MatchesFunc-2: expr=matches("hello world", " hello[ ]world", "x")
+  want (boolean): true
+FAIL 1111-feel-matches-function#K2-MatchesFunc-3: expr=matches("hello world", "hello[ ]world ", "x")
+  want (boolean): true
+FAIL 1111-feel-matches-function#K2-MatchesFunc-4: expr=matches("hello world", "he ll o[ ]worl d", "x")
+  want (boolean): true
+FAIL 1111-feel-matches-function#K2-MatchesFunc-5: expr=matches("hello world", "\p{ IsBasicLatin}
+  want (): 
+FAIL 1111-feel-matches-function#K2-MatchesFunc-6: expr=matches("hello world", "\p{ I s B a s i c L a t i n }
+  want (): 
+FAIL 1111-feel-matches-function#K2-MatchesFunc-7: expr=matches("hello world", "\p{ IsBasicLatin}
+  want (): 
+FAIL 1111-feel-matches-function#K2-MatchesFunc-15: expr=[matches("a", "a[^b]"), matches("a ", "a[^b]")]
+  want (boolean): false
+FAIL 1111-feel-matches-function#K2-MatchesFunc-17: expr=matches("aA", "(a)\1", "i")
+  want (boolean): true
+  1111-feel-matches-function: 25/44
+FAIL 1115-feel-date-function#feel-date-function_018_fc0ef0c8cb: expr=date(date and time(date and time("2017-08-14T14:25:00"),time("10:50:00")))
+  want (date): 2017-08-14
+FAIL 1115-feel-date-function#feel-date-function_020_7d56b7bf63: expr=date(date and time("2017-09-03T09:45:30@Europe/Paris"))
+  want (date): 2017-09-03
+FAIL 1115-feel-date-function#feel-date-function_021_95fb3d9984: expr=date(date and time("2017-09-06T09:45:30@Asia/Dhaka"))
+  want (date): 2017-09-06
+FAIL 1115-feel-date-function#feel-date-function_024_3cb98a2bb8: expr=date(date("2017-10-11"))
+  want (date): 2017-10-11
+FAIL 1115-feel-date-function#feel-date-function_050_8f1e299951: expr=date(from:"2012-12-25")
+  want (date): 2012-12-25
+FAIL 1115-feel-date-function#feel-date-function_051_ad98079864: expr=date(from:date and time("2017-08-30T10:25:00"))
+  want (date): 2017-08-30
+FAIL 1115-feel-date-function#feel-date-function_052_63457d78b7: expr=date(year:2017,month:08,day:30)
+  want (date): 2017-08-30
+  1115-feel-date-function: 45/52
+FAIL 1116-feel-time-function#feel-time-function_015_376d693a79: expr=time(12,00,00,null)
+  want (time): 12:00:00
+FAIL 1116-feel-time-function#feel-time-function_028_eaea7a943c: expr=string(time("00:01:00@Etc/UTC"))
+  want (string): 00:01:00@Etc/UTC
+FAIL 1116-feel-time-function#feel-time-function_029_f0d5c2c16a: expr=string(time("00:01:00@Europe/Paris"))
+  want (string): 00:01:00@Europe/Paris
+FAIL 1116-feel-time-function#feel-time-function_036_eb05fabc01: expr=string(time(date and time("2017-08-10T10:20:00@Europe/Paris")))
+  want (string): 10:20:00@Europe/Paris
+FAIL 1116-feel-time-function#feel-time-function_037_eed195f693: expr=string(time(date and time("2017-09-04T11:20:00@Asia/Dhaka")))
+  want (string): 11:20:00@Asia/Dhaka
+FAIL 1116-feel-time-function#feel-time-function_038_05b311131c: expr=time(11, 59, 45, null)
+  want (time): 11:59:45
+FAIL 1116-feel-time-function#feel-time-function_039_5b65992f0d: expr=time(11, 59, 45, duration("PT0H"))
+  want (time): 11:59:45Z
+FAIL 1116-feel-time-function#feel-time-function_040_6c9d17b491: expr=time(11, 59, 45, duration("PT2H"))
+  want (time): 11:59:45+02:00
+FAIL 1116-feel-time-function#feel-time-function_041_29a448d57e: expr=time(11, 59, 45, duration("-PT2H"))
+  want (time): 11:59:45-02:00
+FAIL 1116-feel-time-function#feel-time-function_042_00146f2977: expr=time(11, 59, 00, duration("PT2H1M"))
+  want (time): 11:59:00+02:01
+FAIL 1116-feel-time-function#feel-time-function_043_2edfae8414: expr=time(11, 59, 00, duration("-PT2H1M"))
+  want (time): 11:59:00-02:01
+FAIL 1116-feel-time-function#feel-time-function_044_3073ffd026: expr=time(11, 59, 00, duration("PT2H1M0S"))
+  want (time): 11:59:00+02:01
+FAIL 1116-feel-time-function#feel-time-function_045_ad1339e858: expr=time(11, 59, 00, duration("-PT2H1M0S"))
+  want (time): 11:59:00-02:01
+FAIL 1116-feel-time-function#feel-time-function_046_7b80221ec1: expr=string(time(11, 59, 45, duration("PT2H45M55S")))
+  want (string): 11:59:45+02:45:55
+FAIL 1116-feel-time-function#feel-time-function_047_33cd7b9b15: expr=string(time(11, 59, 45, duration("-PT2H45M55S")))
+  want (string): 11:59:45-02:45:55
+FAIL 1116-feel-time-function#feel-time-function_048_9bedd52886: expr=time(11, 59, 45, duration("-PT0H"))
+  want (time): 11:59:45Z
+FAIL 1116-feel-time-function#feel-time-function_049_617d9e09d6: expr=time(date and time(date and time("2017-08-10T10:20:00"),time("23:59:01")))
+  want (time): 23:59:01
+FAIL 1116-feel-time-function#feel-time-function_050_524d9a8146: expr=time(date and time(date and time("2017-08-10T10:20:00"),time("23:59:01.987654321")))
+  want (time): 23:59:01.987654321
+FAIL 1116-feel-time-function#feel-time-function_051_a71d2a08f7: expr=time(date and time(date and time("2017-09-05T10:20:00"),time("09:15:30+02:00")))
+  want (time): 09:15:30+02:00
+FAIL 1116-feel-time-function#feel-time-function_052_d825d58888: expr=time(date and time(date and time("2017-09-05T10:20:00"),time("09:15:30Z")))
+  want (time): 09:15:30Z
+FAIL 1116-feel-time-function#feel-time-function_053_3d956966c0: expr=time(date("2017-08-10"))
+  want (time): 00:00:00Z
+FAIL 1116-feel-time-function#feel-time-function_080_2bbb8c86af: expr=time(from:date and time("2012-12-24T23:59:00"))
+  want (time): 23:59:00
+FAIL 1116-feel-time-function#feel-time-function_081_69f4e0231e: expr=time(from: "12:45:00")
+  want (time): 12:45:00
+FAIL 1116-feel-time-function#feel-time-function_082_36a78e5396: expr=time(hour:11, minute:59, second:0, offset: duration("PT2H1M0S"))
+  want (time): 11:59:00+02:01
+FAIL 1116-feel-time-function#feel-time-function_083_6b608254c7: expr=time(hour:11, minute:59, second:0, offset: duration("-PT2H"))
+  want (time): 11:59:00-02:00
+  1116-feel-time-function: 58/83
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_007_59863d1b57: expr=date and time("2012-12-24")
+  want (dateTime): 2012-12-24T00:00:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_023_2e41497673: expr=string(date and time("2011-12-31T10:15:30@Europe/Paris"))
+  want (string): 2011-12-31T10:15:30@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_024_b4d1fb8735: expr=string(date and time("2011-12-31T10:15:30@Etc/UTC"))
+  want (string): 2011-12-31T10:15:30@Etc/UTC
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_025_0cb7f83ec6: expr=string(date and time("2011-12-31T10:15:30.987@Europe/Paris"))
+  want (string): 2011-12-31T10:15:30.987@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_026_5ba081cd5f: expr=string(date and time("2011-12-31T10:15:30.123456789@Europe/Paris"))
+  want (string): 2011-12-31T10:15:30.123456789@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_027_ae365197dd: expr=string(date and time("999999999-12-31T23:59:59.999999999@Europe/Paris"))
+  want (string): 999999999-12-31T23:59:59.999999999@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_032_1e95e8726e: expr=string(date and time(date("2017-01-01"),time("23:59:01@Europe/Paris")))
+  want (string): 2017-01-01T23:59:01@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_033_2fac4d6807: expr=string(date and time(date("2017-01-01"),time("23:59:01.123456789@Europe/Paris")))
+  want (string): 2017-01-01T23:59:01.123456789@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_034_75580be3aa: expr=date and time(date and time("2017-08-10T10:20:00"),time("23:59:01"))
+  want (dateTime): 2017-08-10T23:59:01
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_035_831b1ad0c5: expr=date and time(date and time("2017-08-10T10:20:00"),time("23:59:01.987654321"))
+  want (dateTime): 2017-08-10T23:59:01.987654321
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_036_189e1c3095: expr=date and time(date and time("2017-09-05T10:20:00"),time("09:15:30+02:00"))
+  want (dateTime): 2017-09-05T09:15:30+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_037_c7aec7ecf7: expr=date and time(date and time("2017-09-05T10:20:00"),time("09:15:30Z"))
+  want (dateTime): 2017-09-05T09:15:30Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_038_1493e6d873: expr=date and time(date and time("2017-09-05T10:20:00"),time("09:15:30.987654321+02:00"))
+  want (dateTime): 2017-09-05T09:15:30.987654321+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_039_593292b25c: expr=date and time(date and time("2017-09-05T10:20:00"),time("09:15:30.123456Z"))
+  want (dateTime): 2017-09-05T09:15:30.123456Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_040_d9116e1daa: expr=string(date and time(date and time("2017-09-05T10:20:00"),time("09:15:30.987654321@Europe/Paris")))
+  want (string): 2017-09-05T09:15:30.987654321@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_041_c6decfe6a3: expr=date and time(date and time("2017-08-10T10:20:00+02:00"),time("23:59:01"))
+  want (dateTime): 2017-08-10T23:59:01
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_042_0cbcc3d1dc: expr=date and time(date and time("2017-08-10T10:20:00+02:00"),time("23:59:01.987654321"))
+  want (dateTime): 2017-08-10T23:59:01.987654321
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_043_2e4177d00c: expr=date and time(date and time("2017-09-05T10:20:00-01:00"),time("09:15:30+02:00"))
+  want (dateTime): 2017-09-05T09:15:30+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_044_9404547f9d: expr=date and time(date and time("2017-09-05T10:20:00-01:00"),time("09:15:30Z"))
+  want (dateTime): 2017-09-05T09:15:30Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_045_5d93a541eb: expr=date and time(date and time("2017-09-05T10:20:00+02:00"),time("09:15:30.987654321+02:00"))
+  want (dateTime): 2017-09-05T09:15:30.987654321+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_046_89c1cd8daa: expr=date and time(date and time("2017-09-05T10:20:00+02:00"),time("09:15:30.123456Z"))
+  want (dateTime): 2017-09-05T09:15:30.123456Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_047_60ea7838ce: expr=string(date and time(date and time("2017-09-05T10:20:00-01:00"),time("09:15:30.987654321@Europe/Paris")))
+  want (string): 2017-09-05T09:15:30.987654321@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_048_e387922273: expr=date and time(date and time("2017-08-10T10:20:00@Europe/Paris"),time("23:59:01"))
+  want (dateTime): 2017-08-10T23:59:01
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_049_eb9cd1f777: expr=date and time(date and time("2017-08-10T10:20:00@Europe/Paris"),time("23:59:01.987654321"))
+  want (dateTime): 2017-08-10T23:59:01.987654321
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_050_2d960354af: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30+02:00"))
+  want (dateTime): 2017-09-05T09:15:30+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_051_46bdaa00b0: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30Z"))
+  want (dateTime): 2017-09-05T09:15:30Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_052_911dbd0a24: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.987654321+02:00"))
+  want (dateTime): 2017-09-05T09:15:30.987654321+02:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_053_283c083df9: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.123456Z"))
+  want (dateTime): 2017-09-05T09:15:30.123456Z
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_054_2561a406fc: expr=string(date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.987654321@Europe/Paris")))
+  want (string): 2017-09-05T09:15:30.987654321@Europe/Paris
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_086_12ca8ac1d3: expr=date and time(from:"2012-12-24T23:59:00")
+  want (dateTime): 2012-12-24T23:59:00
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_087_e9fd32063a: expr=date and time(date:date("2017-01-01"),time:time("23:59:01"))
+  want (dateTime): 2017-01-01T23:59:01
+FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_088_1db0287718: expr=date and time(date:date and time("2017-01-01T00:00:00"),time:time("23:59:01"))
+  want (dateTime): 2017-01-01T23:59:01
+  1117-feel-date-and-time-function: 56/88
+FAIL 1120-feel-duration-function#feel-duration-function_011_2169615b94: expr=duration("PT0.S")
+  want (duration): PT0S
+FAIL 1120-feel-duration-function#feel-duration-function_038_67dc4c254c: expr=duration(from:"P1Y")
+  want (duration): P1Y
+FAIL 1120-feel-duration-function#feel-duration-function_039_4aa0b67804: expr=duration(from:"PT24H")
+  want (duration): P1D
+FAIL 1120-feel-duration-function#feel-duration-function_040_7d8eae461f: expr=duration(from:"P26M")
+  want (duration): P2Y2M
+  1120-feel-duration-function: 46/50
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_009_635028a5d8: expr=years and months duration(date("2013-08-24"),date("2011-12-22"))
+  want (duration): -P1Y8M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_017_86744b9a54: expr=years and months duration(date and time("-2016-01-30T09:05:00"), date and time("-2017-02-28T02:02:02"))
+  want (duration): -P11M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_018_8a9ed1d66d: expr=years and months duration(date and time("2014-12-31T23:59:59"), date and time("-2019-10-01T12:32:59"))
+  want (duration): -P4033Y2M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_019_90c2084588: expr=years and months duration(date and time("2017-09-05T10:20:00-01:00"), date and time("-2019-10-01T12:32:59+02:00"))
+  want (duration): -P4035Y11M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_021_8a7d311ae9: expr=years and months duration(date and time("2016-08-25T15:20:59+02:00"), date and time("2017-08-10T10:20:00@Europe/Paris"))
+  want (duration): P11M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_022_87e369773b: expr=years and months duration(date and time("2011-12-31T10:15:30@Etc/UTC"), date and time("2017-08-10T10:20:00@Europe/Paris"))
+  want (duration): P5Y7M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_023_6385c7a83e: expr=years and months duration(date and time("2017-09-05T10:20:00@Etc/UTC"), date and time("2018-10-01T23:59:59"))
+  want (duration): P1Y
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_024_e96d1bd93a: expr=years and months duration(date and time("2011-08-25T15:59:59@Europe/Paris"), date and time("2015-08-25T15:20:59+02:00"))
+  want (duration): P4Y
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_033_7333eca866: expr=years and months duration(from:date and time("2016-12-31T00:00:01"),to:date and time("2017-12-31T23:59:59"))
+  want (duration): P1Y
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_034_c2cc06724c: expr=years and months duration(from:date and time("2014-12-31T23:59:59"),to:date and time("2016-12-31T00:00:01"))
+  want (duration): P2Y
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_035_dc05f9555d: expr=years and months duration(from:date("2011-12-22"),to:date("2013-08-24"))
+  want (duration): P1Y8M
+FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_036_f8c8b02ba3: expr=years and months duration(from:date("2016-01-21"),to:date("2015-01-21"))
+  want (duration): -P1Y
+  1121-feel-years-and-months-duration-function: 24/36
+  1131-feel-function-invocation: 8/8
+FAIL 1140-feel-string-join-function#decision004: expr=string join(["a","b","c"], null)
+  want (string): abc
+FAIL 1140-feel-string-join-function#decision006_a: expr=string join(["a",null,"c"])
+  want (string): ac
+FAIL 1140-feel-string-join-function#decision006_b: expr=string join(["a",null,"c"], "X")
+  want (string): aXc
+FAIL 1140-feel-string-join-function#decision010_a: expr=string join(list: ["a","c"])
+  want (string): ac
+FAIL 1140-feel-string-join-function#decision010_b: expr=string join(delimiter: "X", list: ["a","c"])
+  want (string): aXc
+FAIL 1140-feel-string-join-function#decision015: expr=string join("a", "X")
+  want (string): a
+FAIL 1140-feel-string-join-function#decision016: expr=string join(list: "a", delimiter: "X")
+  want (string): a
+  1140-feel-string-join-function: 15/22
+FAIL 1141-feel-round-up-function#decision010: expr=round up(n:5.5,scale:0)
+  want (decimal): 6
+FAIL 1141-feel-round-up-function#decision017_a: expr=round up(5.5, 6176)
+  want (decimal): 5.5
+  1141-feel-round-up-function: 18/20
+FAIL 1142-feel-round-down-function#decision010: expr=round down(n:5.5,scale:0)
+  want (decimal): 5
+FAIL 1142-feel-round-down-function#decision017_a: expr=round down(5.5, 6176)
+  want (decimal): 5.5
+  1142-feel-round-down-function: 18/20
+FAIL 1143-feel-round-half-up-function#decision010: expr=round half up(n:5.5,scale:0)
+  want (decimal): 6
+FAIL 1143-feel-round-half-up-function#decision017_a: expr=round half up(5.5, 6176)
+  want (decimal): 5.5
+  1143-feel-round-half-up-function: 18/20
+FAIL 1144-feel-round-half-down-function#decision010: expr=round half down(n:5.5,scale:0)
+  want (decimal): 5
+FAIL 1144-feel-round-half-down-function#decision017_a: expr=round half down(5.5, 6176)
+  want (decimal): 5.5
+  1144-feel-round-half-down-function: 18/20
+FAIL 1145-feel-context-function#decision001: expr=context([{key:"a", value:1}
+  want (): 
+  1145-feel-context-function: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1145-feel-context-function#decision002: expr=context([{key:"a", value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision003: expr=context([{key:"a", value:1}
+  want (): 
+  1145-feel-context-function: 0/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1145-feel-context-function#decision004: expr=context([]) = {}
+  want (): 
+FAIL 1145-feel-context-function#decision005: expr=context({key:"a", value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision006: expr=context({value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision007: expr=context({key: null, value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision008: expr=context({key: "a"}
+  want (): 
+FAIL 1145-feel-context-function#decision009: expr=context({key: "a", value: null}
+  want (): 
+FAIL 1145-feel-context-function#decision010: expr=context({key: "", value: 1}
+  want (): 
+FAIL 1145-feel-context-function#decision014_a: expr=context(entries: [{key:"a", value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision014_b: expr=context(entries: {key:"a", value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision015: expr=context(entris: {key:"a", value:1}
+  want (): 
+FAIL 1145-feel-context-function#decision017: expr=context(entries: [{key:"a", value:1, ignored: "foo"}
+  want (): 
+  1145-feel-context-function: 4/15
+FAIL 1146-feel-context-put-function#decision001: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision002: expr=get entries(context put({"a": 1}
+  want (): 
+FAIL 1146-feel-context-put-function#decision003: expr=context put({"a": 1}
+  want (): 
+FAIL 1146-feel-context-put-function#decision003_a: expr=context put({"a":1, "b":2, "c":3 }
+  want (): 
+FAIL 1146-feel-context-put-function#decision004: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision005: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision007: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision008: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision009: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision010: expr=context put(context: {}
+  want (): 
+FAIL 1146-feel-context-put-function#decision011: expr=context put(context: {}
+  want (): 
+FAIL 1146-feel-context-put-function#decision013: expr=context put({}
+  want (): 
+FAIL 1146-feel-context-put-function#decision014: expr=context put(context01, "a", 2)
+  want (decimal): 2
+FAIL 1146-feel-context-put-function#decision015: expr=context01
+  want (decimal): 1
+FAIL 1146-feel-context-put-function#decision016: expr={a: 1}
+  want (): 
+FAIL 1146-feel-context-put-function#nested001: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested001_a: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested002: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested003: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested004: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested005: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested006: expr=context put({x:1, y: {a: {b: {c: 1}
+  want (): 
+FAIL 1146-feel-context-put-function#nested007: expr=context put(context: {x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested008: expr=context put(context: {x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested009: expr=context put({x:1, y: {a: 0}
+  want (): 
+FAIL 1146-feel-context-put-function#nested010: expr=context put(nestedContext01, ["a", "b"], 2)
+  want (decimal): 2
+FAIL 1146-feel-context-put-function#nested011: expr=nestedContext01
+  want (decimal): 1
+FAIL 1146-feel-context-put-function#nested012: expr={a: {b: 1}
+  want (): 
+  1146-feel-context-put-function: 2/30
+FAIL 1147-feel-context-merge-function#decision001: expr=context merge([{"a": 1}
+  want (): 
+FAIL 1147-feel-context-merge-function#decision001_a: expr=context merge([{}
+  want (): 
+  1147-feel-context-merge-function: 0/2
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1147-feel-context-merge-function#decision002: expr=context merge([{"a": 1}
+  want (): 
+  1147-feel-context-merge-function: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1147-feel-context-merge-function#decision003: expr=context merge([{"a": 1}
+  want (): 
+  1147-feel-context-merge-function: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1147-feel-context-merge-function#decision004: expr=context merge([{"a": {"aa": 1}
+  want (): 
+  1147-feel-context-merge-function: 0/1
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1147-feel-context-merge-function#decision008: expr=context merge(contexts: [{"a": 1}
+  want (): 
+FAIL 1147-feel-context-merge-function#decision009: expr=context merge(context: [{"a": 1}
+  want (): 
+FAIL 1147-feel-context-merge-function#decision011: expr=context merge([{"a": 1}
+  want (): 
+  1147-feel-context-merge-function: 4/7
+FAIL #: expr=
+  want (): 
+  : 0/1
+FAIL 1147-feel-context-merge-function#decision012: expr=context merge({"a": 1}
+  want (): 
+FAIL 1147-feel-context-merge-function#decision013: expr=context merge(contexts: {"a": 1}
+  want (): 
+  1147-feel-context-merge-function: 0/2
+FAIL 1148-feel-now-function#decision001: expr=now() instance of date and time
+  want (boolean): true
+  1148-feel-now-function: 1/2
+FAIL 1149-feel-today-function#decision001: expr=today() instance of date
+  want (boolean): true
+  1149-feel-today-function: 1/2
+FAIL 1150-boxed-conditional#decision001: expr=true
+  want (string): then
+FAIL 1150-boxed-conditional#decision002: expr=false
+  want (string): else
+  1150-boxed-conditional: 1/3
+FAIL 1151-boxed-filter#decision001: expr=[1,2,3,4,5]
+  want (decimal): 3
+FAIL 1151-boxed-filter#decision002: expr=[1,2,3,4,5]
+  want (nil): 
+  1151-boxed-filter: 4/6
+FAIL 1152-boxed-for#decision001: expr=[1,2,3,4,5]
+  want (decimal): 2
+FAIL 1152-boxed-for#decision002: expr=[]
+  want (nil): 
+  1152-boxed-for: 2/4
+FAIL 1153-boxed-some#decision001: expr=[1,2,3,4,5]
+  want (boolean): true
+FAIL 1153-boxed-some#decision002: expr=[1,2,3,4,5]
+  want (boolean): false
+FAIL 1153-boxed-some#decision007: expr=[]
+  want (boolean): false
+  1153-boxed-some: 4/7
+FAIL 1154-boxed-every#decision001: expr=[1,2,3,4,5]
+  want (boolean): true
+FAIL 1154-boxed-every#decision002: expr=[1,2,3,4,5]
+  want (boolean): false
+FAIL 1154-boxed-every#decision007: expr=[]
+  want (boolean): true
+  1154-boxed-every: 4/7
+FAIL 1155-list-replace-function#decision001: expr=list replace([1,2,3], 2, 4)
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision002: expr=list replace([1,2,3], -1, 4)
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision008: expr=list replace([1,2,3], 3, null)
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision009: expr=list replace ( [2, 4, 7, 8], function(item, newItem) item < newItem, 5)
+  want (decimal): 5
+FAIL 1155-list-replace-function#decision011: expr=list replace([1,2,3], 2.5, 4)
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision011_a: expr=list replace([1,2,3], -1.5, 4)
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision012: expr=list replace(position: 2, newItem: 4, list: [1,2,3])
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision013: expr=list replace(match: function(item, newItem) item = 2, newItem: 4, list: [1,2,3])
+  want (decimal): 1
+FAIL 1155-list-replace-function#decision020: expr=list replace ( [1, 2, 3, 4], function(item, newItem) true, 5)
+  want (decimal): 5
+FAIL 1155-list-replace-function#decision021: expr=list replace ( 1, 1, 5)
+  want (decimal): 5
+  1155-list-replace-function: 12/22
+FAIL 1156-range-function#decision001: expr=2 in range("[1..3]")
+  want (boolean): true
+FAIL 1156-range-function#decision001_a: expr=range("[1..3]") instance of range<number>
+  want (boolean): true
+FAIL 1156-range-function#decision001_b: expr=range(string("[1..3]")) instance of range<number>
+  want (boolean): true
+FAIL 1156-range-function#decision001_c: expr=range("[\"a\"..\"c\"]") instance of range<string>
+  want (boolean): true
+FAIL 1156-range-function#decision001_d: expr=range("[@\"1970-01-01\"..@\"1970-01-02\"]") instance of range<date>
+  want (boolean): true
+FAIL 1156-range-function#decision001_e: expr=range("[@\"1970-01-01T00:00:00\"..@\"1970-01-02T00:00:00\"]") instance of range<date and time>
+            
+  want (boolean): true
+FAIL 1156-range-function#decision001_g: expr=range("[@\"00:00:00\"..@\"00:00:00\"]") instance of range<time>
+  want (boolean): true
+FAIL 1156-range-function#decision001_h: expr=range("[@\"P1D\"..@\"P2D\"]") instance of range<days and time duration>
+  want (boolean): true
+FAIL 1156-range-function#decision001_i: expr=range("[@\"P1Y\"..@\"P2Y\"]") instance of range<years and months duration>
+  want (boolean): true
+FAIL 1156-range-function#decision002: expr=2 in range(string("[1..3]"))
+  want (boolean): true
+FAIL 1156-range-function#decision003_a: expr=range("[18..21]") = [18..21]
+  want (boolean): true
+FAIL 1156-range-function#decision003_b: expr=range("(18..21]") = (18..21]
+  want (boolean): true
+FAIL 1156-range-function#decision003_c: expr=range("]18..21]") = ]18..21]
+  want (boolean): true
+FAIL 1156-range-function#decision003_d: expr=range("[18..21)") = [18..21)
+  want (boolean): true
+FAIL 1156-range-function#decision003_e: expr=range("[18..21[") = [18..21[
+  want (boolean): true
+FAIL 1156-range-function#decision005_a: expr=range("[\"a\"..\"c\"]") = ["a".."c"]
+  want (boolean): true
+FAIL 1156-range-function#decision005_b: expr=range("[@\"1970-01-01\"..@\"1970-01-02\"]") = [@"1970-01-01"..@"1970-01-02"]
+  want (boolean): true
+FAIL 1156-range-function#decision005_c: expr=range("[@\"1970-01-01T00:00:00\"..@\"1970-01-02T00:00:00\"]") =
+                [@"1970-01-01T00:00:00"..@"1970-01-02T00:00:00"]
+            
+  want (boolean): true
+FAIL 1156-range-function#decision005_d: expr=range("[@\"00:00:00\"..@\"00:00:00\"]") = [@"00:00:00"..@"00:00:00"]
+  want (boolean): true
+FAIL 1156-range-function#decision005_e: expr=range("[@\"P1D\"..@\"P2D\"]") = [@"P1D"..@"P2D"]
+  want (boolean): true
+FAIL 1156-range-function#decision005_f: expr=range("[@\"P1Y\"..@\"P2Y\"]") = [@"P1Y"..@"P2Y"]
+  want (boolean): true
+FAIL 1156-range-function#decision006: expr=range(" [ 1 .. 3 ] ") = [1..3]
+  want (boolean): true
+FAIL 1156-range-function#decision007_a: expr=range("[date(\"1970-01-01\")..date(\"1970-01-02\")]") = [date("1970-01-01")..date("1970-01-02")]
+            
+  want (boolean): true
+FAIL 1156-range-function#decision008_a: expr=range("[date and time(\"1970-01-01T00:00:00\")..@\"1970-01-02T00:00:00\"]") =
+                [@"1970-01-01T00:00:00"..@"1970-01-02T00:00:00"]
+            
+  want (boolean): true
+FAIL 1156-range-function#decision009_a: expr=range("[time(\"00:00:00\")..@\"00:00:00\"]") = [@"00:00:00"..@"00:00:00"]
+  want (boolean): true
+FAIL 1156-range-function#decision010_a: expr=range("[duration(\"P1D\")..@\"P2D\"]") = [@"P1D"..@"P2D"]
+  want (boolean): true
+FAIL 1156-range-function#decision011: expr=range(from: "[1..3]") = [1..3]
+  want (boolean): true
+  1156-range-function: 29/56
+FAIL 1161-boxed-list-expression#BList: expr=string(A)
+  want (decimal): 123
+FAIL 1161-boxed-list-expression#BList: expr=string(A)
+  want (nil): 
+  1161-boxed-list-expression: 0/2
+

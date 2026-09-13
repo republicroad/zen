@@ -32,6 +32,26 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("run", "Evaluate a FEEL expression");
     run_step.dependOn(&run_cmd.step);
 
+    // TCK conformance report: zig build tck-report -- conformance/tck-cl3.json
+    const tck_report = b.addExecutable(.{
+        .name = "tck-report",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/tck_report_main.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    tck_report.root_module.addOptions("build_options", num_opts);
+    b.installArtifact(tck_report);
+
+    const tck_run = b.addRunArtifact(tck_report);
+    tck_run.step.dependOn(b.getInstallStep());
+    if (b.args) |args| {
+        tck_run.addArgs(args);
+    }
+    const tck_step = b.step("tck-report", "Run the DMN TCK conformance report");
+    tck_step.dependOn(&tck_run.step);
+
     // Tests: zig build test
     const unit_tests = b.addTest(.{
         .root_module = b.createModule(.{

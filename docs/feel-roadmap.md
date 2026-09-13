@@ -73,15 +73,15 @@ binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑
       date−date 拓宽、超大数字静默截断）
 - 退出标准达成：时间字面量/运算/比较全绿（39/39）；跨类型混算返回 null
 
-## M5 — 函数库全量 + unary tests（对应 Phase 5/6，估 2~3 周）
+## M5 — 函数库全量 + unary tests（对应 Phase 5/6，估 3.5~4 周）📋 详细执行计划见 [feel-m5-plan.md](feel-m5-plan.md)
 
-- [ ] comptime 注册表重构：`{normalized_name, min_arity, max_arity, kind}` 表驱动，
-      签名不符返回 null（替代现散写 if 链）
-- [ ] 按 DMN 1.5 函数表分期补齐：数值 → 字符串 → 列表（filter/map 类在量词之后）→
-      context → 转换 → 时间（每函数一组 TCK 对应用例）
-- [ ] unary tests 层：独立文法（隐式主语、`-` 恒真、`not(...)`、逗号析取、`?` 输入引用），
-      对齐 zen `unary.rs` 行为作第二基准
-- 退出标准：函数库全绿 + unary 语料全绿；**与 jdm-editor unary 语料交叉对拍**（联动主仓 ROADMAP 轨道二）
+> 五个批次（A 字符串+数值 / B 列表+排序 / C context / D 转换+时间抽取 / E Range 一等值+范围
+> 函数）+ unary tests 层，逐函数验收清单在详细计划中。决策点 D6（regex 方案，建议一期字面量
+> 模式）、D7（unary 主语 `?`+`$` 双支持）。范围函数批次 E 可后移（87 → 73 核心交付不变）。
+
+- [ ] T5.0 注册表表驱动重构 → 批次 A/B/C/D/E → unary tests 层 → 交叉对拍 → 收口
+- 退出标准：函数面覆盖清单逐项打勾（DMN 1.5 表全量）；两套外部 unary 语料全绿或差异成文；
+  全量表用例 ≥ 350；双后端全绿
 
 ## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7，估 2 周）
 

@@ -83,14 +83,17 @@ binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑
 - 退出标准：函数面覆盖清单逐项打勾（DMN 1.5 表全量）；两套外部 unary 语料全绿或差异成文；
   全量表用例 ≥ 350；双后端全绿
 
-## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7）🟡 核心已完成（2026-09-13）
+## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7）🟡 核心已完成 + M6.2 提升轮（2026-09-14）
 
 - [x] **TCK 语料抽取**：`tools/tck2json.zig`（自研轻量 XML 扫描，无需 std.xml）——从
       DMN TCK 官方仓库提取 CL3 全部 3165 个用例 → `conformance/tck-cl3.json`（702KB，已入库）
 - [x] **符合度报告**：`zig build tck-report` → **基线 65.6%**（2122/3237，报告见
       `conformance/report.txt`；未实现特性如实计入失败）
+- [x] **M6.2 符合度提升（2026-09-14）**：duration 算术（`10 * P1D = P10D`）、
+      `in` 比较形式（`in <= 10` 等）、输入绑定修复 → **67.2%**（2240/3334）
 - [x] **本地门禁**：`zig build test`（双后端）+ tck-report 手动运行；差分测试与 fuzzing 见下方遗留
 - [ ] fuzzing（std.testing.fuzz 打 lexer/parser）与 CI 载体（决策点 D4：推 fork 需单独确认）——遗留项
+- [ ] M6.2 遗留：`<component>` 包装的 expected 值提取（0002 等组仍 0/N）；Range 一等值（批次 E）
 - 退出标准（修订）：符合度基线已建立并入库；每轮改动对比 report 防回归
 
 ## M7（可选）— 字节码 VM（对应 Phase 8）

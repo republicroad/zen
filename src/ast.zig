@@ -1,0 +1,111 @@
+//! Arena-allocated FEEL AST. All nodes are non-mutating after construction;
+//! every node carries a source span (byte offsets).
+
+pub const Span = struct {
+    start: u32,
+    end: u32,
+};
+
+pub const UnaryOp = enum { neg, pos };
+
+pub const BinaryOp = enum {
+    add,
+    sub,
+    mul,
+    div,
+    pow,
+    eq,
+    neq,
+    lt,
+    lte,
+    gt,
+    gte,
+    and_op,
+    or_op,
+};
+
+pub const Unary = struct {
+    op: UnaryOp,
+    operand: *Node,
+};
+
+pub const Binary = struct {
+    op: BinaryOp,
+    lhs: *Node,
+    rhs: *Node,
+};
+
+pub const If = struct {
+    cond: *Node,
+    then: *Node,
+    els: *Node,
+};
+
+pub const InTest = struct {
+    value: *Node,
+    /// Interval or expression nodes; a synthetic `.list` node carries the
+    /// parsed option set out of the memoized `in_rhs` rule.
+    options: []*Node,
+};
+
+pub const Between = struct {
+    value: *Node,
+    lo: *Node,
+    hi: *Node,
+};
+
+pub const Interval = struct {
+    start: *Node,
+    end: *Node,
+    /// true = exclusive boundary ('(' / ')'), false = inclusive ('[' / ']').
+    open_start: bool,
+    open_end: bool,
+};
+
+pub const Nav = struct {
+    base: *Node,
+    key: []const u8,
+};
+
+pub const Index = struct {
+    base: *Node,
+    idx: *Node,
+};
+
+pub const Call = struct {
+    /// Function name as written (multi-word builtins are joined).
+    name: []const u8,
+    args: []*Node,
+};
+
+pub const Entry = struct {
+    key: []const u8,
+    value: *Node,
+};
+
+pub const Kind = union(enum) {
+    null_lit,
+    true_lit,
+    false_lit,
+    number: f64,
+    string: []const u8,
+    name: []const u8,
+    list: []*Node,
+    context: []Entry,
+    interval: Interval,
+    unary: Unary,
+    binary: Binary,
+    if_expr: If,
+    in_test: InTest,
+    between: Between,
+    nav: Nav,
+    index: Index,
+    call: Call,
+    /// `@"..."` temporal literal — recognized but not supported yet.
+    temporal_unsupported,
+};
+
+pub const Node = struct {
+    span: Span,
+    kind: Kind,
+};

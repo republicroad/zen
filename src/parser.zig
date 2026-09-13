@@ -1,0 +1,686 @@
+//! Packrat PEG parser for the FEEL core-expression subset.
+//!
+//! Every rule is a plain function over a token cursor, memoized on
+//! (rule, token position) by `rule()`. Discipline: on any internal
+//! mismatch a rule restores the cursor to its entry position and returns
+//! null; failures record the deepest expectation for diagnostics.
+
+const std = @import("std");
+const tok = @import("token.zig");
+const ast = @import("ast.zig");
+const peg = @import("peg.zig");
+
+const Token = tok.Token;
+const Kind = tok.Kind;
+const Node = ast.Node;
+
+pub const ParseError = error{ OutOfMemory, SyntaxError };
+
+/// Normalized (lowercased, space-stripped) names of the builtin functions
+/// implemented by the interpreter. Multi-word FEEL names such as
+/// "string length" normalize to "stringlength".
+pub const builtin_names = [_][]const u8{
+    "abs",          "min",        "max",       "floor",
+    "ceiling",      "round",      "sum",       "not",
+    "stringlength", "uppercase",  "lowercase",
+};
+
+pub fn isBuiltinName(normalized: []const u8) bool {
+    inline for (builtin_names) |b| {
+        if (std.mem.eql(u8, b, normalized)) return true;
+    }
+    return false;
+}
+
+pub fn normalizeName(alloc: std.mem.Allocator, name: []const u8) ![]const u8 {
+    var w: usize = 0;
+    const buf = try alloc.alloc(u8, name.len);
+    for (name) |ch| {
+        if (ch == ' ') continue;
+        buf[w] = std.ascii.toLower(ch);
+        w += 1;
+    }
+    return buf[0..w];
+}
+
+pub const Parser = struct {
+    alloc: std.mem.Allocator,
+    tokens: []const Token,
+    pos: u32 = 0,
+    memo: peg.Memo,
+    deepest_pos: u32 = 0,
+    deepest_byte: u32 = 0,
+    deepest_msg: []const u8 = "expression expected",
+
+    pub fn init(alloc: std.mem.Allocator, tokens: []const Token) Parser {
+        return .{ .alloc = alloc, .tokens = tokens, .memo = peg.Memo.init(alloc) };
+    }
+
+    pub fn parse(self: *Parser) ParseError!*Node {
+        const node = (try self.rule(.expression)) orelse return error.SyntaxError;
+        if (!self.atKind(.eof)) {
+            _ = self.fail("unexpected input after expression");
+            return error.SyntaxError;
+        }
+        return node;
+    }
+
+    fn peekTok(self: *const Parser) Token {
+        return self.tokens[self.pos];
+    }
+
+    fn atKind(self: *const Parser, k: Kind) bool {
+        return self.tokens[self.pos].kind == k;
+    }
+
+    fn eatKind(self: *Parser, k: Kind) bool {
+        if (self.tokens[self.pos].kind == k) {
+            self.pos += 1;
+            return true;
+        }
+        return false;
+    }
+
+    fn fail(self: *Parser, msg: []const u8) ParseError {
+        if (self.pos > self.deepest_pos) {
+            self.deepest_pos = self.pos;
+            self.deepest_byte = self.tokens[self.pos].span.start;
+            self.deepest_msg = msg;
+        }
+        return error.SyntaxError;
+    }
+
+    fn mkNode(self: *Parser, start_byte: u32, kind: ast.Kind) ParseError!*Node {
+        const node = try self.alloc.create(Node);
+        const end_byte = self.tokens[self.pos - 1].span.end;
+        node.* = .{ .span = .{ .start = start_byte, .end = end_byte }, .kind = kind };
+        return node;
+    }
+
+    pub fn rule(self: *Parser, r: peg.Rule) ParseError!?*Node {
+        const key = peg.Key{ .rule = r, .pos = self.pos };
+        if (self.memo.get(key)) |hit| {
+            if (!hit.ok) return null;
+            self.pos = hit.end_pos;
+            return hit.node.?;
+        }
+        const result = try self.ruleImpl(r);
+        try self.memo.put(key, .{
+            .ok = result != null,
+            .end_pos = self.pos,
+            .node = result,
+        });
+        return result;
+    }
+
+    fn ruleImpl(self: *Parser, r: peg.Rule) ParseError!?*Node {
+        switch (r) {
+            .expression => return self.exprRule(),
+            .or_expr => return self.binaryChainRule(.or_expr, .kw_or, "expression after 'or'"),
+            .and_expr => return self.binaryChainRule(.and_expr, .kw_and, "expression after 'and'"),
+            .comparison => return self.comparisonRule(),
+            .additive => return self.arithChainRule(.additive),
+            .multiplicative => return self.arithChainRule(.multiplicative),
+            .unary => return self.unaryRule(),
+            .power => return self.powerRule(),
+            .postfix => return self.postfixRule(),
+            .primary => return self.primaryRule(),
+            .interval => return self.intervalRule(),
+            .in_rhs => return self.inRhsRule(),
+            .in_item => return self.inItemRule(),
+            .list => return self.listRule(),
+            .context => return self.contextRule(),
+        }
+    }
+
+    fn exprRule(self: *Parser) ParseError!?*Node {
+        if (self.atKind(.kw_if)) {
+            const start_pos = self.pos;
+            const start_byte = self.peekTok().span.start;
+            self.pos += 1;
+            const cond = (try self.rule(.expression)) orelse {
+                self.pos = start_pos;
+                return null;
+            };
+            if (!self.eatKind(.kw_then)) {
+                _ = self.fail("expected 'then'");
+                self.pos = start_pos;
+                return null;
+            }
+            const then_node = (try self.rule(.expression)) orelse {
+                self.pos = start_pos;
+                return null;
+            };
+            if (!self.eatKind(.kw_else)) {
+                _ = self.fail("expected 'else' (required in FEEL if-expressions)");
+                self.pos = start_pos;
+                return null;
+            }
+            const els = (try self.rule(.expression)) orelse {
+                self.pos = start_pos;
+                return null;
+            };
+            return try self.mkNode(start_byte, .{ .if_expr = .{
+                .cond = cond,
+                .then = then_node,
+                .els = els,
+            } });
+        }
+        return self.rule(.or_expr);
+    }
+
+    /// or_expr / and_expr: `sub (kw sub)*` left-associative chains.
+    fn binaryChainRule(self: *Parser, sub: peg.Rule, op_kind: Kind, missing_msg: []const u8) ParseError!?*Node {
+        var lhs = (try self.rule(sub)) orelse return null;
+        const op: ast.BinaryOp = if (op_kind == .kw_or) .or_op else .and_op;
+        while (true) {
+            const save = self.pos;
+            if (!self.eatKind(op_kind)) break;
+            const rhs = (try self.rule(sub)) orelse {
+                _ = self.fail(missing_msg);
+                self.pos = save;
+                break;
+            };
+            lhs = try self.mkNode(lhs.span.start, .{ .binary = .{ .op = op, .lhs = lhs, .rhs = rhs } });
+        }
+        return lhs;
+    }
+
+    fn comparisonRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const lhs = (try self.rule(.additive)) orelse return null;
+
+        const Pair = struct { k: Kind, op: ast.BinaryOp };
+        const simples = [_]Pair{
+            .{ .k = .eq, .op = .eq },
+            .{ .k = .neq, .op = .neq },
+            .{ .k = .lt, .op = .lt },
+            .{ .k = .lte, .op = .lte },
+            .{ .k = .gt, .op = .gt },
+            .{ .k = .gte, .op = .gte },
+        };
+        inline for (simples) |pair| {
+            if (self.atKind(pair.k)) {
+                self.pos += 1;
+                const rhs = (try self.rule(.additive)) orelse {
+                    _ = self.fail("expected expression after comparison operator");
+                    self.pos = start_pos;
+                    return null;
+                };
+                return try self.mkNode(lhs.span.start, .{ .binary = .{ .op = pair.op, .lhs = lhs, .rhs = rhs } });
+            }
+        }
+
+        if (self.atKind(.kw_between)) {
+            self.pos += 1;
+            const lo = (try self.rule(.additive)) orelse {
+                _ = self.fail("expected lower bound after 'between'");
+                self.pos = start_pos;
+                return null;
+            };
+            if (!self.eatKind(.kw_and)) {
+                _ = self.fail("expected 'and' in between-expression");
+                self.pos = start_pos;
+                return null;
+            }
+            const hi = (try self.rule(.additive)) orelse {
+                _ = self.fail("expected upper bound in between-expression");
+                self.pos = start_pos;
+                return null;
+            };
+            return try self.mkNode(lhs.span.start, .{ .between = .{ .value = lhs, .lo = lo, .hi = hi } });
+        }
+
+        if (self.atKind(.kw_in)) {
+            self.pos += 1;
+            const options = (try self.rule(.in_rhs)) orelse {
+                _ = self.fail("expected membership test after 'in'");
+                self.pos = start_pos;
+                return null;
+            };
+            return try self.mkNode(lhs.span.start, .{ .in_test = .{
+                .value = lhs,
+                .options = options.kind.list,
+            } });
+        }
+
+        return lhs;
+    }
+
+    /// additive (+ -) and multiplicative (* /) chains, left-associative.
+    fn arithChainRule(self: *Parser, level: peg.Rule) ParseError!?*Node {
+        const sub: peg.Rule = if (level == .additive) .multiplicative else .unary;
+        var lhs = (try self.rule(sub)) orelse return null;
+        while (true) {
+            const save = self.pos;
+            const op: ast.BinaryOp = if (level == .additive)
+                switch (self.peekTok().kind) {
+                    .plus => .add,
+                    .minus => .sub,
+                    else => break,
+                }
+            else
+                switch (self.peekTok().kind) {
+                    .star => .mul,
+                    .slash => .div,
+                    else => break,
+                };
+            self.pos += 1;
+            const rhs = (try self.rule(sub)) orelse {
+                _ = self.fail("expected expression after operator");
+                self.pos = save;
+                break;
+            };
+            lhs = try self.mkNode(lhs.span.start, .{ .binary = .{ .op = op, .lhs = lhs, .rhs = rhs } });
+        }
+        return lhs;
+    }
+
+    fn unaryRule(self: *Parser) ParseError!?*Node {
+        if (self.atKind(.minus) or self.atKind(.plus)) {
+            const start_pos = self.pos;
+            const start_byte = self.peekTok().span.start;
+            const op: ast.UnaryOp = if (self.atKind(.minus)) .neg else .pos;
+            self.pos += 1;
+            const operand = (try self.rule(.unary)) orelse {
+                _ = self.fail("expected expression after unary operator");
+                self.pos = start_pos;
+                return null;
+            };
+            return try self.mkNode(start_byte, .{ .unary = .{ .op = op, .operand = operand } });
+        }
+        return self.rule(.power);
+    }
+
+    fn powerRule(self: *Parser) ParseError!?*Node {
+        const base = (try self.rule(.postfix)) orelse return null;
+        if (!self.atKind(.pow)) return base;
+        const save = self.pos;
+        self.pos += 1;
+        // Right-associative: exponent parses back through unary → power.
+        const exp = (try self.rule(.unary)) orelse {
+            _ = self.fail("expected exponent after '**'");
+            self.pos = save;
+            return base;
+        };
+        return try self.mkNode(base.span.start, .{ .binary = .{ .op = .pow, .lhs = base, .rhs = exp } });
+    }
+
+    fn postfixRule(self: *Parser) ParseError!?*Node {
+        var base = (try self.rule(.primary)) orelse return null;
+        while (true) {
+            if (self.atKind(.dot)) {
+                const save = self.pos;
+                self.pos += 1;
+                if (self.atKind(.name)) {
+                    const key = self.tokens[self.pos].text;
+                    self.pos += 1;
+                    base = try self.mkNode(base.span.start, .{ .nav = .{ .base = base, .key = key } });
+                } else {
+                    _ = self.fail("expected name after '.'");
+                    self.pos = save;
+                    break;
+                }
+            } else if (self.atKind(.lbracket)) {
+                const save = self.pos;
+                self.pos += 1;
+                const idx = (try self.rule(.expression)) orelse {
+                    _ = self.fail("expected index expression");
+                    self.pos = save;
+                    break;
+                };
+                if (!self.eatKind(.rbracket)) {
+                    _ = self.fail("expected ']'");
+                    self.pos = save;
+                    break;
+                }
+                base = try self.mkNode(base.span.start, .{ .index = .{ .base = base, .idx = idx } });
+            } else break;
+        }
+        return base;
+    }
+
+    fn primaryRule(self: *Parser) ParseError!?*Node {
+        const t = self.peekTok();
+        switch (t.kind) {
+            .number => {
+                self.pos += 1;
+                const v = std.fmt.parseFloat(f64, t.text) catch {
+                    _ = self.fail("invalid number");
+                    return null;
+                };
+                return try self.mkNode(t.span.start, .{ .number = v });
+            },
+            .string => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .{ .string = t.text });
+            },
+            .at_string => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .temporal_unsupported);
+            },
+            .kw_true => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .true_lit);
+            },
+            .kw_false => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .false_lit);
+            },
+            .kw_null => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .null_lit);
+            },
+            .name => return self.nameOrCall(),
+            .lparen => {
+                const start_pos = self.pos;
+                self.pos += 1;
+                const inner = (try self.rule(.expression)) orelse {
+                    _ = self.fail("expected expression");
+                    self.pos = start_pos;
+                    return null;
+                };
+                if (!self.eatKind(.rparen)) {
+                    _ = self.fail("expected ')'");
+                    self.pos = start_pos;
+                    return null;
+                }
+                return inner;
+            },
+            .lbracket => return self.rule(.list),
+            .lbrace => return self.rule(.context),
+            .kw_function, .kw_for, .kw_return, .kw_some, .kw_every, .kw_satisfies => {
+                _ = self.fail("reserved FEEL feature (not supported in this build)");
+                return null;
+            },
+            else => {
+                _ = self.fail("expected expression");
+                return null;
+            },
+        }
+    }
+
+    /// A name in primary position: plain variable, function call, or a
+    /// multi-word builtin name such as `string length(s)` merged from
+    /// consecutive name tokens.
+    fn nameOrCall(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+
+        var run: u32 = 0;
+        while (run < 3 and self.tokens[start_pos + run].kind == .name) run += 1;
+
+        var k: u32 = run;
+        while (k >= 1) : (k -= 1) {
+            const joined = try self.joinNames(start_pos, k);
+            if (isBuiltinName(joined) and self.tokens[start_pos + k].kind == .lparen) {
+                return self.finishCall(start_byte, joined, start_pos + k + 1);
+            }
+        }
+
+        if (self.tokens[start_pos + 1].kind == .lparen) {
+            return self.finishCall(start_byte, self.tokens[start_pos].text, start_pos + 2);
+        }
+
+        self.pos = start_pos + 1;
+        return try self.mkNode(start_byte, .{ .name = self.tokens[start_pos].text });
+    }
+
+    fn joinNames(self: *Parser, start: u32, count: u32) ParseError![]const u8 {
+        var len: usize = 0;
+        var i: u32 = 0;
+        while (i < count) : (i += 1) len += self.tokens[start + i].text.len;
+        const buf = try self.alloc.alloc(u8, len);
+        var w: usize = 0;
+        i = 0;
+        while (i < count) : (i += 1) {
+            for (self.tokens[start + i].text) |ch| {
+                buf[w] = std.ascii.toLower(ch);
+                w += 1;
+            }
+        }
+        return buf;
+    }
+
+    /// `cursor` points just past the opening '('.
+    fn finishCall(self: *Parser, start_byte: u32, name: []const u8, cursor: u32) ParseError!?*Node {
+        const open_pos = cursor - 1;
+        self.pos = cursor;
+        var args = peg.GrowList(*Node).init(self.alloc);
+        if (self.atKind(.rparen)) {
+            self.pos += 1;
+            return try self.mkNode(start_byte, .{ .call = .{ .name = name, .args = args.slice() } });
+        }
+        while (true) {
+            const arg = (try self.rule(.expression)) orelse {
+                _ = self.fail("expected argument expression");
+                self.pos = open_pos;
+                return null;
+            };
+            try args.append(arg);
+            if (self.eatKind(.comma)) continue;
+            if (self.eatKind(.rparen)) break;
+            _ = self.fail("expected ',' or ')' in function arguments");
+            self.pos = open_pos;
+            return null;
+        }
+        return try self.mkNode(start_byte, .{ .call = .{ .name = name, .args = args.slice() } });
+    }
+
+    fn listRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        self.pos += 1; // '['
+        var items = peg.GrowList(*Node).init(self.alloc);
+        if (!self.atKind(.rbracket)) {
+            while (true) {
+                const item = (try self.rule(.expression)) orelse {
+                    _ = self.fail("expected list element");
+                    self.pos = start_pos;
+                    return null;
+                };
+                try items.append(item);
+                if (self.eatKind(.comma)) continue;
+                if (self.eatKind(.rbracket)) break;
+                _ = self.fail("expected ',' or ']' in list");
+                self.pos = start_pos;
+                return null;
+            }
+        } else {
+            self.pos += 1;
+        }
+        return try self.mkNode(start_byte, .{ .list = items.slice() });
+    }
+
+    fn contextRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        self.pos += 1; // '{'
+        var entries = peg.GrowList(ast.Entry).init(self.alloc);
+        if (!self.atKind(.rbrace)) {
+            while (true) {
+                if (!self.atKind(.name) and !self.atKind(.string)) {
+                    _ = self.fail("expected context key");
+                    self.pos = start_pos;
+                    return null;
+                }
+                const key = self.tokens[self.pos].text;
+                self.pos += 1;
+                if (!self.eatKind(.colon)) {
+                    _ = self.fail("expected ':' after context key");
+                    self.pos = start_pos;
+                    return null;
+                }
+                const val = (try self.rule(.expression)) orelse {
+                    _ = self.fail("expected context entry value");
+                    self.pos = start_pos;
+                    return null;
+                };
+                try entries.append(.{ .key = key, .value = val });
+                if (self.eatKind(.comma)) continue;
+                if (self.eatKind(.rbrace)) break;
+                _ = self.fail("expected ',' or '}' in context");
+                self.pos = start_pos;
+                return null;
+            }
+        } else {
+            self.pos += 1;
+        }
+        return try self.mkNode(start_byte, .{ .context = entries.slice() });
+    }
+
+    fn intervalRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        var open_start = false;
+        if (self.eatKind(.lparen)) {
+            open_start = true;
+        } else if (self.eatKind(.lbracket)) {
+            open_start = false;
+        } else return null;
+
+        const lo = (try self.rule(.additive)) orelse {
+            _ = self.fail("expected interval start expression");
+            self.pos = start_pos;
+            return null;
+        };
+        if (!self.eatKind(.dotdot)) {
+            _ = self.fail("expected '..' in interval");
+            self.pos = start_pos;
+            return null;
+        }
+        const hi = (try self.rule(.additive)) orelse {
+            _ = self.fail("expected interval end expression");
+            self.pos = start_pos;
+            return null;
+        };
+        var open_end = false;
+        if (self.eatKind(.rparen)) {
+            open_end = true;
+        } else if (self.eatKind(.rbracket)) {
+            open_end = false;
+        } else {
+            _ = self.fail("expected ')' or ']' to close interval");
+            self.pos = start_pos;
+            return null;
+        }
+        return try self.mkNode(start_byte, .{ .interval = .{
+            .start = lo,
+            .end = hi,
+            .open_start = open_start,
+            .open_end = open_end,
+        } });
+    }
+
+    /// Produces a synthetic `.list` node holding the membership options.
+    fn inRhsRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+
+        if (self.atKind(.lparen) or self.atKind(.lbracket)) {
+            if (try self.rule(.interval)) |iv| {
+                var one = peg.GrowList(*Node).init(self.alloc);
+                try one.append(iv);
+                return try self.mkNode(start_byte, .{ .list = one.slice() });
+            }
+        }
+
+        if (self.atKind(.lparen)) {
+            const save = self.pos;
+            self.pos += 1;
+            var items = peg.GrowList(*Node).init(self.alloc);
+            var matched = true;
+            while (true) {
+                const item = (try self.rule(.in_item)) orelse {
+                    matched = false;
+                    break;
+                };
+                try items.append(item);
+                if (self.eatKind(.comma)) continue;
+                if (self.eatKind(.rparen)) break;
+                matched = false;
+                break;
+            }
+            if (matched) {
+                return try self.mkNode(start_byte, .{ .list = items.slice() });
+            }
+            self.pos = save;
+        }
+
+        const single = (try self.rule(.expression)) orelse {
+            _ = self.fail("expected membership test");
+            return null;
+        };
+        var one = peg.GrowList(*Node).init(self.alloc);
+        try one.append(single);
+        return try self.mkNode(start_byte, .{ .list = one.slice() });
+    }
+
+    fn inItemRule(self: *Parser) ParseError!?*Node {
+        if (self.atKind(.lparen) or self.atKind(.lbracket)) {
+            if (try self.rule(.interval)) |iv| return iv;
+        }
+        return self.rule(.expression);
+    }
+};
+
+test "parse number and arithmetic precedence" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var lx = @import("lexer.zig").Lexer.init("1 + 2 * 3");
+    const tokens = try lx.tokenize(alloc);
+    var p = Parser.init(alloc, tokens);
+    const node = try p.parse();
+    try std.testing.expect(node.kind == .binary);
+    try std.testing.expectEqual(ast.BinaryOp.add, node.kind.binary.op);
+    try std.testing.expect(node.kind.binary.lhs.kind == .number);
+    try std.testing.expect(node.kind.binary.rhs.kind == .binary); // 2*3 grouped
+}
+
+test "parse if expression requires else" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var lx = @import("lexer.zig").Lexer.init("if a then 1");
+    const tokens = try lx.tokenize(alloc);
+    var p = Parser.init(alloc, tokens);
+    try std.testing.expectError(error.SyntaxError, p.parse());
+    try std.testing.expect(std.mem.indexOf(u8, p.deepest_msg, "'else'") != null);
+}
+
+test "parse in with interval and list" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    for ([_][]const u8{ "x in (1..5]", "x in [1, 2, 3]", "x in (1..3, 5..7)" }) |src| {
+        var lx = @import("lexer.zig").Lexer.init(src);
+        const tokens = try lx.tokenize(alloc);
+        var p = Parser.init(alloc, tokens);
+        const node = try p.parse();
+        try std.testing.expect(node.kind == .in_test);
+    }
+}
+
+test "parse multiword builtin call" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var lx = @import("lexer.zig").Lexer.init("string length(name)");
+    const tokens = try lx.tokenize(alloc);
+    var p = Parser.init(alloc, tokens);
+    const node = try p.parse();
+    try std.testing.expect(node.kind == .call);
+    try std.testing.expectEqualStrings("stringlength", node.kind.call.name);
+}
+
+test "parse temporal literal as unsupported marker" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var lx = @import("lexer.zig").Lexer.init("@\"2024-01-15\"");
+    const tokens = try lx.tokenize(alloc);
+    var p = Parser.init(alloc, tokens);
+    const node = try p.parse();
+    try std.testing.expect(node.kind == .temporal_unsupported);
+}

@@ -661,6 +661,7 @@ pub const Interp = struct {
             return .null_v;
         }
         if (std.mem.eql(u8, name, "dateandtime")) {
+            if (args.len == 1 and args[0] == .datetime) return args[0];
             if (args.len == 1 and args[0] == .string) {
                 const dt = temporal.parseDateTimeOnly(args[0].string) orelse return .null_v;
                 return .{ .datetime = dt };

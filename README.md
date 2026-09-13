@@ -4,16 +4,18 @@
 核心表达式子集的解析与求值。本分支（`dev/zig`）为独立裸分支，不包含上游 Rust 引擎代码；
 设计依据见 [docs/feel-in-zig.md](docs/feel-in-zig.md) 与 [docs/expression-engines.md](docs/expression-engines.md)。
 
-> **状态**：里程碑 1（解析 + 求值核心子集）。面向 **Zig 0.16.0**（std.Io 新 API），
-> 已在本机（0.16.0，Windows x64）通过 `zig build test` 全部 23 项测试与 CLI 端到端验证：
+> **状态**：里程碑 2（语义收口：量词、函数字面量与递归、Unicode 码点长度、深度防护、
+> 源码级诊断）已完成。面向 **Zig 0.16.0**（std.Io 新 API），本机验证：
+> `zig build test` **30/30 通过**（136 个表驱动用例 + 单元测试），CLI 端到端 20+ 例：
 >
 > ```bash
-> zig build test          # 一致性测试套件（23/23 通过）
+> zig build test          # 一致性测试套件
 > zig build run -- "1 + 2 * 3"                 # => 7
-> zig build run -- "if x > 10 then \"high\" else \"low\"" --set x=20
+> zig build run -- "{f: function(n) if n <= 1 then 1 else n * f(n - 1), r: f(5)}.r"   # => 120
+> zig build run -- "for x in [1, 2, 3] return x * 2"                                  # => [2, 4, 6]
 > ```
 >
-> 后续里程碑（M2 语义收口 → M3 decimal → M4 时间 → M5 函数库+unary → M6 一致性 → M7 VM）：
+> 后续里程碑（M3 decimal → M4 时间 → M5 函数库+unary → M6 一致性 → M7 VM）：
 > 见 [docs/feel-roadmap.md](docs/feel-roadmap.md)。
 
 ## 里程碑 1 支持范围

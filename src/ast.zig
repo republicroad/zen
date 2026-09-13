@@ -83,6 +83,31 @@ pub const Entry = struct {
     value: *Node,
 };
 
+pub const ForExpr = struct {
+    var_name: []const u8,
+    list: *Node,
+    body: *Node,
+};
+
+pub const QuantKind = enum { some, every };
+
+pub const Quantified = struct {
+    kind: QuantKind,
+    var_name: []const u8,
+    list: *Node,
+    condition: *Node,
+};
+
+pub const FuncLit = struct {
+    params: []const []const u8,
+    body: *Node,
+};
+
+pub const Invoke = struct {
+    callee: *Node,
+    args: []*Node,
+};
+
 pub const Kind = union(enum) {
     null_lit,
     true_lit,
@@ -101,6 +126,10 @@ pub const Kind = union(enum) {
     nav: Nav,
     index: Index,
     call: Call,
+    for_expr: ForExpr,
+    quantified: Quantified,
+    func_lit: FuncLit,
+    invoke: Invoke,
     /// `@"..."` temporal literal — recognized but not supported yet.
     temporal_unsupported,
 };

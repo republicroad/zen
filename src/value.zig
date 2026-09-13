@@ -1,11 +1,62 @@
-//! FEEL runtime values and their literal rendering.
+//! FEEL runtime values, the variable environment, and literal rendering.
+//! Env lives here (not in env.zig) so that function values can capture it
+//! without a circular type dependency.
 
 const std = @import("std");
+const ast = @import("ast.zig");
 const peg = @import("peg.zig");
 
 pub const Entry = struct {
     key: []const u8,
     value: Value,
+};
+
+/// Immutable slice-of-bindings environment, extended by copying
+/// (persistent style). `patch` exists for the two-phase context-literal
+/// evaluation: function literals capture a copy of the same backing
+/// slice, so in-place slot updates become visible to them.
+pub const Env = struct {
+    entries: []const Entry = &[_]Entry{},
+
+    /// Last-wins lookup (consistent with duplicate-key handling everywhere).
+    pub fn lookup(self: Env, key: []const u8) ?Value {
+        var i = self.entries.len;
+        while (i > 0) {
+            i -= 1;
+            const e = self.entries[i];
+            if (std.mem.eql(u8, e.key, key)) return e.value;
+        }
+        return null;
+    }
+
+    pub fn with(self: Env, alloc: std.mem.Allocator, key: []const u8, val: Value) !Env {
+        const entries = try alloc.alloc(Entry, self.entries.len + 1);
+        @memcpy(entries[0..self.entries.len], self.entries);
+        entries[self.entries.len] = .{ .key = key, .value = val };
+        return .{ .entries = entries };
+    }
+
+    /// In-place update of the last binding for `key`. Only used on slots
+    /// created by `with` during the declare phase of a context literal.
+    pub fn patch(self: Env, key: []const u8, val: Value) void {
+        var i = self.entries.len;
+        while (i > 0) {
+            i -= 1;
+            if (std.mem.eql(u8, self.entries[i].key, key)) {
+                const slot: *Entry = @constCast(&self.entries[i]);
+                slot.value = val;
+                return;
+            }
+        }
+    }
+};
+
+/// A user-defined function value: parameters, the body AST (arena-owned,
+/// immutable) and the captured definition environment.
+pub const Function = struct {
+    params: []const []const u8,
+    body: *const ast.Node,
+    env: Env,
 };
 
 pub const Value = union(enum) {
@@ -15,6 +66,7 @@ pub const Value = union(enum) {
     string: []const u8,
     list: []const Value,
     context: []const Entry,
+    function: Function,
 
     pub const null_value: Value = .null_v;
 };
@@ -27,8 +79,9 @@ pub fn isTruthyish(v: Value) ?bool {
 }
 
 /// FEEL equality: total, never null. `null = null` is true; values of
-/// different types are unequal.
+/// different types are unequal. Function values never compare equal.
 pub fn valuesEqual(a: Value, b: Value) bool {
+    if (a == .function or b == .function) return false;
     if (a == .null_v and b == .null_v) return true;
     if (a == .null_v or b == .null_v) return false;
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
@@ -39,6 +92,7 @@ pub fn valuesEqual(a: Value, b: Value) bool {
         .string => |x| std.mem.eql(u8, x, b.string),
         .list => |x| listEqual(x, b.list),
         .context => |x| contextEqual(x, b.context),
+        .function => false,
     };
 }
 
@@ -66,10 +120,13 @@ fn contextEqual(a: []const Entry, b: []const Entry) bool {
     return true;
 }
 
-/// Ordering for `< <= > >=`: null when either side is null or the types
-/// are not comparable (numbers with numbers, strings with strings).
+/// Ordering for `< <= > >=`: null when either side is null, not
+/// comparable (numbers with numbers, strings with strings), or NaN.
 pub fn compare(a: Value, b: Value) ?std.math.Order {
-    if (a == .number and b == .number) return std.math.order(a.number, b.number);
+    if (a == .number and b == .number) {
+        if (std.math.isNan(a.number) or std.math.isNan(b.number)) return null;
+        return std.math.order(a.number, b.number);
+    }
     if (a == .string and b == .string) return std.mem.order(u8, a.string, b.string);
     return null;
 }
@@ -126,6 +183,7 @@ fn writeValue(out: *peg.GrowList(u8), v: Value, depth: u32) !void {
             }
             try out.append('}');
         },
+        .function => try out.appendSlice("function"),
     }
 }
 
@@ -138,4 +196,24 @@ test "value equality and rendering" {
     try std.testing.expect(!valuesEqual(.null_v, .{ .number = 0 }));
     const s = try formatValue(alloc, .{ .list = &[_]Value{ .{ .number = 1 }, .{ .string = "a" } } });
     try std.testing.expectEqualStrings("[1, \"a\"]", s);
+    const f = try formatValue(alloc, .{ .function = .{
+        .params = &[_][]const u8{"x"},
+        .body = undefined,
+        .env = .{},
+    } });
+    try std.testing.expectEqualStrings("function", f);
+}
+
+test "env lookup, extension, patch" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const e0 = Env{};
+    try std.testing.expectEqual(@as(?Value, null), e0.lookup("x"));
+    const e1 = try e0.with(alloc, "x", .{ .number = 1 });
+    const e2 = try e1.with(alloc, "x", .{ .number = 2 });
+    try std.testing.expectEqual(@as(f64, 2), e2.lookup("x").?.number);
+    try std.testing.expectEqual(@as(f64, 1), e1.lookup("x").?.number);
+    e2.patch("x", .{ .number = 9 });
+    try std.testing.expectEqual(@as(f64, 9), e2.lookup("x").?.number);
 }

@@ -32,9 +32,9 @@ pub fn main(init: std.process.Init) u8 {
                 .ok => |v| {
                     env = env.with(alloc, key, v) catch return fatal("out of memory");
                 },
-                .lex_error => |d| return reportDiag("lex error", d),
-                .parse_error => |d| return reportDiag("parse error", d),
-                .eval_error => |d| return reportDiag("eval error", d),
+                .lex_error => |d| return reportDiag(alloc, "lex error", d),
+                .parse_error => |d| return reportDiag(alloc, "parse error", d),
+                .eval_error => |d| return reportDiag(alloc, "eval error", d),
             }
         } else if (expr == null) {
             expr = a;
@@ -54,14 +54,15 @@ pub fn main(init: std.process.Init) u8 {
             out.writeStreamingAll(io, "\n") catch {};
             return 0;
         },
-        .lex_error => |d| return reportDiag("lex error", d),
-        .parse_error => |d| return reportDiag("parse error", d),
-        .eval_error => |d| return reportDiag("eval error", d),
+        .lex_error => |d| return reportDiag(alloc, "lex error", d),
+        .parse_error => |d| return reportDiag(alloc, "parse error", d),
+        .eval_error => |d| return reportDiag(alloc, "eval error", d),
     }
 }
 
-fn reportDiag(label: []const u8, d: feel.Diagnostic) u8 {
-    std.debug.print("{s}: {s} (at byte {d})\n", .{ label, d.message, d.byte });
+fn reportDiag(alloc: std.mem.Allocator, label: []const u8, d: feel.Diagnostic) u8 {
+    const rendered = feel.renderDiagnostic(alloc, d) catch d.message;
+    std.debug.print("{s}: {s}\n", .{ label, rendered });
     return 1;
 }
 

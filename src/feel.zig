@@ -18,6 +18,8 @@ pub const Value = value.Value;
 pub const Diagnostic = struct {
     message: []const u8,
     byte: usize,
+    /// Source text the byte offset refers to (lex/parse diagnostics only).
+    source: []const u8 = "",
 };
 
 pub const Result = union(enum) {
@@ -31,7 +33,11 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
     var lx = lexer.Lexer.init(source);
     const tokens = lx.tokenize(alloc) catch |e| switch (e) {
         error.OutOfMemory => return oom(),
-        error.LexFailed => return .{ .lex_error = .{ .message = lx.err_msg, .byte = lx.err_byte } },
+        error.LexFailed => return .{ .lex_error = .{
+            .message = lx.err_msg,
+            .byte = lx.err_byte,
+            .source = source,
+        } },
     };
 
     var p = parser.Parser.init(alloc, tokens);
@@ -40,6 +46,7 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
         error.SyntaxError => return .{ .parse_error = .{
             .message = p.deepest_msg,
             .byte = p.deepest_byte,
+            .source = source,
         } },
     };
 
@@ -47,13 +54,49 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
     const v = it.eval(node, base_env) catch |e| switch (e) {
         error.OutOfMemory => return oom(),
         error.TooDeep => return .{ .eval_error = .{ .message = "expression nesting too deep", .byte = 0 } },
-        error.UnknownFunction => return .{ .eval_error = .{ .message = "unknown function", .byte = 0 } },
+        error.UnknownFunction => return .{ .eval_error = .{
+            .message = std.fmt.allocPrint(alloc, "unknown function '{s}'", .{it.diag_name}) catch "unknown function",
+            .byte = 0,
+        } },
         error.UnsupportedFeature => return .{ .eval_error = .{
             .message = "temporal literals are not supported in this build",
             .byte = 0,
         } },
     };
     return .{ .ok = v };
+}
+
+/// Renders a diagnostic with source line and caret marker when the
+/// diagnostic carries source text.
+pub fn renderDiagnostic(alloc: std.mem.Allocator, d: Diagnostic) ![]const u8 {
+    if (d.source.len == 0 or d.byte > d.source.len) return d.message;
+
+    var line: usize = 1;
+    var line_start: usize = 0;
+    for (d.source, 0..) |c, i| {
+        if (i >= d.byte) break;
+        if (c == '\n') {
+            line += 1;
+            line_start = i + 1;
+        }
+    }
+    var line_end = line_start;
+    while (line_end < d.source.len and d.source[line_end] != '\n') line_end += 1;
+    const col = d.byte - line_start;
+
+    var out = peg.GrowList(u8).init(alloc);
+    try out.appendSlice(d.message);
+    try out.appendSlice("\n  --> line ");
+    try out.appendSlice(try std.fmt.allocPrint(alloc, "{d}", .{line}));
+    try out.appendSlice(", col ");
+    try out.appendSlice(try std.fmt.allocPrint(alloc, "{d}", .{col}));
+    try out.appendSlice("\n  | ");
+    try out.appendSlice(d.source[line_start..line_end]);
+    try out.appendSlice("\n  | ");
+    var i: usize = 0;
+    while (i < col) : (i += 1) try out.append(' ');
+    try out.append('^');
+    return out.slice();
 }
 
 fn oom() Result {

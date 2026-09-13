@@ -26,17 +26,20 @@ binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑
 ② NaN 参与排序比较返回 true（`std.math.order` 语义）而非 null；③ 重复 context 键时
 求值作用域（后者覆盖）与导航（首个匹配）行为不一致；④ unknown function 诊断不含函数名。
 
-## M2 — 表达式语义收口（对应 Phase 3 收尾，估 1~2 周）
+## M2 — 表达式语义收口（对应 Phase 3 收尾，估 1~2 周）✅ 已完成（2026-09-13）
 
-- [ ] `for x in ... return ...` 列表推导（保留字已在词法层预留）
-- [ ] `some ... satisfies` / `every ... satisfies` 量词（三值逻辑：空列表 every 为 true）
-- [ ] 函数字面量 `function(a, b) a + b` 与 context 内用户函数：
-      closure-as-data（`{body, env}`，见 [closures-in-host-languages.md](closures-in-host-languages.md) Zig 节）；
+- [x] `for x in ... return ...` 列表推导（保留字已在词法层预留）
+- [x] `some ... satisfies` / `every ... satisfies` 量词（三值逻辑：空列表 every 为 true）
+- [x] 函数字面量 `function(a, b) a + b` 与 context 内用户函数：
+      closure-as-data + context 两阶段求值（declare→eval+patch，递归/前向引用经共享槽位）；
       递归函数经 env 预绑定槽位（letrec）
-- [ ] 字符串语义升级：`string length` 按码点、`upper/lower case` 支持 Unicode（std.unicode）
-- [ ] P2 遗留四项修复 + 诊断增强（`unknown function 'foo'`、解析错误打印源行 + 指示符）
-- [ ] 测试扩到 **100+ 用例**（每特性正/反例 + FEEL 语义边界：空列表量词、闭包捕获时机）
-- 退出标准：全绿 + 本轮独立审查/编译三件套；函数字面量在 context 内定义并递归调用通过
+- [x] 字符串语义升级：`string length` 按码点、`upper/lower case` UTF-8 校验 +
+      ASCII 码点映射（**范围调整**：std 无 Unicode 大小写表，完整映射移入 M5 backlog）
+- [x] P2 遗留四项修复 + 诊断增强（`unknown function 'foo'`、解析错误打印源行 + 指示符；
+      另修复审查发现的内建函数类型/元数错误误报 unknown function、解析器深度上限、
+      调用非函数短路顺序、词法错误 caret 偏移）
+- [x] 测试扩容：30 个测试 / **136 个表驱动用例**（超 100 目标）
+- 退出标准达成：全绿 + 独立审查/编译三件套；递归函数在 context 内定义并通过
 
 ## M3 — decimal 数值·第一座山（对应 Phase 4 前半，估 2 周）
 

@@ -26,6 +26,8 @@ pub const Interp = struct {
     alloc: std.mem.Allocator,
     max_depth: u32 = 128,
     depth: u32 = 0,
+    /// Name of the function for the last error.UnknownFunction.
+    diag_name: []const u8 = "",
 
     pub fn eval(self: *Interp, node: *const ast.Node, env: Env) EvalError!Value {
         self.depth += 1;
@@ -50,12 +52,20 @@ pub const Interp = struct {
             },
 
             .context => |entries| {
+                // Declare phase: bind every key (to null) up front so that
+                // function literals capture slots which later resolve —
+                // this is what makes recursion and forward references work.
                 var scope = env;
+                for (entries) |e| {
+                    scope = try scope.with(self.alloc, e.key, .null_v);
+                }
+                // Evaluate + patch: results become visible to later entries
+                // and to the captured slots of already-created functions.
                 const out = try self.alloc.alloc(value.Entry, entries.len);
                 for (entries, 0..) |e, i| {
                     const v = try self.eval(e.value, scope);
                     out[i] = .{ .key = e.key, .value = v };
-                    scope = try scope.with(self.alloc, e.key, v);
+                    scope.patch(e.key, v);
                 }
                 return .{ .context = out };
             },
@@ -128,10 +138,12 @@ pub const Interp = struct {
             .nav => |nv| {
                 const base = try self.eval(nv.base, env);
                 if (base != .context) return .null_v;
+                // Last-wins, consistent with env lookup for duplicate keys.
+                var result: ?Value = null;
                 for (base.context) |e| {
-                    if (std.mem.eql(u8, e.key, nv.key)) return e.value;
+                    if (std.mem.eql(u8, e.key, nv.key)) result = e.value;
                 }
-                return .null_v;
+                return result orelse .null_v;
             },
 
             .index => |ix| {
@@ -148,11 +160,68 @@ pub const Interp = struct {
             },
 
             .call => |c| {
+                // Resolve the callee before evaluating arguments: calling a
+                // non-function binding yields null without touching them.
+                const candidate = env.lookup(c.name);
+                if (candidate != null and candidate.? != .function) return .null_v;
+
                 var args = peg.GrowList(Value).init(self.alloc);
                 for (c.args) |arg_node| {
                     try args.append(try self.eval(arg_node, env));
                 }
+                if (candidate) |fv| {
+                    if (fv == .function) return self.invoke(fv.function, args.slice());
+                }
                 return self.callBuiltin(c.name, args.slice());
+            },
+
+            .for_expr => |fe| {
+                const list_v = try self.eval(fe.list, env);
+                if (list_v != .list) return .null_v;
+                var out = peg.GrowList(Value).init(self.alloc);
+                for (list_v.list) |item| {
+                    const item_env = try env.with(self.alloc, fe.var_name, item);
+                    try out.append(try self.eval(fe.body, item_env));
+                }
+                return .{ .list = out.slice() };
+            },
+
+            .quantified => |q| {
+                const list_v = try self.eval(q.list, env);
+                if (list_v != .list) return .null_v;
+                var any_null = false;
+                for (list_v.list) |item| {
+                    const item_env = try env.with(self.alloc, q.var_name, item);
+                    const truth = value.isTruthyish(try self.eval(q.condition, item_env));
+                    if (truth) |t| {
+                        // some: early-exit on first satisfied condition;
+                        // every: early-exit on first violated condition.
+                        if (q.kind == .some and t) return .{ .bool_v = true };
+                        if (q.kind == .every and !t) return .{ .bool_v = false };
+                    } else {
+                        any_null = true;
+                    }
+                }
+                if (any_null) return .null_v;
+                return .{ .bool_v = q.kind == .every }; // empty list: every=true, some=false
+            },
+
+            .func_lit => |fl| {
+                return .{ .function = .{
+                    .params = fl.params,
+                    .body = fl.body,
+                    .env = env,
+                } };
+            },
+
+            .invoke => |inv| {
+                const callee = try self.eval(inv.callee, env);
+                if (callee != .function) return .null_v;
+                var args = peg.GrowList(Value).init(self.alloc);
+                for (inv.args) |arg_node| {
+                    try args.append(try self.eval(arg_node, env));
+                }
+                return self.invoke(callee.function, args.slice());
             },
         }
     }
@@ -244,8 +313,26 @@ pub const Interp = struct {
         return lo_ok and hi_ok;
     }
 
+    /// Invoke a user-defined function value: bind parameters over the
+    /// captured environment, then evaluate the body.
+    fn invoke(self: *Interp, f: value.Function, args: []const Value) EvalError!Value {
+        if (args.len != f.params.len) return .null_v; // FEEL: wrong arity → null
+        var call_env = f.env;
+        for (f.params, args) |param, arg| {
+            call_env = try call_env.with(self.alloc, param, arg);
+        }
+        return self.eval(f.body, call_env);
+    }
+
     fn callBuiltin(self: *Interp, raw_name: []const u8, args: []const Value) EvalError!Value {
         const name = try parser.normalizeName(self.alloc, raw_name);
+
+        // Resolve the function name before null propagation so that
+        // unknown functions are reported even with null arguments.
+        if (!parser.isBuiltinName(name)) {
+            self.diag_name = raw_name;
+            return error.UnknownFunction;
+        }
 
         // FEEL builtin functions propagate null arguments to null.
         for (args) |a| {
@@ -268,13 +355,17 @@ pub const Interp = struct {
         }
 
         if (std.mem.eql(u8, name, "stringlength") and args.len == 1 and args[0] == .string) {
-            return .{ .number = @floatFromInt(args[0].string.len) };
+            // FEEL counts code points, not bytes.
+            const count = std.unicode.utf8CountCodepoints(args[0].string) catch return .null_v;
+            return .{ .number = @floatFromInt(count) };
         }
         if (std.mem.eql(u8, name, "uppercase") and args.len == 1 and args[0] == .string) {
-            return .{ .string = try changeCase(self.alloc, args[0].string, true) };
+            const s = changeCase(self.alloc, args[0].string, true) catch return .null_v;
+            return .{ .string = s };
         }
         if (std.mem.eql(u8, name, "lowercase") and args.len == 1 and args[0] == .string) {
-            return .{ .string = try changeCase(self.alloc, args[0].string, false) };
+            const s = changeCase(self.alloc, args[0].string, false) catch return .null_v;
+            return .{ .string = s };
         }
 
         // min / max / sum: over arguments, or over a single list argument.
@@ -304,15 +395,30 @@ pub const Interp = struct {
             return .{ .number = best };
         }
 
-        return error.UnknownFunction;
+        // Unreachable for names that passed the builtin pre-check above;
+        // FEEL treats a known function invoked with wrong argument types
+        // or arity as a null result rather than an error.
+        return .null_v;
     }
 
     fn changeCase(alloc: std.mem.Allocator, s: []const u8, upper: bool) ![]const u8 {
-        const buf = try alloc.alloc(u8, s.len);
-        for (s, 0..) |c, i| {
-            buf[i] = if (upper) std.ascii.toUpper(c) else std.ascii.toLower(c);
+        // ASCII code points are case-mapped; other code points pass
+        // through unchanged (std ships no Unicode case tables). Invalid
+        // UTF-8 is rejected; the output length may differ from the input.
+        if (!std.unicode.utf8ValidateSlice(s)) return error.InvalidUtf8;
+        var out = peg.GrowList(u8).init(alloc);
+        var i: usize = 0;
+        while (i < s.len) {
+            const n = std.unicode.utf8ByteSequenceLength(s[i]) catch unreachable;
+            const cp = std.unicode.utf8Decode(s[i .. i + n]) catch unreachable;
+            if (cp < 0x80) {
+                try out.append(if (upper) std.ascii.toUpper(@intCast(cp)) else std.ascii.toLower(@intCast(cp)));
+            } else {
+                try out.appendSlice(s[i .. i + n]);
+            }
+            i += n;
         }
-        return buf;
+        return out.slice();
     }
 };
 

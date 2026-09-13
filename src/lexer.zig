@@ -134,7 +134,11 @@ pub const Lexer = struct {
             ',' => .comma,
             '.' => .dot,
             ':' => .colon,
-            else => return self.fail("invalid character"),
+            else => {
+                // Report at the offending character, not past it.
+                self.pos = start;
+                return self.fail("invalid character");
+            },
         };
         return self.token(kind, start);
     }

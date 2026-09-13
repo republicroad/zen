@@ -157,6 +157,8 @@ test "builtin functions" {
         .{ .src = "upper case(\"ab\")", .want = "\"AB\"" },
         .{ .src = "lower case(\"AB\")", .want = "\"ab\"" },
         .{ .src = "abs(null)", .want = "null" },
+        .{ .src = "abs(\"x\")", .want = "null" }, // wrong argument type → null
+        .{ .src = "abs(1, 2)", .want = "null" }, // wrong arity → null
     }, .{});
 }
 
@@ -173,7 +175,67 @@ test "variables via --set equivalent" {
         .{ .src = "x * 2", .want = "40" },
         .{ .src = "if x > 10 then \"high\" else \"low\"", .want = "\"high\"" },
         .{ .src = "missing_var", .want = "null" },
+        .{ .src = "x(nope())", .want = "null" }, // non-function callee short-circuits
     }, env);
+}
+
+test "for-comprehensions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "for x in [1, 2, 3] return x * 2", .want = "[2, 4, 6]" },
+        .{ .src = "for x in [1, 2, 3] return x + 1", .want = "[2, 3, 4]" },
+        .{ .src = "for w in [\"a\", \"b\"] return upper case(w)", .want = "[\"A\", \"B\"]" },
+        .{ .src = "for x in 5 return x", .want = "null" }, // non-list source
+        .{ .src = "for x in [] return x", .want = "[]" },
+        .{ .src = "for n in [1, 2, 3] return sum(for k in [1, 2] return k * n)", .want = "[3, 6, 9]" },
+    }, .{});
+}
+
+test "quantifiers" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "some x in [1, 2, 3] satisfies x > 2", .want = "true" },
+        .{ .src = "some x in [1, 2] satisfies x > 5", .want = "false" },
+        .{ .src = "some x in [1, null] satisfies x > 0", .want = "true" },
+        .{ .src = "some x in [1, null] satisfies x > 2", .want = "null" },
+        .{ .src = "some x in [] satisfies x > 0", .want = "false" },
+        .{ .src = "every x in [1, 2, 3] satisfies x > 0", .want = "true" },
+        .{ .src = "every x in [1, 2, 3] satisfies x > 1", .want = "false" },
+        .{ .src = "every x in [1, null] satisfies x > 0", .want = "null" },
+        .{ .src = "every x in [] satisfies x > 0", .want = "true" }, // empty → vacuously true
+        .{ .src = "every x in 5 satisfies true", .want = "null" },
+    }, .{});
+}
+
+test "function literals, invocation, recursion" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "function(x) x + 1", .want = "function" },
+        .{ .src = "(function(x) x * 2)(21)", .want = "42" },
+        .{ .src = "{d: function(x) x * 2, r: d(21)}.r", .want = "42" },
+        .{ .src = "{k: 10, g: function(x) x + k, r: g(5)}.r", .want = "15" }, // closure capture
+        .{ .src = "{f: function(n) if n <= 1 then 1 else n * f(n - 1), r: f(5)}.r", .want = "120" }, // recursion
+        .{ .src = "{f: function(a, b) a - b, r: f(10, 4)}.r", .want = "6" },
+        .{ .src = "{f: function(a, b) a - b, r: f(10)}.r", .want = "null" }, // wrong arity
+        .{ .src = "{x: 1, r: x(2)}.r", .want = "null" }, // calling a non-function
+        .{ .src = "5(1)", .want = "null" }, // invoking a non-function value
+        .{ .src = "{add: function(a, b) a + b, r: add(1, 2) + add(3, 4)}.r", .want = "10" },
+    }, .{});
+}
+
+test "unicode strings and duplicate keys" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "string length(\"héllo\")", .want = "5" }, // code points, not bytes (6)
+        .{ .src = "string length(\"\")", .want = "0" },
+        .{ .src = "{a: 1, a: 2}.a", .want = "2" }, // duplicate keys: last wins
+        .{ .src = "{a: 1, b: a + 1, a: 5, c: a}.c", .want = "5" },
+        .{ .src = "{a: 1} = {a: 1}", .want = "true" },
+    }, .{});
 }
 
 test "diagnostics report position" {
@@ -187,13 +249,52 @@ test "diagnostics report position" {
     }
     switch (feel.evaluate(arena.allocator(), "noSuchFn(1)", .{})) {
         .eval_error => |d| {
-            try std.testing.expect(std.mem.indexOf(u8, d.message, "unknown function") != null);
+            try std.testing.expect(std.mem.indexOf(u8, d.message, "unknown function 'noSuchFn'") != null);
         },
+        else => return error.TestUnexpectedResult,
+    }
+    // Unknown functions are reported even with null arguments.
+    switch (feel.evaluate(arena.allocator(), "noSuchFn(null)", .{})) {
+        .eval_error => {},
         else => return error.TestUnexpectedResult,
     }
     switch (feel.evaluate(arena.allocator(), "@\"2024-01-15\"", .{})) {
         .eval_error => |d| {
             try std.testing.expect(std.mem.indexOf(u8, d.message, "temporal") != null);
+        },
+        else => return error.TestUnexpectedResult,
+    }
+}
+
+test "parser depth limit produces diagnostic not crash" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    var src = feel.peg.GrowList(u8).init(alloc);
+    const n: usize = 1500;
+    var i: usize = 0;
+    while (i < n) : (i += 1) try src.append('(');
+    try src.append('1');
+    i = 0;
+    while (i < n) : (i += 1) try src.append(')');
+    switch (feel.evaluate(alloc, src.slice(), .{})) {
+        .parse_error => |d| {
+            try std.testing.expect(std.mem.indexOf(u8, d.message, "too deep") != null);
+        },
+        else => return error.TestUnexpectedResult,
+    }
+}
+
+test "diagnostics render source line with caret" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    switch (feel.evaluate(alloc, "if a then 1", .{})) {
+        .parse_error => |d| {
+            const rendered = try feel.renderDiagnostic(alloc, d);
+            try std.testing.expect(std.mem.indexOf(u8, rendered, "line 1, col 11") != null);
+            try std.testing.expect(std.mem.indexOf(u8, rendered, "| if a then 1") != null);
+            try std.testing.expect(std.mem.indexOf(u8, rendered, "          ^") != null);
         },
         else => return error.TestUnexpectedResult,
     }

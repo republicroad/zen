@@ -56,6 +56,8 @@ pub const Parser = struct {
     /// interval items (`x in (1..3, 7..9)`) are only valid inside it and
     /// inherit open boundaries from the wrapping parentheses.
     paren_list_open: bool = false,
+    depth: u32 = 0,
+    max_depth: u32 = 256,
 
     pub fn init(alloc: std.mem.Allocator, tokens: []const Token) Parser {
         return .{ .alloc = alloc, .tokens = tokens, .memo = peg.Memo.init(alloc) };
@@ -140,6 +142,13 @@ pub const Parser = struct {
     }
 
     fn exprRule(self: *Parser) ParseError!?*Node {
+        // Nesting guard: each bracket/quantifier level re-enters here.
+        self.depth += 1;
+        defer self.depth -= 1;
+        if (self.depth > self.max_depth) {
+            self.fail("expression nesting too deep");
+            return null;
+        }
         if (self.atKind(.kw_if)) {
             const start_pos = self.pos;
             const start_byte = self.peekTok().span.start;
@@ -172,7 +181,85 @@ pub const Parser = struct {
                 .els = els,
             } });
         }
+        if (self.atKind(.kw_for)) return self.forRule();
+        if (self.atKind(.kw_some) or self.atKind(.kw_every)) return self.quantifiedRule();
         return self.rule(.or_expr);
+    }
+
+    /// `for x in <list> return <body>`
+    fn forRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        self.pos += 1;
+        if (!self.atKind(.name)) {
+            self.fail("expected variable name after 'for'");
+            self.pos = start_pos;
+            return null;
+        }
+        const var_name = self.tokens[self.pos].text;
+        self.pos += 1;
+        if (!self.eatKind(.kw_in)) {
+            self.fail("expected 'in' after loop variable");
+            self.pos = start_pos;
+            return null;
+        }
+        const list = (try self.rule(.expression)) orelse {
+            self.pos = start_pos;
+            return null;
+        };
+        if (!self.eatKind(.kw_return)) {
+            self.fail("expected 'return' in for-expression");
+            self.pos = start_pos;
+            return null;
+        }
+        const body = (try self.rule(.expression)) orelse {
+            self.pos = start_pos;
+            return null;
+        };
+        return try self.mkNode(start_byte, .{ .for_expr = .{
+            .var_name = var_name,
+            .list = list,
+            .body = body,
+        } });
+    }
+
+    /// `some x in <list> satisfies <cond>` / `every x in <list> satisfies <cond>`
+    fn quantifiedRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        const kind: ast.QuantKind = if (self.atKind(.kw_some)) .some else .every;
+        self.pos += 1;
+        if (!self.atKind(.name)) {
+            self.fail("expected variable name after quantifier");
+            self.pos = start_pos;
+            return null;
+        }
+        const var_name = self.tokens[self.pos].text;
+        self.pos += 1;
+        if (!self.eatKind(.kw_in)) {
+            self.fail("expected 'in' after quantifier variable");
+            self.pos = start_pos;
+            return null;
+        }
+        const list = (try self.rule(.expression)) orelse {
+            self.pos = start_pos;
+            return null;
+        };
+        if (!self.eatKind(.kw_satisfies)) {
+            self.fail("expected 'satisfies' in quantified expression");
+            self.pos = start_pos;
+            return null;
+        }
+        const condition = (try self.rule(.expression)) orelse {
+            self.pos = start_pos;
+            return null;
+        };
+        return try self.mkNode(start_byte, .{ .quantified = .{
+            .kind = kind,
+            .var_name = var_name,
+            .list = list,
+            .condition = condition,
+        } });
     }
 
     /// or_expr / and_expr: `sub (kw sub)*` left-associative chains.
@@ -341,6 +428,34 @@ pub const Parser = struct {
                     break;
                 }
                 base = try self.mkNode(base.span.start, .{ .index = .{ .base = base, .idx = idx } });
+            } else if (self.atKind(.lparen)) {
+                // Invoke a function-typed value: `ctx.f(3)`, `(function(x) x)(5)`.
+                const save = self.pos;
+                self.pos += 1;
+                var args = peg.GrowList(*Node).init(self.alloc);
+                if (!self.atKind(.rparen)) {
+                    var matched = true;
+                    while (true) {
+                        const arg = (try self.rule(.expression)) orelse {
+                            _ = self.fail("expected argument expression");
+                            matched = false;
+                            break;
+                        };
+                        try args.append(arg);
+                        if (self.eatKind(.comma)) continue;
+                        if (self.eatKind(.rparen)) break;
+                        _ = self.fail("expected ',' or ')' in arguments");
+                        matched = false;
+                        break;
+                    }
+                    if (!matched) {
+                        self.pos = save;
+                        break;
+                    }
+                } else {
+                    self.pos += 1;
+                }
+                base = try self.mkNode(base.span.start, .{ .invoke = .{ .callee = base, .args = args.slice() } });
             } else break;
         }
         return base;
@@ -419,8 +534,9 @@ pub const Parser = struct {
             },
             .lbracket => return self.rule(.list),
             .lbrace => return self.rule(.context),
-            .kw_function, .kw_for, .kw_return, .kw_some, .kw_every, .kw_satisfies => {
-                self.fail("reserved FEEL feature (not supported in this build)");
+            .kw_function => return self.funcLitRule(),
+            .kw_for, .kw_return, .kw_some, .kw_every, .kw_satisfies => {
+                _ = self.fail("reserved FEEL feature (not supported in this build)");
                 return null;
             },
             else => {
@@ -428,6 +544,46 @@ pub const Parser = struct {
                 return null;
             },
         }
+    }
+
+    /// `function(a, b) <body>` — a function literal.
+    fn funcLitRule(self: *Parser) ParseError!?*Node {
+        const start_pos = self.pos;
+        const start_byte = self.peekTok().span.start;
+        self.pos += 1; // 'function'
+        if (!self.eatKind(.lparen)) {
+            self.fail("expected '(' after 'function'");
+            self.pos = start_pos;
+            return null;
+        }
+        var params = peg.GrowList([]const u8).init(self.alloc);
+        if (!self.atKind(.rparen)) {
+            while (true) {
+                if (!self.atKind(.name)) {
+                    self.fail("expected parameter name");
+                    self.pos = start_pos;
+                    return null;
+                }
+                try params.append(self.tokens[self.pos].text);
+                self.pos += 1;
+                if (self.eatKind(.comma)) continue;
+                if (self.eatKind(.rparen)) break;
+                self.fail("expected ',' or ')' in parameters");
+                self.pos = start_pos;
+                return null;
+            }
+        } else {
+            self.pos += 1;
+        }
+        const body = (try self.rule(.expression)) orelse {
+            _ = self.fail("expected function body");
+            self.pos = start_pos;
+            return null;
+        };
+        return try self.mkNode(start_byte, .{ .func_lit = .{
+            .params = params.slice(),
+            .body = body,
+        } });
     }
 
     /// A name in primary position: plain variable, function call, or a

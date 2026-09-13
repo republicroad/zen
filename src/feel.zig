@@ -13,6 +13,7 @@ pub const env = @import("env.zig");
 pub const interp = @import("interp.zig");
 pub const num = @import("num.zig");
 pub const dec128 = @import("dec128.zig");
+pub const temporal = @import("temporal.zig");
 
 pub const Env = env.Env;
 pub const Value = value.Value;
@@ -58,10 +59,6 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
         error.TooDeep => return .{ .eval_error = .{ .message = "expression nesting too deep", .byte = 0 } },
         error.UnknownFunction => return .{ .eval_error = .{
             .message = std.fmt.allocPrint(alloc, "unknown function '{s}'", .{it.diag_name}) catch "unknown function",
-            .byte = 0,
-        } },
-        error.UnsupportedFeature => return .{ .eval_error = .{
-            .message = "temporal literals are not supported in this build",
             .byte = 0,
         } },
     };
@@ -116,5 +113,6 @@ test {
     _ = interp;
     _ = num;
     _ = dec128;
+    _ = temporal;
     _ = @import("tests.zig");
 }

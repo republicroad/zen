@@ -347,12 +347,127 @@ test "diagnostics report position" {
         .eval_error => {},
         else => return error.TestUnexpectedResult,
     }
-    switch (feel.evaluate(arena.allocator(), "@\"2024-01-15\"", .{})) {
-        .eval_error => |d| {
-            try std.testing.expect(std.mem.indexOf(u8, d.message, "temporal") != null);
+    // decimal backend: window-exceeding literals are literal errors
+    // (f64 backend parses them as inf, a known backend difference).
+    if (!feel.num.use_f64) switch (feel.evaluate(arena.allocator(), "1e6145", .{})) {
+        .parse_error => |d| {
+            try std.testing.expect(std.mem.indexOf(u8, d.message, "invalid number") != null);
+        },
+        else => return error.TestUnexpectedResult,
+    };
+}
+
+test "temporal literals and arithmetic" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Literals and rendering.
+        .{ .src = "@\"2024-01-15\"", .want = "2024-01-15" },
+        .{ .src = "@\"10:30:00\"", .want = "10:30:00" },
+        .{ .src = "@\"10:30:00.500\"", .want = "10:30:00.5" },
+        .{ .src = "@\"2024-01-15T10:30:00\"", .want = "2024-01-15T10:30:00" },
+        .{ .src = "@\"2024-01-15T10:30:00+02:00\"", .want = "2024-01-15T10:30:00+02:00" },
+        .{ .src = "@\"2024-01-15T08:30:00Z\"", .want = "2024-01-15T08:30:00+00:00" },
+        .{ .src = "@\"P1Y2M\"", .want = "P1Y2M" },
+        .{ .src = "@\"P1DT2H30M\"", .want = "P1DT2H30M" },
+        .{ .src = "@\"-P1M\"", .want = "-P1M" },
+        // Invalid temporal literals are parse errors.
+        // Comparisons.
+        .{ .src = "@\"2024-01-15\" < @\"2024-02-01\"", .want = "true" },
+        .{ .src = "@\"2024-01-15\" = @\"2024-01-15\"", .want = "true" },
+        .{ .src = "@\"10:30:00+02:00\" = @\"08:30:00Z\"", .want = "true" }, // same instant
+        .{ .src = "@\"P1Y\" = @\"P12M\"", .want = "true" },
+        .{ .src = "@\"P1Y\" < @\"P13M\"", .want = "true" },
+        // Cross-type operations are null (date-time mixing is not FEEL).
+        .{ .src = "@\"2024-01-15\" = @\"10:30:00\"", .want = "false" },
+        .{ .src = "@\"2024-01-15\" < @\"10:30:00\"", .want = "null" },
+        .{ .src = "@\"P1Y\" + @\"P1D\"", .want = "null" }, // duration kind mixing
+        // Date arithmetic.
+        .{ .src = "@\"2024-01-31\" + @\"P1M\"", .want = "2024-02-29" }, // day clamped
+        .{ .src = "@\"2024-02-29\" + @\"P1Y\"", .want = "2025-02-28" }, // leap clamped
+        .{ .src = "@\"2024-01-15\" + @\"P10D\"", .want = "2024-01-25" },
+        .{ .src = "@\"2024-01-15\" - @\"P1M\"", .want = "2023-12-15" },
+        .{ .src = "@\"2024-03-15\" - @\"2024-01-15\"", .want = "P60D" },
+        .{ .src = "-@\"P1Y2M\"", .want = "-P1Y2M" },
+        // Time arithmetic wraps within the day.
+        .{ .src = "@\"23:30:00\" + @\"PT1H\"", .want = "00:30:00" },
+        .{ .src = "@\"00:30:00\" - @\"PT1H\"", .want = "23:30:00" },
+        .{ .src = "@\"10:00:00\" + @\"PT90M\"", .want = "11:30:00" },
+        // Date-time arithmetic across offsets.
+        .{ .src = "@\"2024-01-15T10:30:00+02:00\" + @\"PT1H\"", .want = "2024-01-15T11:30:00+02:00" },
+        .{ .src = "@\"2024-01-15T10:30:00+02:00\" - @\"2024-01-15T08:30:00Z\"", .want = "PT0S" },
+        // Constructor functions.
+        .{ .src = "date(2024, 1, 15)", .want = "2024-01-15" },
+        .{ .src = "date(\"2024-01-15\")", .want = "2024-01-15" },
+        .{ .src = "time(10, 30, 0)", .want = "10:30:00" },
+        .{ .src = "time(\"10:30:00\")", .want = "10:30:00" },
+        .{ .src = "date and time(\"2024-01-15T10:30:00\")", .want = "2024-01-15T10:30:00" },
+        .{ .src = "date and time(date(\"2024-01-15\"), time(10, 30, 0))", .want = "2024-01-15T10:30:00" },
+        .{ .src = "duration(\"P1Y2M\")", .want = "P1Y2M" },
+        .{ .src = "duration(\"PT2H\")", .want = "PT2H" },
+        // Component attributes.
+        .{ .src = "@\"2024-01-15\".year", .want = "2024" },
+        .{ .src = "@\"2024-01-15\".month", .want = "1" },
+        .{ .src = "@\"10:30:45\".minute", .want = "30" },
+        .{ .src = "@\"10:30:45\".second", .want = "45" },
+        .{ .src = "@\"P14M\".years", .want = "1" },
+        .{ .src = "@\"P14M\".months", .want = "2" },
+        .{ .src = "@\"P1DT2H\".days", .want = "1" },
+        .{ .src = "@\"P1DT2H\".hours", .want = "2" },
+        .{ .src = "@\"2024-01-15\".hour", .want = "null" }, // attribute not on type
+        // null propagation into temporal arithmetic.
+        .{ .src = "null + @\"P1D\"", .want = "null" },
+        .{ .src = "@\"2024-01-15\" = null", .want = "false" },
+    }, .{});
+    // Invalid date (Feb 30) is a parse error.
+    switch (feel.evaluate(arena.allocator(), "@\"2024-02-30\"", .{})) {
+        .parse_error => |d| {
+            try std.testing.expect(std.mem.indexOf(u8, d.message, "invalid temporal") != null);
         },
         else => return error.TestUnexpectedResult,
     }
+}
+
+test "temporal duration and window edge cases" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const mustParseError = struct {
+        fn f(a: std.mem.Allocator, src: []const u8) !void {
+            switch (feel.evaluate(a, src, .{})) {
+                .parse_error => {},
+                else => return error.TestUnexpectedResult,
+            }
+        }
+    }.f;
+    const mustBeNull = struct {
+        fn f(a: std.mem.Allocator, src: []const u8) !void {
+            switch (feel.evaluate(a, src, .{})) {
+                .ok => |v| try std.testing.expectEqualStrings("null", try feel.value.formatValue(a, v)),
+                else => return error.TestUnexpectedResult,
+            }
+        }
+    }.f;
+    // Malformed durations: parse errors, never crashes.
+    try mustParseError(alloc, "@\"PT200000000000000000000000000000S\"");
+    try mustParseError(alloc, "@\"P1000000000000000000Y\"");
+    try mustParseError(alloc, "@\"P1M1D\""); // calendar + time units mixed
+    try mustParseError(alloc, "@\"P1YT\"");
+    try mustParseError(alloc, "@\"P1Y1Y\"");
+    try mustParseError(alloc, "@\"10:30:00+23:59\""); // offset beyond 14:00
+    // datetime + huge (but parseable) duration -> null, not a crash.
+    try mustBeNull(alloc, "@\"2024-01-15T00:00:00\" + @\"PT400000000000000000000000S\"");
+    try mustBeNull(alloc, "@\"P4611686018427387904M\" + @\"P4611686018427387904M\"");
+    // datetime +/- years-months duration (calendar shift keeps clock).
+    try checkCases(alloc, &[_]Case{
+        .{ .src = "@\"2024-01-15T10:00:00\" + @\"P1Y\"", .want = "2025-01-15T10:00:00" },
+        .{ .src = "@\"2024-02-29T12:00:00\" - @\"P1Y\"", .want = "2023-02-28T12:00:00" },
+        .{ .src = "@\"10:30:00+14:00\"", .want = "10:30:00+14:00" }, // max offset
+    }, .{});
+    // Case-insensitive `date and time(...)` builtin.
+    try checkCases(alloc, &[_]Case{
+        .{ .src = "DATE AND TIME(\"2024-01-15T10:30:00\")", .want = "2024-01-15T10:30:00" },
+    }, .{});
 }
 
 test "parser depth limit produces diagnostic not crash" {

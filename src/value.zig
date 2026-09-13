@@ -5,6 +5,7 @@
 const std = @import("std");
 const ast = @import("ast.zig");
 const num = @import("num.zig");
+const temporal = @import("temporal.zig");
 const peg = @import("peg.zig");
 
 pub const Number = num.Impl.Number;
@@ -70,6 +71,11 @@ pub const Value = union(enum) {
     list: []const Value,
     context: []const Entry,
     function: Function,
+    date: temporal.Date,
+    time: temporal.Time,
+    datetime: temporal.DateTime,
+    duration_ym: temporal.DurYM,
+    duration_dt: temporal.DurDT,
 
     pub const null_value: Value = .null_v;
 };
@@ -88,6 +94,7 @@ pub fn valuesEqual(a: Value, b: Value) bool {
     if (a == .null_v and b == .null_v) return true;
     if (a == .null_v or b == .null_v) return false;
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
+    if (temporalValueOf(a) != null) return temporal.eql(temporalValueOf(a).?, temporalValueOf(b).?);
     return switch (a) {
         .null_v => true,
         .bool_v => |x| x == b.bool_v,
@@ -96,6 +103,7 @@ pub fn valuesEqual(a: Value, b: Value) bool {
         .list => |x| listEqual(x, b.list),
         .context => |x| contextEqual(x, b.context),
         .function => false,
+        .date, .time, .datetime, .duration_ym, .duration_dt => unreachable,
     };
 }
 
@@ -128,7 +136,21 @@ fn contextEqual(a: []const Entry, b: []const Entry) bool {
 pub fn compare(a: Value, b: Value) ?std.math.Order {
     if (a == .number and b == .number) return num.Impl.compare(a.number, b.number);
     if (a == .string and b == .string) return std.mem.order(u8, a.string, b.string);
+    if (temporalValueOf(a) != null and temporalValueOf(b) != null) {
+        return temporal.compare(temporalValueOf(a).?, temporalValueOf(b).?);
+    }
     return null;
+}
+
+fn temporalValueOf(v: Value) ?temporal.Value {
+    return switch (v) {
+        .date => |d| .{ .date = d },
+        .time => |t| .{ .time = t },
+        .datetime => |dt| .{ .datetime = dt },
+        .duration_ym => |d| .{ .ym = d },
+        .duration_dt => |d| .{ .dt = d },
+        else => null,
+    };
 }
 
 pub fn formatValue(alloc: std.mem.Allocator, v: Value) ![]const u8 {
@@ -184,6 +206,11 @@ fn writeValue(out: *peg.GrowList(u8), v: Value, depth: u32) !void {
             try out.append('}');
         },
         .function => try out.appendSlice("function"),
+        .date => |d| try out.appendSlice(try temporal.formatDate(out.alloc, d)),
+        .time => |t| try out.appendSlice(try temporal.formatTime(out.alloc, t)),
+        .datetime => |dt| try out.appendSlice(try temporal.formatDateTime(out.alloc, dt)),
+        .duration_ym => |d| try out.appendSlice(try temporal.formatYM(out.alloc, d)),
+        .duration_dt => |d| try out.appendSlice(try temporal.formatDT(out.alloc, d)),
     }
 }
 

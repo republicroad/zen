@@ -2,6 +2,7 @@
 //! every node carries a source span (byte offsets).
 
 const num = @import("num.zig");
+const temporal = @import("temporal.zig");
 
 pub const Span = struct {
     start: u32,
@@ -132,8 +133,8 @@ pub const Kind = union(enum) {
     quantified: Quantified,
     func_lit: FuncLit,
     invoke: Invoke,
-    /// `@"..."` temporal literal — recognized but not supported yet.
-    temporal_unsupported,
+    /// `@"..."` temporal literal (date / time / date-time / durations).
+    temporal: temporal.Value,
 };
 
 pub const Node = struct {

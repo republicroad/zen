@@ -11,6 +11,7 @@ const envmod = @import("env.zig");
 const num = @import("num.zig");
 const peg = @import("peg.zig");
 const parser = @import("parser.zig");
+const temporal = @import("temporal.zig");
 const value = @import("value.zig");
 
 pub const Env = envmod.Env;
@@ -22,11 +23,31 @@ fn numResult(o: ?num.Impl.Number) Value {
     return .null_v;
 }
 
+fn temporalValueOf(v: Value) ?temporal.Value {
+    return switch (v) {
+        .date => |d| .{ .date = d },
+        .time => |t| .{ .time = t },
+        .datetime => |dt| .{ .datetime = dt },
+        .duration_ym => |d| .{ .ym = d },
+        .duration_dt => |d| .{ .dt = d },
+        else => null,
+    };
+}
+
+fn temporalToValue(tv: temporal.Value) Value {
+    return switch (tv) {
+        .date => |d| .{ .date = d },
+        .time => |t| .{ .time = t },
+        .datetime => |dt| .{ .datetime = dt },
+        .ym => |d| .{ .duration_ym = d },
+        .dt => |d| .{ .duration_dt = d },
+    };
+}
+
 pub const EvalError = error{
     OutOfMemory,
     TooDeep,
     UnknownFunction,
-    UnsupportedFeature,
 };
 
 pub const Interp = struct {
@@ -48,7 +69,7 @@ pub const Interp = struct {
             .number => |n| return .{ .number = n },
             .string => |s| return .{ .string = s },
             .name => |n| return env.lookup(n) orelse .null_v,
-            .temporal_unsupported => return error.UnsupportedFeature,
+            .temporal => |t| return temporalToValue(t),
 
             .list => |items| {
                 const out = try self.alloc.alloc(Value, items.len);
@@ -82,6 +103,8 @@ pub const Interp = struct {
                 return switch (u.op) {
                     .neg => switch (v) {
                         .number => |n| Value{ .number = num.Impl.neg(n) },
+                        .duration_ym => |d| Value{ .duration_ym = .{ .months = -d.months } },
+                        .duration_dt => |d| Value{ .duration_dt = .{ .total_nanos = -d.total_nanos } },
                         else => .null_v,
                     },
                     .pos => switch (v) {
@@ -144,7 +167,15 @@ pub const Interp = struct {
 
             .nav => |nv| {
                 const base = try self.eval(nv.base, env);
-                if (base != .context) return .null_v;
+                if (base != .context) {
+                    // Temporal component attributes: .year .month .day
+                    // .hour .minute .second .years .months .days ...
+                    if (temporalValueOf(base)) |tv| {
+                        const n = temporal.getAttr(tv, nv.key) orelse return .null_v;
+                        return .{ .number = num.Impl.fromI64(n) };
+                    }
+                    return .null_v;
+                }
                 // Last-wins, consistent with env lookup for duplicate keys.
                 var result: ?Value = null;
                 for (base.context) |e| {
@@ -252,6 +283,18 @@ pub const Interp = struct {
 
         const lv = try self.eval(lhs_node, env);
         const rv = try self.eval(rhs_node, env);
+
+        // Temporal arithmetic: date/time/datetime +/- durations, duration
+        // + duration (same kind), date - date etc. as days-time-duration.
+        if (op == .add or op == .sub) {
+            if (temporalValueOf(lv)) |lt| {
+                if (temporalValueOf(rv)) |rt| {
+                    const r = if (op == .add) temporal.add(lt, rt) else temporal.sub(lt, rt);
+                    if (r) |tv| return temporalToValue(tv);
+                    return .null_v;
+                }
+            }
+        }
 
         switch (op) {
             .eq => return .{ .bool_v = value.valuesEqual(lv, rv) },
@@ -362,6 +405,53 @@ pub const Interp = struct {
         if (std.mem.eql(u8, name, "lowercase") and args.len == 1 and args[0] == .string) {
             const s = changeCase(self.alloc, args[0].string, false) catch return .null_v;
             return .{ .string = s };
+        }
+
+        // ---- temporal constructors ----
+        if (std.mem.eql(u8, name, "date")) {
+            if (args.len == 1 and args[0] == .string) {
+                const d = temporal.parseDateOnly(args[0].string) orelse return .null_v;
+                return .{ .date = d };
+            }
+            if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
+                const y = num.Impl.toI64(args[0].number) orelse return .null_v;
+                const m = num.Impl.toI64(args[1].number) orelse return .null_v;
+                const day = num.Impl.toI64(args[2].number) orelse return .null_v;
+                const d = temporal.dateFromYMD(y, m, day) orelse return .null_v;
+                return .{ .date = d };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "time")) {
+            if (args.len == 1 and args[0] == .string) {
+                const t = temporal.parseTimeOnly(args[0].string) orelse return .null_v;
+                return .{ .time = t };
+            }
+            if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
+                const h = num.Impl.toI64(args[0].number) orelse return .null_v;
+                const m = num.Impl.toI64(args[1].number) orelse return .null_v;
+                const s = num.Impl.toI64(args[2].number) orelse return .null_v;
+                const t = temporal.timeFromHMS(h, m, s) orelse return .null_v;
+                return .{ .time = t };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "dateandtime")) {
+            if (args.len == 1 and args[0] == .string) {
+                const dt = temporal.parseDateTimeOnly(args[0].string) orelse return .null_v;
+                return .{ .datetime = dt };
+            }
+            if (args.len == 2 and args[0] == .date and args[1] == .time) {
+                return .{ .datetime = temporal.dateTimeFromParts(args[0].date, args[1].time) };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "duration")) {
+            if (args.len == 1 and args[0] == .string) {
+                const d = temporal.parseDuration(args[0].string) orelse return .null_v;
+                return temporalToValue(d);
+            }
+            return .null_v;
         }
 
         // min / max / sum: over arguments, or over a single list argument.

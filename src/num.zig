@@ -78,6 +78,15 @@ pub const F64Impl = struct {
     pub fn fromUsize(n: usize) Number {
         return @floatFromInt(n);
     }
+    pub fn fromI64(n: i64) Number {
+        return @floatFromInt(n);
+    }
+    pub fn toI64(v: Number) ?i64 {
+        if (!std.math.isFinite(v)) return null;
+        if (v != @floor(v)) return null;
+        if (v < -9.2233720368547748e18 or v >= 9.2233720368547748e18) return null;
+        return @intFromFloat(v);
+    }
     pub fn toF64(v: Number) Number {
         return v;
     }
@@ -137,6 +146,18 @@ pub const DecImpl = struct {
     }
     pub fn fromUsize(n: usize) Number {
         return dec128.fromUsize(n);
+    }
+    pub fn fromI64(n: i64) Number {
+        return dec128.fromParts(n, 0) orelse dec128.Decimal.zero;
+    }
+    pub fn toI64(v: Number) ?i64 {
+        if (!dec128.isInteger(v)) return null;
+        if (v.exp < 0 or v.exp > 18) return null;
+        var scaled: i256 = @as(i256, v.coef);
+        var k: i32 = 0;
+        while (k < v.exp) : (k += 1) scaled *= 10;
+        if (scaled < std.math.minInt(i64) or scaled > std.math.maxInt(i64)) return null;
+        return @intCast(scaled);
     }
     pub fn toF64(v: Number) f64 {
         return dec128.toF64(v);

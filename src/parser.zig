@@ -10,6 +10,7 @@ const tok = @import("token.zig");
 const ast = @import("ast.zig");
 const num = @import("num.zig");
 const peg = @import("peg.zig");
+const temporal = @import("temporal.zig");
 
 const Token = tok.Token;
 const Kind = tok.Kind;
@@ -23,7 +24,8 @@ pub const ParseError = error{ OutOfMemory, SyntaxError };
 pub const builtin_names = [_][]const u8{
     "abs",          "min",        "max",       "floor",
     "ceiling",      "round",      "sum",       "not",
-    "stringlength", "uppercase",  "lowercase",
+    "stringlength", "uppercase",  "lowercase", "date",
+    "time",         "duration",   "dateandtime",
 };
 
 pub fn isBuiltinName(normalized: []const u8) bool {
@@ -485,7 +487,12 @@ pub const Parser = struct {
             },
             .at_string => {
                 self.pos += 1;
-                return try self.mkNode(t.span.start, .temporal_unsupported);
+                const tv = temporal.parseLiteral(t.text) orelse {
+                    self.fail("invalid temporal literal");
+                    self.pos -= 1;
+                    return null;
+                };
+                return try self.mkNode(t.span.start, .{ .temporal = tv });
             },
             .kw_true => {
                 self.pos += 1;
@@ -608,6 +615,20 @@ pub const Parser = struct {
             if (isBuiltinName(joined) and self.tokens[start_pos + k].kind == .lparen) {
                 return self.finishCall(start_byte, joined, start_pos + k + 1);
             }
+        }
+
+        // Multi-word builtin `date and time(...)`: the only call whose
+        // name is split by the `and` keyword. Case-insensitive, matching
+        // FEEL function-name resolution.
+        if (start_pos + 3 < self.tokens.len and
+            self.tokens[start_pos].kind == .name and
+            std.ascii.eqlIgnoreCase(self.tokens[start_pos].text, "date") and
+            self.tokens[start_pos + 1].kind == .kw_and and
+            self.tokens[start_pos + 2].kind == .name and
+            std.ascii.eqlIgnoreCase(self.tokens[start_pos + 2].text, "time") and
+            self.tokens[start_pos + 3].kind == .lparen)
+        {
+            return self.finishCall(start_byte, "dateandtime", start_pos + 4);
         }
 
         if (self.tokens[start_pos + 1].kind == .lparen) {
@@ -890,7 +911,7 @@ test "parse multiword builtin call" {
     try std.testing.expectEqualStrings("stringlength", node.kind.call.name);
 }
 
-test "parse temporal literal as unsupported marker" {
+test "parse temporal literal produces temporal node" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
@@ -898,5 +919,5 @@ test "parse temporal literal as unsupported marker" {
     const tokens = try lx.tokenize(alloc);
     var p = Parser.init(alloc, tokens);
     const node = try p.parse();
-    try std.testing.expect(node.kind == .temporal_unsupported);
+    try std.testing.expect(node.kind == .temporal);
 }

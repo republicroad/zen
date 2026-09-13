@@ -55,13 +55,23 @@ binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑
 - [x] 附带修复：`sum([]) = 0`（DMN 对齐，min/max 空表仍 null）；解析诊断同位置更具体消息覆盖
 - 退出标准达成：`0.1 + 0.2 = 0.3`；对拍全绿；双后端 35/35
 
-## M4 — 时间类型·第二座山（对应 Phase 4 后半，估 2~3 周）
+## M4 — 时间类型·第二座山（对应 Phase 4 后半，估 2~3 周）✅ 已完成（2026-09-13，D2 = 固定时区偏移）
 
-- [ ] 五类型：`date` / `time` / `date-time` / `years-months-duration` / `days-time-duration`，
-      tagged union 扩展 + `@"..."` 字面量真实解析（拆除 temporal_unsupported 桩）
-- [ ] 一期固定时区偏移（**决策点 D2**）；类型间运算（±duration、同型比较、duration 分型不混算）
-- [ ] 时间函数族首批：date/time 取分量、duration 分量；`now()` 等**非确定性函数不做**（决策点 D5）
-- 退出标准：时间字面量/运算/比较全绿；跨类型混算返回 null（规范行为）
+- [x] 五类型：`date` / `time` / `date-time` / `years-months-duration` / `days-time-duration`
+      （`src/temporal.zig`：Hinnant 民用历 days-since-epoch + 秒/纳秒分解），`@"..."` 字面量
+      真实解析（ISO duration P 语法含负时长/分数秒；拆除 temporal_unsupported 桩）
+- [x] 一期固定时区偏移（±14:00 上限，`Z` 归一化为 `+00:00`）；同型比较按 instant
+      （跨偏移正确）、duration 按总量、跨类型比较 → null、混算 → null
+- [x] 运算：date/time/datetime ± 两种 duration（月末钳制：02-29 + P1Y → 02-28）、
+      duration + duration（同型）、date − date / time − time / datetime − datetime → PT 差值
+- [x] 分量导航：`.year .month .day .hour .minute .second .years .months .days .hours
+      .minutes .seconds`；构造函数 `date()/time()/date and time()/duration()`
+      （`date and time` 多词函数名含大小写不敏感合并）
+- [x] 独立审查（实机探针）修复：P0×2（超长秒/年分量 i128/i64 溢出 panic）、
+      P1×5（时长加减溢出、date/datetime 加法溢出、Y/M 与 D/H/M/S 混用静默丢弃、
+      **datetime ± 年月时长缺失**）、P2（裸尾随 T、重复分量、偏移 >14h、大小写、
+      date−date 拓宽、超大数字静默截断）
+- 退出标准达成：时间字面量/运算/比较全绿（39/39）；跨类型混算返回 null
 
 ## M5 — 函数库全量 + unary tests（对应 Phase 5/6，估 2~3 周）
 

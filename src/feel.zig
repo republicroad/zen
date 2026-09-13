@@ -11,6 +11,8 @@ pub const parser = @import("parser.zig");
 pub const value = @import("value.zig");
 pub const env = @import("env.zig");
 pub const interp = @import("interp.zig");
+pub const num = @import("num.zig");
+pub const dec128 = @import("dec128.zig");
 
 pub const Env = env.Env;
 pub const Value = value.Value;
@@ -112,5 +114,7 @@ test {
     _ = value;
     _ = env;
     _ = interp;
+    _ = num;
+    _ = dec128;
     _ = @import("tests.zig");
 }

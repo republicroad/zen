@@ -66,7 +66,7 @@ test "arithmetic and precedence" {
         .{ .src = "-2 ** 2", .want = "-4" }, // ** binds tighter than unary minus
         .{ .src = "7 / 2", .want = "3.5" },
         .{ .src = "1 / 0", .want = "null" },
-        .{ .src = "0.1 + 0.2", .want = "0.30000000000000004" }, // f64 placeholder semantics
+        .{ .src = "0.1 + 0.2", .want = if (feel.num.use_f64) "0.30000000000000004" else "0.3" }, // decimal exact; f64 artifact
         .{ .src = "\"a\" + \"b\" + \"c\"", .want = "\"abc\"" },
     }, .{});
 }
@@ -148,7 +148,7 @@ test "builtin functions" {
         .{ .src = "abs(-3)", .want = "3" },
         .{ .src = "floor(2.7)", .want = "2" },
         .{ .src = "ceiling(2.1)", .want = "3" },
-        .{ .src = "round(2.5)", .want = "3" },
+        .{ .src = "round(2.5)", .want = if (feel.num.use_f64) "3" else "2" }, // f64: away from zero; decimal: half-even
         .{ .src = "min(3, 1, 2)", .want = "1" },
         .{ .src = "max([4, 9, 2])", .want = "9" },
         .{ .src = "sum([1, 2, 3])", .want = "6" },
@@ -236,6 +236,95 @@ test "unicode strings and duplicate keys" {
         .{ .src = "{a: 1, b: a + 1, a: 5, c: a}.c", .want = "5" },
         .{ .src = "{a: 1} = {a: 1}", .want = "true" },
     }, .{});
+}
+
+test "decimal128 semantics conformance" {
+    if (feel.num.use_f64) return; // exactness cases are decimal-only
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    // 34 significant digits, generated to avoid manual counting errors.
+    const exact34 = "0." ++ "1234567890" ** 3 ++ "1234";
+    const tie35 = exact34 ++ "5"; // 35th digit 5: tie, last kept even -> down
+    const tieup35 = "0." ++ "1234567890" ** 3 ++ "12335"; // tie, last kept odd -> up
+    const long_int = "1234567890123456789012345678901234567890"; // 40 digits
+    const big_tie = "1" ++ "0" ** 32 ++ "25"; // 10^34 + 25: 35 digits -> quantum 10, tie -> even
+    try checkCases(arena.allocator(), &[_]Case{
+        // Precision: the f64 artifacts disappear.
+        .{ .src = "3 * 0.1", .want = "0.3" },
+        .{ .src = "1 - 0.9", .want = "0.1" },
+        .{ .src = "0.5 + 0.25", .want = "0.75" },
+        .{ .src = "100 * 0.01", .want = "1" },
+        .{ .src = "0.07 * 100", .want = "7" },
+        .{ .src = "1.10 * 3", .want = "3.3" },
+        .{ .src = "19.99 + 0.01", .want = "20" },
+        .{ .src = "0.1 + 0.2 = 0.3", .want = "true" },
+        .{ .src = "1 = 1.00", .want = "true" }, // values, not representations
+        // Division: 34 significant digits, half-even on the guard digit.
+        .{ .src = "10 / 4", .want = "2.5" },
+        .{ .src = "2 / 3", .want = "0.6666666666666666666666666666666667" },
+        .{ .src = "1 / 3 * 3", .want = "0.9999999999999999999999999999999999" },
+        // Large / small literals and results.
+        .{ .src = exact34, .want = exact34 },
+        .{ .src = tie35, .want = exact34 }, // half-even: tie rounds to even
+        .{ .src = tieup35, .want = exact34 }, // half-even: tie rounds to even
+        .{ .src = long_int, .want = "1234567890123456789012345678901235000000" }, // 40-digit int, half-even at 34 sig
+        .{ .src = big_tie, .want = "1" ++ "0" ** 32 ++ "20" }, // 35 digits: tie 5 -> even 0
+        .{ .src = "9999999999999999999999999999999999 + 1", .want = "10000000000000000000000000000000000" },
+        .{ .src = "1e100", .want = "1e100" }, // scientific beyond 64 chars, parses back
+        .{ .src = "10 ** 40", .want = "10000000000000000000000000000000000000000" },
+        .{ .src = "2 ** 100", .want = "1267650600228229401496703205376" },
+        .{ .src = "2 ** 64", .want = "18446744073709551616" },
+        .{ .src = "1.5 ** 2", .want = "2.25" },
+        .{ .src = "2 ** -2", .want = "0.25" },
+        .{ .src = "2 ** -3", .want = "0.125" },
+        .{ .src = "2 ** 0.5", .want = "1.4142135623730951" }, // non-integer exponent: f64 fallback
+        // Exponent window [emin, emax] on the adjusted exponent.
+        .{ .src = "1e6144", .want = "1e6144" },
+        .{ .src = "1e6144 + 1e6144", .want = "2e6144" },
+        .{ .src = "1e6144 * 8", .want = "8e6144" },
+        .{ .src = "2e6144 + 8e6144", .want = "null" }, // overflow -> null
+        .{ .src = "9e6144 * 9", .want = "null" }, // overflow -> null
+        .{ .src = "1e-3088 / 1e3087", .want = "1e-6175" }, // recoverable underflow keeps value
+        .{ .src = "1e-4000 * 1e4000", .want = "1" },
+        .{ .src = "1e-6177", .want = "0" }, // beyond window flushes to zero
+        // Rounding (half-even) and floor/ceiling at the boundaries.
+        .{ .src = "round(1.005)", .want = "1" },
+        .{ .src = "round(0.5)", .want = "0" },
+        .{ .src = "round(-0.5)", .want = "0" },
+        .{ .src = "ceiling(2.1)", .want = "3" },
+        .{ .src = "ceiling(-2.9)", .want = "-2" },
+        .{ .src = "floor(0.9)", .want = "0" },
+        .{ .src = "floor(-0.1)", .want = "-1" },
+        // Aggregation and membership over decimals.
+        .{ .src = "sum([0.1, 0.2])", .want = "0.3" },
+        .{ .src = "min(0.1, 0.01)", .want = "0.01" },
+        .{ .src = "max([1.5, 2.5, 1.05])", .want = "2.5" },
+        .{ .src = "0.3 between 0.1 and 0.5", .want = "true" },
+        .{ .src = "[1.5, 2.5][2]", .want = "2.5" },
+        .{ .src = "-1 > -2", .want = "true" },
+    }, .{});
+}
+
+test "decimal exponent window consistency" {
+    if (feel.num.use_f64) return; // f64 parses window-exceeding literals as inf
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    // Overflow at the window boundary is a literal error.
+    switch (feel.evaluate(alloc, "1e6145", .{})) {
+        .parse_error => {},
+        else => return error.TestUnexpectedResult,
+    }
+    // Same numeric value must be treated consistently regardless of the
+    // position of the decimal point in the literal.
+    switch (feel.evaluate(alloc, "1.2e6145", .{})) {
+        .parse_error => {},
+        else => return error.TestUnexpectedResult,
+    }
+    switch (feel.evaluate(alloc, "12e6144", .{})) {
+        .parse_error => {},
+        else => return error.TestUnexpectedResult,
+    }
 }
 
 test "diagnostics report position" {

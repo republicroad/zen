@@ -1,6 +1,8 @@
 //! Arena-allocated FEEL AST. All nodes are non-mutating after construction;
 //! every node carries a source span (byte offsets).
 
+const num = @import("num.zig");
+
 pub const Span = struct {
     start: u32,
     end: u32,
@@ -112,7 +114,7 @@ pub const Kind = union(enum) {
     null_lit,
     true_lit,
     false_lit,
-    number: f64,
+    number: num.Impl.Number,
     string: []const u8,
     name: []const u8,
     list: []*Node,

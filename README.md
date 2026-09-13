@@ -4,18 +4,23 @@
 核心表达式子集的解析与求值。本分支（`dev/zig`）为独立裸分支，不包含上游 Rust 引擎代码；
 设计依据见 [docs/feel-in-zig.md](docs/feel-in-zig.md) 与 [docs/expression-engines.md](docs/expression-engines.md)。
 
-> **状态**：里程碑 2（语义收口：量词、函数字面量与递归、Unicode 码点长度、深度防护、
-> 源码级诊断）已完成。面向 **Zig 0.16.0**（std.Io 新 API），本机验证：
-> `zig build test` **30/30 通过**（136 个表驱动用例 + 单元测试），CLI 端到端 20+ 例：
+> **状态**：里程碑 3（自研 **decimal128** 数值后端）已完成。面向 **Zig 0.16.0**，本机验证：
+> `zig build test` **35/35 通过**（decimal 默认后端；`-Duse-f64-numbers=true` f64 对照后端同绿），
+> CLI 端到端 20+ 例：
 >
 > ```bash
-> zig build test          # 一致性测试套件
-> zig build run -- "1 + 2 * 3"                 # => 7
-> zig build run -- "{f: function(n) if n <= 1 then 1 else n * f(n - 1), r: f(5)}.r"   # => 120
-> zig build run -- "for x in [1, 2, 3] return x * 2"                                  # => [2, 4, 6]
+> zig build test                          # 35/35（decimal 后端）
+> zig build test -Duse-f64-numbers=true   # 35/35（f64 对照后端）
+> zig build run -- "0.1 + 0.2"            # => 0.3（不再是 0.30000000000000004）
+> zig build run -- "1 / 3"                # => 0.3333333333333333333333333333333333（34 位，half-even）
+> zig build run -- "19.99 + 0.01"         # => 20
 > ```
 >
-> 后续里程碑（M3 decimal → M4 时间 → M5 函数库+unary → M6 一致性 → M7 VM）：
+> decimal128 设计：`i128 系数 × 10^i32 指数`，34 位有效数字，**half-even 舍入**（对齐
+> rust_decimal），指数窗为调整后指数 ∈ [-6176, 6144]（溢出 → null，下溢 → 0，有意偏离
+> IEEE 的无 subnormal 简化）。`1 / 3 * 3 = 0.999…9`（34 位）是规范内行为。
+>
+> 后续里程碑（M4 时间 → M5 函数库+unary → M6 一致性 → M7 VM）：
 > 见 [docs/feel-roadmap.md](docs/feel-roadmap.md)。
 
 ## 里程碑 1 支持范围

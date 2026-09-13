@@ -4,6 +4,14 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const use_f64 = b.option(
+        bool,
+        "use-f64-numbers",
+        "Use f64 numbers instead of the self-implemented decimal128 backend",
+    ) orelse false;
+    const num_opts = b.addOptions();
+    num_opts.addOption(bool, "use_f64_numbers", use_f64);
+
     // CLI: zig build run -- "1 + 2 * 3" --set x=10
     const exe = b.addExecutable(.{
         .name = "feel",
@@ -13,6 +21,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
+    exe.root_module.addOptions("build_options", num_opts);
     b.installArtifact(exe);
 
     const run_cmd = b.addRunArtifact(exe);
@@ -31,6 +40,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
+    unit_tests.root_module.addOptions("build_options", num_opts);
     const run_unit_tests = b.addRunArtifact(unit_tests);
     const test_step = b.step("test", "Run the FEEL conformance suite");
     test_step.dependOn(&run_unit_tests.step);

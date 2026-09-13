@@ -4,7 +4,10 @@
 
 const std = @import("std");
 const ast = @import("ast.zig");
+const num = @import("num.zig");
 const peg = @import("peg.zig");
+
+pub const Number = num.Impl.Number;
 
 pub const Entry = struct {
     key: []const u8,
@@ -62,7 +65,7 @@ pub const Function = struct {
 pub const Value = union(enum) {
     null_v,
     bool_v: bool,
-    number: f64,
+    number: Number,
     string: []const u8,
     list: []const Value,
     context: []const Entry,
@@ -88,7 +91,7 @@ pub fn valuesEqual(a: Value, b: Value) bool {
     return switch (a) {
         .null_v => true,
         .bool_v => |x| x == b.bool_v,
-        .number => |x| x == b.number,
+        .number => |x| num.Impl.eql(x, b.number),
         .string => |x| std.mem.eql(u8, x, b.string),
         .list => |x| listEqual(x, b.list),
         .context => |x| contextEqual(x, b.context),
@@ -123,10 +126,7 @@ fn contextEqual(a: []const Entry, b: []const Entry) bool {
 /// Ordering for `< <= > >=`: null when either side is null, not
 /// comparable (numbers with numbers, strings with strings), or NaN.
 pub fn compare(a: Value, b: Value) ?std.math.Order {
-    if (a == .number and b == .number) {
-        if (std.math.isNan(a.number) or std.math.isNan(b.number)) return null;
-        return std.math.order(a.number, b.number);
-    }
+    if (a == .number and b == .number) return num.Impl.compare(a.number, b.number);
     if (a == .string and b == .string) return std.mem.order(u8, a.string, b.string);
     return null;
 }
@@ -137,8 +137,8 @@ pub fn formatValue(alloc: std.mem.Allocator, v: Value) ![]const u8 {
     return out.slice();
 }
 
-fn writeNumber(out: *peg.GrowList(u8), n: f64) !void {
-    const s = try std.fmt.allocPrint(out.alloc, "{d}", .{n});
+fn writeNumber(out: *peg.GrowList(u8), n: Number) !void {
+    const s = try num.Impl.format(out.alloc, n);
     try out.appendSlice(s);
 }
 
@@ -191,10 +191,11 @@ test "value equality and rendering" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const alloc = arena.allocator();
-    try std.testing.expect(valuesEqual(.{ .number = 1 }, .{ .number = 1 }));
+    const one = num.Impl.fromUsize(1);
+    try std.testing.expect(valuesEqual(.{ .number = one }, .{ .number = one }));
     try std.testing.expect(valuesEqual(.null_v, .null_v));
-    try std.testing.expect(!valuesEqual(.null_v, .{ .number = 0 }));
-    const s = try formatValue(alloc, .{ .list = &[_]Value{ .{ .number = 1 }, .{ .string = "a" } } });
+    try std.testing.expect(!valuesEqual(.null_v, .{ .number = num.Impl.zero }));
+    const s = try formatValue(alloc, .{ .list = &[_]Value{ .{ .number = one }, .{ .string = "a" } } });
     try std.testing.expectEqualStrings("[1, \"a\"]", s);
     const f = try formatValue(alloc, .{ .function = .{
         .params = &[_][]const u8{"x"},
@@ -210,10 +211,10 @@ test "env lookup, extension, patch" {
     const alloc = arena.allocator();
     const e0 = Env{};
     try std.testing.expectEqual(@as(?Value, null), e0.lookup("x"));
-    const e1 = try e0.with(alloc, "x", .{ .number = 1 });
-    const e2 = try e1.with(alloc, "x", .{ .number = 2 });
-    try std.testing.expectEqual(@as(f64, 2), e2.lookup("x").?.number);
-    try std.testing.expectEqual(@as(f64, 1), e1.lookup("x").?.number);
-    e2.patch("x", .{ .number = 9 });
-    try std.testing.expectEqual(@as(f64, 9), e2.lookup("x").?.number);
+    const e1 = try e0.with(alloc, "x", .{ .number = num.Impl.fromUsize(1) });
+    const e2 = try e1.with(alloc, "x", .{ .number = num.Impl.fromUsize(2) });
+    try std.testing.expect(valuesEqual(e2.lookup("x").?, .{ .number = num.Impl.fromUsize(2) }));
+    try std.testing.expect(valuesEqual(e1.lookup("x").?, .{ .number = num.Impl.fromUsize(1) }));
+    e2.patch("x", .{ .number = num.Impl.fromUsize(9) });
+    try std.testing.expect(valuesEqual(e2.lookup("x").?, .{ .number = num.Impl.fromUsize(9) }));
 }

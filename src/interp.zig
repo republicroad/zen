@@ -8,12 +8,19 @@
 const std = @import("std");
 const ast = @import("ast.zig");
 const envmod = @import("env.zig");
+const num = @import("num.zig");
 const peg = @import("peg.zig");
 const parser = @import("parser.zig");
 const value = @import("value.zig");
 
 pub const Env = envmod.Env;
 pub const Value = value.Value;
+
+/// Maps a fallible numeric operation to FEEL null on failure.
+fn numResult(o: ?num.Impl.Number) Value {
+    if (o) |n| return .{ .number = n };
+    return .null_v;
+}
 
 pub const EvalError = error{
     OutOfMemory,
@@ -74,7 +81,7 @@ pub const Interp = struct {
                 const v = try self.eval(u.operand, env);
                 return switch (u.op) {
                     .neg => switch (v) {
-                        .number => |n| Value{ .number = -n },
+                        .number => |n| Value{ .number = num.Impl.neg(n) },
                         else => .null_v,
                     },
                     .pos => switch (v) {
@@ -150,11 +157,7 @@ pub const Interp = struct {
                 const base = try self.eval(ix.base, env);
                 const idx_v = try self.eval(ix.idx, env);
                 if (base != .list or idx_v != .number) return .null_v;
-                const idx_f = idx_v.number;
-                if (std.math.isNan(idx_f) or std.math.isInf(idx_f)) return .null_v;
-                if (idx_f < 1.0 or idx_f > 1e9) return .null_v; // FEEL lists are 1-based
-                if (@floor(idx_f) != idx_f) return .null_v; // fractional index is invalid
-                const idx: usize = @intFromFloat(idx_f);
+                const idx = num.Impl.toIndex(idx_v.number) orelse return .null_v;
                 if (idx > base.list.len) return .null_v;
                 return base.list[idx - 1];
             },
@@ -265,7 +268,7 @@ pub const Interp = struct {
                 return .{ .bool_v = result };
             },
             .add => {
-                if (lv == .number and rv == .number) return .{ .number = lv.number + rv.number };
+                if (lv == .number and rv == .number) return numResult(num.Impl.add(lv.number, rv.number));
                 if (lv == .string and rv == .string) {
                     const joined = try std.mem.concat(self.alloc, u8, &[_][]const u8{ lv.string, rv.string });
                     return .{ .string = joined };
@@ -273,26 +276,19 @@ pub const Interp = struct {
                 return .null_v;
             },
             .sub => {
-                if (lv == .number and rv == .number) return .{ .number = lv.number - rv.number };
+                if (lv == .number and rv == .number) return numResult(num.Impl.sub(lv.number, rv.number));
                 return .null_v;
             },
             .mul => {
-                if (lv == .number and rv == .number) return .{ .number = lv.number * rv.number };
+                if (lv == .number and rv == .number) return numResult(num.Impl.mul(lv.number, rv.number));
                 return .null_v;
             },
             .div => {
-                if (lv == .number and rv == .number) {
-                    if (rv.number == 0) return .null_v; // FEEL: division by zero → null
-                    return .{ .number = lv.number / rv.number };
-                }
+                if (lv == .number and rv == .number) return numResult(num.Impl.div(lv.number, rv.number));
                 return .null_v;
             },
             .pow => {
-                if (lv == .number and rv == .number) {
-                    const r = std.math.pow(f64, lv.number, rv.number);
-                    if (std.math.isNan(r)) return .null_v;
-                    return .{ .number = r };
-                }
+                if (lv == .number and rv == .number) return numResult(num.Impl.pow(self.alloc, lv.number, rv.number));
                 return .null_v;
             },
             .and_op, .or_op => unreachable,
@@ -341,10 +337,10 @@ pub const Interp = struct {
 
         if (args.len == 1 and args[0] == .number) {
             const x = args[0].number;
-            if (std.mem.eql(u8, name, "abs")) return .{ .number = @abs(x) };
-            if (std.mem.eql(u8, name, "floor")) return .{ .number = @floor(x) };
-            if (std.mem.eql(u8, name, "ceiling")) return .{ .number = @ceil(x) };
-            if (std.mem.eql(u8, name, "round")) return .{ .number = @round(x) };
+            if (std.mem.eql(u8, name, "abs")) return .{ .number = num.Impl.abs(x) };
+            if (std.mem.eql(u8, name, "floor")) return .{ .number = num.Impl.floor(x) };
+            if (std.mem.eql(u8, name, "ceiling")) return .{ .number = num.Impl.ceiling(x) };
+            if (std.mem.eql(u8, name, "round")) return .{ .number = num.Impl.round(x) };
         }
 
         if (std.mem.eql(u8, name, "not") and args.len == 1) {
@@ -357,7 +353,7 @@ pub const Interp = struct {
         if (std.mem.eql(u8, name, "stringlength") and args.len == 1 and args[0] == .string) {
             // FEEL counts code points, not bytes.
             const count = std.unicode.utf8CountCodepoints(args[0].string) catch return .null_v;
-            return .{ .number = @floatFromInt(count) };
+            return .{ .number = num.Impl.fromUsize(count) };
         }
         if (std.mem.eql(u8, name, "uppercase") and args.len == 1 and args[0] == .string) {
             const s = changeCase(self.alloc, args[0].string, true) catch return .null_v;
@@ -375,22 +371,24 @@ pub const Interp = struct {
         if (is_min or is_max or is_sum) {
             var numbers = args;
             if (args.len == 1 and args[0] == .list) numbers = args[0].list;
-            if (numbers.len == 0) return .null_v;
+            if (numbers.len == 0) {
+                if (is_sum) return .{ .number = num.Impl.zero };
+                return .null_v;
+            }
             for (numbers) |n| {
                 if (n != .number) return .null_v;
             }
             if (is_sum) {
-                var acc: f64 = 0;
-                for (numbers) |n| acc += n.number;
+                var acc = num.Impl.zero;
+                for (numbers) |n| {
+                    acc = num.Impl.add(acc, n.number) orelse return .null_v;
+                }
                 return .{ .number = acc };
             }
             var best = numbers[0].number;
             for (numbers[1..]) |n| {
-                if (is_min) {
-                    best = @min(best, n.number);
-                } else {
-                    best = @max(best, n.number);
-                }
+                const c = num.Impl.compare(n.number, best) orelse return .null_v;
+                if ((is_min and c == .lt) or (!is_min and c == .gt)) best = n.number;
             }
             return .{ .number = best };
         }

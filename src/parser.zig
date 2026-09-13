@@ -8,6 +8,7 @@
 const std = @import("std");
 const tok = @import("token.zig");
 const ast = @import("ast.zig");
+const num = @import("num.zig");
 const peg = @import("peg.zig");
 
 const Token = tok.Token;
@@ -91,7 +92,8 @@ pub const Parser = struct {
     /// Records the deepest expectation for diagnostics. Callers discard
     /// the result and explicitly return their own failure value.
     fn fail(self: *Parser, msg: []const u8) void {
-        if (self.pos > self.deepest_pos) {
+        // >= so that a more specific message at the same position wins.
+        if (self.pos >= self.deepest_pos) {
             self.deepest_pos = self.pos;
             self.deepest_byte = self.tokens[self.pos].span.start;
             self.deepest_msg = msg;
@@ -146,7 +148,11 @@ pub const Parser = struct {
         self.depth += 1;
         defer self.depth -= 1;
         if (self.depth > self.max_depth) {
-            self.fail("expression nesting too deep");
+            // Lock the diagnostic: later same-position failures must not
+            // overwrite the real cause (deepest_pos = sentinel).
+            self.deepest_pos = std.math.maxInt(u32);
+            self.deepest_byte = self.tokens[self.pos].span.start;
+            self.deepest_msg = "expression nesting too deep";
             return null;
         }
         if (self.atKind(.kw_if)) {
@@ -466,7 +472,7 @@ pub const Parser = struct {
         switch (t.kind) {
             .number => {
                 self.pos += 1;
-                const v = std.fmt.parseFloat(f64, t.text) catch {
+                const v = num.Impl.parse(t.text) orelse {
                     self.pos -= 1;
                     self.fail("invalid number");
                     return null;

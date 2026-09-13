@@ -134,6 +134,7 @@ pub const Lexer = struct {
             ',' => .comma,
             '.' => .dot,
             ':' => .colon,
+            '?' => .question,
             else => {
                 // Report at the offending character, not past it.
                 self.pos = start;

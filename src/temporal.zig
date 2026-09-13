@@ -649,6 +649,39 @@ pub fn sub(a: Value, b: Value) ?Value {
     return null;
 }
 
+// -{10,} calendar extraction
+
+/// 1-based day within the year.
+pub fn dayOfYear(d: Date) i64 {
+    const c = civilFromDays(d.days);
+    return d.days - daysFromCivil(c.y, 1, 1) + 1;
+}
+
+/// ISO weekday: 1 = Monday .. 7 = Sunday.
+pub fn dayOfWeek(d: Date) i64 {
+    return @mod(d.days + 3, 7) + 1;
+}
+
+pub fn monthOfYear(d: Date) i64 {
+    return civilFromDays(d.days).m;
+}
+
+fn weeksInYear(y: i64) i64 {
+    const p = @mod(y + @divTrunc(y, 4) - @divTrunc(y, 100) + @divTrunc(y, 400), 7);
+    return 52 + @as(i64, if (p == 4 or p == 3) 1 else 0);
+}
+
+/// ISO 8601 week number: 1..53.
+pub fn weekOfYear(d: Date) i64 {
+    const c = civilFromDays(d.days);
+    const doy = d.days - daysFromCivil(c.y, 1, 1) + 1;
+    const dow = dayOfWeek(d);
+    var week = @divTrunc(doy - dow + 10, 7);
+    if (week < 1) week = weeksInYear(c.y - 1);
+    if (week > weeksInYear(c.y)) week = 1;
+    return week;
+}
+
 // ------------------------------------------------- component attributes
 
 pub fn getAttr(v: Value, name: []const u8) ?i64 {

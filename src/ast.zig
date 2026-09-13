@@ -111,6 +111,10 @@ pub const Invoke = struct {
     args: []*Node,
 };
 
+pub const NotUnary = struct {
+    args: []*Node,
+};
+
 pub const Kind = union(enum) {
     null_lit,
     true_lit,
@@ -133,6 +137,15 @@ pub const Kind = union(enum) {
     quantified: Quantified,
     func_lit: FuncLit,
     invoke: Invoke,
+    /// Unary-tests: the `?` input reference.
+    input_ref,
+    /// Unary-tests: `-` meaning "any input value".
+    any_true,
+    /// Unary-tests: `not(a, b, ...)` — true when the input matches none.
+    not_unary: NotUnary,
+    /// Unary-tests wrapper: the wrapped expression is compared for
+    /// equality with the input unless it evaluates to a boolean itself.
+    unary_test: *Node,
     /// `@"..."` temporal literal (date / time / date-time / durations).
     temporal: temporal.Value,
 };

@@ -14,6 +14,17 @@ pub const dec128 = @import("dec128.zig");
 
 pub const use_f64 = build_options.use_f64_numbers;
 
+/// Rounding modes shared by both numeric backends (DMN rounding modes).
+pub const RoundMode = enum {
+    floor, // toward -inf
+    ceiling, // toward +inf
+    half_even, // ties to even (IEEE default)
+    up, // away from zero
+    down, // toward zero
+    half_up, // ties away from zero
+    half_down, // ties toward zero
+};
+
 pub const F64Impl = struct {
     pub const Number = f64;
     pub const zero: Number = 0;
@@ -67,6 +78,34 @@ pub const F64Impl = struct {
     pub fn round(a: Number) Number {
         return @round(a);
     }
+    pub fn sqrt(alloc: std.mem.Allocator, a: Number) ?Number {
+        _ = alloc;
+        if (std.math.isNan(a) or a < 0) return null;
+        const r = @sqrt(a);
+        if (std.math.isNan(r) or std.math.isInf(r)) return null;
+        return r;
+    }
+    pub fn log(alloc: std.mem.Allocator, a: Number) ?Number {
+        _ = alloc;
+        if (std.math.isNan(a) or a <= 0) return null;
+        const r = @log(a);
+        if (std.math.isNan(r) or std.math.isInf(r)) return null;
+        return r;
+    }
+    pub fn exp(alloc: std.mem.Allocator, a: Number) ?Number {
+        _ = alloc;
+        if (std.math.isNan(a)) return null;
+        const r = @exp(a);
+        if (std.math.isNan(r) or std.math.isInf(r)) return null;
+        return r;
+    }
+    pub fn modulo(a: Number, b: Number) ?Number {
+        if (b == 0) return null;
+        const r = @rem(a, b); // trunc remainder, sign of the dividend
+        // FEEL modulo: result takes the sign of the divisor.
+        if (r != 0 and ((r < 0) != (b < 0))) return r + b;
+        return r;
+    }
     pub fn isInteger(v: Number) bool {
         return std.math.isFinite(v) and v == @floor(v);
     }
@@ -81,11 +120,41 @@ pub const F64Impl = struct {
     pub fn fromI64(n: i64) Number {
         return @floatFromInt(n);
     }
+    pub fn fromF64(alloc: std.mem.Allocator, v: f64) ?Number {
+        _ = alloc;
+        if (!std.math.isFinite(v)) return null;
+        return v;
+    }
     pub fn toI64(v: Number) ?i64 {
         if (!std.math.isFinite(v)) return null;
         if (v != @floor(v)) return null;
         if (v < -9.2233720368547748e18 or v >= 9.2233720368547748e18) return null;
         return @intFromFloat(v);
+    }
+    pub fn roundScale(x: Number, mode: RoundMode, scale: i32) Number {
+        const factor = std.math.pow(f64, 10, @floatFromInt(scale));
+        const scaled = x * factor;
+        if (!std.math.isFinite(scaled)) return x;
+        const r: f64 = switch (mode) {
+            .floor => @floor(scaled),
+            .ceiling => @ceil(scaled),
+            .half_even => blk: {
+                const fl = @floor(scaled);
+                const d = scaled - fl;
+                const half: f64 = 0.5;
+                break :blk if (d > half) fl + 1 else if (d < half) fl else (if (@mod(fl, 2) == 0) fl else fl + 1);
+            },
+            .up => if (scaled >= 0) @ceil(scaled) else @floor(scaled),
+            .down => @trunc(scaled),
+            .half_up => @round(scaled),
+            .half_down => blk: {
+                const t = @trunc(scaled);
+                const d = @abs(scaled - t);
+                const half: f64 = 0.5;
+                break :blk if (d > half) (if (scaled >= 0) t + 1 else t - 1) else t;
+            },
+        };
+        return r / factor;
     }
     pub fn toF64(v: Number) Number {
         return v;
@@ -138,6 +207,18 @@ pub const DecImpl = struct {
     pub fn round(a: Number) Number {
         return dec128.round(a);
     }
+    pub fn sqrt(alloc: std.mem.Allocator, a: Number) ?Number {
+        return dec128.sqrt(alloc, a);
+    }
+    pub fn log(alloc: std.mem.Allocator, a: Number) ?Number {
+        return dec128.log(alloc, a);
+    }
+    pub fn exp(alloc: std.mem.Allocator, a: Number) ?Number {
+        return dec128.exp(alloc, a);
+    }
+    pub fn modulo(a: Number, b: Number) ?Number {
+        return dec128.modulo(a, b);
+    }
     pub fn isInteger(v: Number) bool {
         return dec128.isInteger(v);
     }
@@ -150,6 +231,11 @@ pub const DecImpl = struct {
     pub fn fromI64(n: i64) Number {
         return dec128.fromParts(n, 0) orelse dec128.Decimal.zero;
     }
+    pub fn fromF64(alloc: std.mem.Allocator, v: f64) ?Number {
+        if (std.math.isNan(v) or std.math.isInf(v)) return null;
+        const text = std.fmt.allocPrint(alloc, "{d}", .{v}) catch return null;
+        return dec128.parse(text);
+    }
     pub fn toI64(v: Number) ?i64 {
         if (!dec128.isInteger(v)) return null;
         if (v.exp < 0 or v.exp > 18) return null;
@@ -158,6 +244,17 @@ pub const DecImpl = struct {
         while (k < v.exp) : (k += 1) scaled *= 10;
         if (scaled < std.math.minInt(i64) or scaled > std.math.maxInt(i64)) return null;
         return @intCast(scaled);
+    }
+    pub fn roundScale(x: Number, mode: RoundMode, scale: i32) Number {
+        return dec128.roundScale(x, switch (mode) {
+            .floor => .floor,
+            .ceiling => .ceiling,
+            .half_even => .half_even,
+            .up => .up,
+            .down => .down,
+            .half_up => .half_up,
+            .half_down => .half_down,
+        }, scale);
     }
     pub fn toF64(v: Number) f64 {
         return dec128.toF64(v);

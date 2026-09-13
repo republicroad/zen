@@ -53,6 +53,7 @@ pub const Kind = enum {
     comma,
     dot,
     colon,
+    question,
 
     eof,
     invalid,

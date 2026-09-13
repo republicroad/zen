@@ -56,6 +56,8 @@ pub const Interp = struct {
     depth: u32 = 0,
     /// Name of the function for the last error.UnknownFunction.
     diag_name: []const u8 = "",
+    /// The `?` input value for unary-tests evaluation.
+    input: ?Value = null,
 
     pub fn eval(self: *Interp, node: *const ast.Node, env: Env) EvalError!Value {
         self.depth += 1;
@@ -70,6 +72,25 @@ pub const Interp = struct {
             .string => |s| return .{ .string = s },
             .name => |n| return env.lookup(n) orelse .null_v,
             .temporal => |t| return temporalToValue(t),
+            .input_ref => return self.input orelse .null_v,
+            .any_true => return .{ .bool_v = true },
+            .not_unary => |nu| {
+                const inp = self.input orelse .null_v;
+                for (nu.args) |arg| {
+                    const av = try self.eval(arg, env);
+                    if (value.valuesEqual(inp, av)) return .{ .bool_v = false };
+                }
+                return .{ .bool_v = true };
+            },
+            .unary_test => |ut| {
+                // FEEL: a non-boolean test expression compares equal with
+                // the input; a boolean test result is used directly.
+                const v = try self.eval(ut, env);
+                return switch (v) {
+                    .bool_v => |b| Value{ .bool_v = b },
+                    else => Value{ .bool_v = value.valuesEqual(self.input orelse .null_v, v) },
+                };
+            },
 
             .list => |items| {
                 const out = try self.alloc.alloc(Value, items.len);
@@ -372,10 +393,11 @@ pub const Interp = struct {
             self.diag_name = raw_name;
             return error.UnknownFunction;
         }
+        if (!parser.builtinArityOk(name, args.len)) return .null_v;
 
-        // FEEL builtin functions propagate null arguments to null.
+        var has_null = false;
         for (args) |a| {
-            if (a == .null_v) return .null_v;
+            if (a == .null_v) has_null = true;
         }
 
         if (args.len == 1 and args[0] == .number) {
@@ -384,6 +406,62 @@ pub const Interp = struct {
             if (std.mem.eql(u8, name, "floor")) return .{ .number = num.Impl.floor(x) };
             if (std.mem.eql(u8, name, "ceiling")) return .{ .number = num.Impl.ceiling(x) };
             if (std.mem.eql(u8, name, "round")) return .{ .number = num.Impl.round(x) };
+        }
+        // Rounding family with an explicit scale argument (name-guarded:
+        // a generic 2-number call like min(2, 1.5) must not enter here).
+        const rounding_names = [_][]const u8{
+            "floor", "ceiling", "round", "roundup", "rounddown", "roundhalfup", "roundhalfdown",
+        };
+        var is_rounding = false;
+        for (rounding_names) |rn| {
+            if (std.mem.eql(u8, name, rn)) is_rounding = true;
+        }
+        if (is_rounding and args.len == 2 and args[0] == .number and args[1] == .number) {
+            const scale = num.Impl.toI64(args[1].number) orelse return .null_v;
+            if (scale < -1000 or scale > 1000) return .null_v;
+            const sc: i32 = @intCast(scale);
+            const x = args[0].number;
+            if (std.mem.eql(u8, name, "floor")) return .{ .number = num.Impl.roundScale(x, .floor, sc) };
+            if (std.mem.eql(u8, name, "ceiling")) return .{ .number = num.Impl.roundScale(x, .ceiling, sc) };
+            if (std.mem.eql(u8, name, "round")) return .{ .number = num.Impl.roundScale(x, .half_even, sc) };
+            if (std.mem.eql(u8, name, "roundup")) return .{ .number = num.Impl.roundScale(x, .up, sc) };
+            if (std.mem.eql(u8, name, "rounddown")) return .{ .number = num.Impl.roundScale(x, .down, sc) };
+            if (std.mem.eql(u8, name, "roundhalfup")) return .{ .number = num.Impl.roundScale(x, .half_up, sc) };
+            if (std.mem.eql(u8, name, "roundhalfdown")) return .{ .number = num.Impl.roundScale(x, .half_down, sc) };
+        }
+        if (std.mem.eql(u8, name, "decimal") and args.len == 2 and args[0] == .number and args[1] == .number) {
+            const scale = num.Impl.toI64(args[1].number) orelse return .null_v;
+            if (scale < 0 or scale > 1000) return .null_v;
+            return .{ .number = num.Impl.roundScale(args[0].number, .half_even, @intCast(scale)) };
+        }
+        if (std.mem.eql(u8, name, "modulo") and args.len == 2 and args[0] == .number and args[1] == .number) {
+            return numResult(num.Impl.modulo(args[0].number, args[1].number));
+        }
+        if (args.len == 1 and args[0] == .number) {
+            const x = num.Impl.toF64(args[0].number);
+            if (std.mem.eql(u8, name, "sqrt")) {
+                if (std.math.isNan(x) or x < 0) return .null_v;
+                const r = @sqrt(x);
+                if (std.math.isNan(r) or std.math.isInf(r)) return .null_v;
+                return numResult(num.Impl.fromF64(self.alloc, r));
+            }
+            if (std.mem.eql(u8, name, "log")) {
+                if (std.math.isNan(x) or x <= 0) return .null_v;
+                const r = @log(x);
+                if (std.math.isNan(r) or std.math.isInf(r)) return .null_v;
+                return numResult(num.Impl.fromF64(self.alloc, r));
+            }
+            if (std.mem.eql(u8, name, "exp")) {
+                if (std.math.isNan(x)) return .null_v;
+                const r = @exp(x);
+                if (std.math.isNan(r) or std.math.isInf(r)) return .null_v;
+                return numResult(num.Impl.fromF64(self.alloc, r));
+            }
+            if (std.mem.eql(u8, name, "odd") or std.mem.eql(u8, name, "even")) {
+                const v = num.Impl.toI64(args[0].number) orelse return .null_v;
+                const is_odd = @rem(v, 2) != 0;
+                return .{ .bool_v = if (std.mem.eql(u8, name, "odd")) is_odd else !is_odd };
+            }
         }
 
         if (std.mem.eql(u8, name, "not") and args.len == 1) {
@@ -407,11 +485,125 @@ pub const Interp = struct {
             return .{ .string = s };
         }
 
+        // ---- string functions (batch A; regex in literal mode per D6) ----
+        if (std.mem.eql(u8, name, "substring") and (args.len == 2 or args.len == 3) and
+            args[0] == .string and args[1] == .number)
+        {
+            const cps = (try self.codepoints(args[0].string)) orelse return .null_v;
+            const n: i64 = @intCast(cps.len);
+            const start_i = num.Impl.toI64(args[1].number) orelse return .null_v;
+            // FEEL: 1-based; negative start counts from the end.
+            var lo: i64 = if (start_i > 0) start_i else n + start_i + 1;
+            var hi: i64 = n;
+            if (args.len == 3) {
+                if (args[2] != .number) return .null_v;
+                const len = num.Impl.toI64(args[2].number) orelse return .null_v;
+                hi = lo + len - 1;
+            }
+            if (lo < 1) lo = 1;
+            var out = peg.GrowList(u8).init(self.alloc);
+            var p: i64 = 1;
+            for (cps) |cp| {
+                if (p > hi) break;
+                if (p >= lo) try out.appendSlice(cp);
+                p += 1;
+            }
+            return .{ .string = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "substringbefore") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            const idx = std.mem.indexOf(u8, args[0].string, args[1].string) orelse return .{ .string = "" };
+            return .{ .string = args[0].string[0..idx] };
+        }
+        if (std.mem.eql(u8, name, "substringafter") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            const idx = std.mem.indexOf(u8, args[0].string, args[1].string) orelse return .{ .string = "" };
+            return .{ .string = args[0].string[idx + args[1].string.len ..] };
+        }
+        if (std.mem.eql(u8, name, "contains") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            return .{ .bool_v = std.mem.indexOf(u8, args[0].string, args[1].string) != null };
+        }
+        if (std.mem.eql(u8, name, "startswith") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            return .{ .bool_v = std.mem.startsWith(u8, args[0].string, args[1].string) };
+        }
+        if (std.mem.eql(u8, name, "endswith") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            return .{ .bool_v = std.mem.endsWith(u8, args[0].string, args[1].string) };
+        }
+        if (std.mem.eql(u8, name, "stringjoin") and (args.len == 1 or args.len == 2) and args[0] == .list) {
+            var delim: []const u8 = "";
+            if (args.len == 2) {
+                if (args[1] != .string) return .null_v;
+                delim = args[1].string;
+            }
+            var out = peg.GrowList(u8).init(self.alloc);
+            for (args[0].list, 0..) |item, idx| {
+                if (item != .string) return .null_v;
+                if (idx > 0) try out.appendSlice(delim);
+                try out.appendSlice(item.string);
+            }
+            return .{ .string = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "split") and args.len == 2 and
+            args[0] == .string and args[1] == .string)
+        {
+            // D6 literal mode: the delimiter is matched literally.
+            const s = args[0].string;
+            const delim = args[1].string;
+            var parts = peg.GrowList(Value).init(self.alloc);
+            if (delim.len == 0) return .null_v;
+            var start: usize = 0;
+            while (std.mem.indexOfPos(u8, s, start, delim)) |idx| {
+                try parts.append(.{ .string = s[start..idx] });
+                start = idx + delim.len;
+            }
+            try parts.append(.{ .string = s[start..] });
+            return .{ .list = parts.slice() };
+        }
+        if ((std.mem.eql(u8, name, "replace") and (args.len == 3 or args.len == 4)) and
+            args[0] == .string and args[1] == .string and args[2] == .string)
+        {
+            // D6 literal mode: pattern matched literally (flags ignored).
+            const s = args[0].string;
+            const pat = args[1].string;
+            const repl = args[2].string;
+            if (pat.len == 0) return .null_v;
+            var out = peg.GrowList(u8).init(self.alloc);
+            var start: usize = 0;
+            while (std.mem.indexOfPos(u8, s, start, pat)) |idx| {
+                try out.appendSlice(s[start..idx]);
+                try out.appendSlice(repl);
+                start = idx + pat.len;
+            }
+            try out.appendSlice(s[start..]);
+            return .{ .string = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "matches") and (args.len == 2 or args.len == 3) and
+            args[0] == .string and args[1] == .string)
+        {
+            // D6 literal mode: the pattern is matched literally.
+            return .{ .bool_v = std.mem.indexOf(u8, args[0].string, args[1].string) != null };
+        }
+
         // ---- temporal constructors ----
         if (std.mem.eql(u8, name, "date")) {
             if (args.len == 1 and args[0] == .string) {
-                const d = temporal.parseDateOnly(args[0].string) orelse return .null_v;
+                // Accepts a date string or a date-time string (date part).
+                const d = temporal.parseDateOnly(args[0].string) orelse blk: {
+                    const dt = temporal.parseDateTimeOnly(args[0].string) orelse return .null_v;
+                    break :blk temporal.Date{ .days = dt.days };
+                };
                 return .{ .date = d };
+            }
+            if (args.len == 1 and args[0] == .datetime) {
+                return .{ .date = .{ .days = args[0].datetime.days } };
             }
             if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
                 const y = num.Impl.toI64(args[0].number) orelse return .null_v;
@@ -426,6 +618,13 @@ pub const Interp = struct {
             if (args.len == 1 and args[0] == .string) {
                 const t = temporal.parseTimeOnly(args[0].string) orelse return .null_v;
                 return .{ .time = t };
+            }
+            if (args.len == 1 and args[0] == .datetime) {
+                return .{ .time = .{
+                    .secs_of_day = args[0].datetime.secs_of_day,
+                    .nanos = args[0].datetime.nanos,
+                    .offset_min = args[0].datetime.offset_min,
+                } };
             }
             if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
                 const h = num.Impl.toI64(args[0].number) orelse return .null_v;
@@ -454,11 +653,17 @@ pub const Interp = struct {
             return .null_v;
         }
 
-        // min / max / sum: over arguments, or over a single list argument.
+        // min / max / sum / mean / product / median / stddev / mode: over
+        // arguments, or over a single list argument.
         const is_min = std.mem.eql(u8, name, "min");
         const is_max = std.mem.eql(u8, name, "max");
         const is_sum = std.mem.eql(u8, name, "sum");
-        if (is_min or is_max or is_sum) {
+        const is_mean = std.mem.eql(u8, name, "mean");
+        const is_product = std.mem.eql(u8, name, "product");
+        const is_median = std.mem.eql(u8, name, "median");
+        const is_stddev = std.mem.eql(u8, name, "stddev");
+        const is_mode = std.mem.eql(u8, name, "mode");
+        if (is_min or is_max or is_sum or is_mean or is_product or is_median or is_stddev or is_mode) {
             var numbers = args;
             if (args.len == 1 and args[0] == .list) numbers = args[0].list;
             if (numbers.len == 0) {
@@ -475,18 +680,450 @@ pub const Interp = struct {
                 }
                 return .{ .number = acc };
             }
-            var best = numbers[0].number;
-            for (numbers[1..]) |n| {
-                const c = num.Impl.compare(n.number, best) orelse return .null_v;
-                if ((is_min and c == .lt) or (!is_min and c == .gt)) best = n.number;
+            if (is_product) {
+                var acc = num.Impl.fromUsize(1);
+                for (numbers) |n| {
+                    acc = num.Impl.mul(acc, n.number) orelse return .null_v;
+                }
+                return .{ .number = acc };
             }
-            return .{ .number = best };
+            if (is_mean) {
+                var acc = num.Impl.zero;
+                for (numbers) |n| {
+                    acc = num.Impl.add(acc, n.number) orelse return .null_v;
+                }
+                return numResult(num.Impl.div(acc, num.Impl.fromUsize(numbers.len)));
+            }
+            const vals = try self.alloc.alloc(num.Impl.Number, numbers.len);
+            for (numbers, 0..) |n, vi| vals[vi] = n.number;
+            const sorted = try self.sortNumbers(vals);
+            if (is_median) {
+                const n = sorted.len;
+                if (n % 2 == 1) return .{ .number = sorted[n / 2] };
+                const m = num.Impl.add(sorted[n / 2 - 1], sorted[n / 2]) orelse return .null_v;
+                return numResult(num.Impl.div(m, num.Impl.fromUsize(2)));
+            }
+            if (is_stddev) {
+                const m = meanOf(sorted);
+                var acc = num.Impl.zero;
+                for (sorted) |x| {
+                    const d = num.Impl.sub(x, m) orelse return .null_v;
+                    const sq = num.Impl.mul(d, d) orelse return .null_v;
+                    acc = num.Impl.add(acc, sq) orelse return .null_v;
+                }
+                const variance = num.Impl.div(acc, num.Impl.fromUsize(sorted.len)) orelse return .null_v;
+                return numResult(num.Impl.sqrt(self.alloc, variance));
+            }
+            if (is_min) return .{ .number = sorted[0] };
+            return .{ .number = sorted[sorted.len - 1] };
+        }
+
+        // ---- list functions (batch B) ----
+        if (std.mem.eql(u8, name, "listcontains") and args.len == 2 and args[0] == .list) {
+            for (args[0].list) |item| {
+                if (value.valuesEqual(item, args[1])) return .{ .bool_v = true };
+            }
+            return .{ .bool_v = false };
+        }
+        if (std.mem.eql(u8, name, "count") and args.len == 1 and args[0] == .list) {
+            return .{ .number = num.Impl.fromUsize(args[0].list.len) };
+        }
+        if (std.mem.eql(u8, name, "sublist") and (args.len == 2 or args.len == 3) and args[0] == .list and args[1] == .number) {
+            const l = args[0].list;
+            const n: i64 = @intCast(l.len);
+            const start_i = num.Impl.toI64(args[1].number) orelse return .null_v;
+            var lo: i64 = if (start_i > 0) start_i else n + start_i + 1;
+            var hi: i64 = n;
+            if (args.len == 3) {
+                if (args[2] != .number) return .null_v;
+                const len = num.Impl.toI64(args[2].number) orelse return .null_v;
+                hi = lo + len - 1;
+            }
+            if (lo < 1) lo = 1;
+            var out = peg.GrowList(Value).init(self.alloc);
+            var p: i64 = 1;
+            for (l) |item| {
+                if (p > hi) break;
+                if (p >= lo) try out.append(item);
+                p += 1;
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "append") and args.len >= 2 and args[0] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            try out.appendSlice(args[0].list);
+            for (args[1..]) |item| try out.append(item);
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "concatenate") and args.len >= 1) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            for (args) |a| {
+                if (a != .list) return .null_v;
+                try out.appendSlice(a.list);
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "insertbefore") and args.len == 3 and args[0] == .list and args[1] == .number) {
+            const l = args[0].list;
+            const pos = num.Impl.toI64(args[1].number) orelse return .null_v;
+            if (pos < 1 or pos > @as(i64, @intCast(l.len + 1))) return .null_v;
+            var out = peg.GrowList(Value).init(self.alloc);
+            var p: i64 = 1;
+            var inserted = false;
+            for (l) |item| {
+                if (p == pos and !inserted) {
+                    try out.append(args[2]);
+                    inserted = true;
+                }
+                try out.append(item);
+                p += 1;
+            }
+            if (!inserted) try out.append(args[2]);
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "remove") and args.len == 2 and args[0] == .list and args[1] == .number) {
+            const l = args[0].list;
+            const pos = num.Impl.toI64(args[1].number) orelse return .null_v;
+            if (pos < 1 or pos > @as(i64, @intCast(l.len))) return .null_v;
+            var out = peg.GrowList(Value).init(self.alloc);
+            var p: i64 = 1;
+            for (l) |item| {
+                if (p != pos) try out.append(item);
+                p += 1;
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "reverse") and args.len == 1 and args[0] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            var i = args[0].list.len;
+            while (i > 0) {
+                i -= 1;
+                try out.append(args[0].list[i]);
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "indexof") and args.len == 2 and args[0] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            var p: usize = 0;
+            for (args[0].list) |item| {
+                p += 1;
+                if (value.valuesEqual(item, args[1])) {
+                    try out.append(.{ .number = num.Impl.fromUsize(p) });
+                }
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "union") and args.len == 2 and args[0] == .list and args[1] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            for ([_][]const Value{ args[0].list, args[1].list }) |l| {
+                for (l) |item| {
+                    var found = false;
+                    for (out.slice()) |existing| {
+                        if (value.valuesEqual(existing, item)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) try out.append(item);
+                }
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "distinctvalues") and args.len == 1 and args[0] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            for (args[0].list) |item| {
+                var found = false;
+                for (out.slice()) |existing| {
+                    if (value.valuesEqual(existing, item)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) try out.append(item);
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "flatten") and args.len == 1 and args[0] == .list) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            try self.flattenInto(args[0].list, &out, 0);
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "listreplace") and args.len == 3 and args[0] == .list) {
+            // (list, position, newItem) or (list, match-fn, newItem).
+            if (args[1] == .number) {
+                const pos = num.Impl.toI64(args[1].number) orelse return .null_v;
+                if (pos < 1 or pos > @as(i64, @intCast(args[0].list.len))) return .null_v;
+                var out = peg.GrowList(Value).init(self.alloc);
+                var p: i64 = 0;
+                for (args[0].list) |item| {
+                    p += 1;
+                    if (p == pos) try out.append(args[2]) else try out.append(item);
+                }
+                return .{ .list = out.slice() };
+            }
+            if (args[1] == .function) {
+                var replaced = false;
+                var out = peg.GrowList(Value).init(self.alloc);
+                for (args[0].list) |item| {
+                    if (!replaced) {
+                        const t = value.isTruthyish(try self.invoke(args[1].function, &[_]Value{item}));
+                        if (t == true) {
+                            try out.append(args[2]);
+                            replaced = true;
+                            continue;
+                        }
+                    }
+                    try out.append(item);
+                }
+                return .{ .list = out.slice() };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "sort") and args.len == 2 and args[0] == .list and args[1] == .function) {
+            const sorted = try self.sortBy(args[0].list, args[1].function);
+            return .{ .list = sorted };
+        }
+        if ((std.mem.eql(u8, name, "all") or std.mem.eql(u8, name, "any")) and args.len >= 1) {
+            var items = args;
+            if (args.len == 1 and args[0] == .list) items = args[0].list;
+            var any_null = false;
+            for (items) |item| {
+                const t = value.isTruthyish(item);
+                if (t) |b| {
+                    if (std.mem.eql(u8, name, "all") and !b) return .{ .bool_v = false };
+                    if (std.mem.eql(u8, name, "any") and b) return .{ .bool_v = true };
+                } else {
+                    any_null = true;
+                }
+            }
+            if (any_null) return .null_v;
+            return .{ .bool_v = std.mem.eql(u8, name, "all") };
+        }
+
+        // ---- context functions (batch C) ----
+        if (std.mem.eql(u8, name, "getvalue") and args.len == 2 and args[0] == .context and args[1] == .string) {
+            for (args[0].context) |e| {
+                if (std.mem.eql(u8, e.key, args[1].string)) return e.value;
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "getentries") and args.len == 1 and args[0] == .context) {
+            var out = peg.GrowList(Value).init(self.alloc);
+            for (args[0].context) |e| {
+                const pair = try self.alloc.alloc(value.Entry, 2);
+                pair[0] = .{ .key = "key", .value = .{ .string = e.key } };
+                pair[1] = .{ .key = "value", .value = e.value };
+                try out.append(.{ .context = pair });
+            }
+            return .{ .list = out.slice() };
+        }
+        if (std.mem.eql(u8, name, "context") and args.len == 1) {
+            if (args[0] == .context) return args[0];
+            if (args[0] == .list) {
+                var out = peg.GrowList(value.Entry).init(self.alloc);
+                for (args[0].list) |item| {
+                    if (item != .context or item.context.len != 2) return .null_v;
+                    const k = item.context[0];
+                    const v = item.context[1];
+                    if (k.value != .string) return .null_v;
+                    if (!std.mem.eql(u8, k.key, "key") or !std.mem.eql(u8, v.key, "value")) return .null_v;
+                    try out.append(.{ .key = k.value.string, .value = v.value });
+                }
+                return .{ .context = out.slice() };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "contextput") and args.len == 3 and args[0] == .context) {
+            if (args[1] == .string) {
+                const entries = try self.contextPut(args[0].context, args[1].string, args[2]);
+                return .{ .context = entries };
+            }
+            if (args[1] == .list) {
+                var keys = peg.GrowList([]const u8).init(self.alloc);
+                for (args[1].list) |k| {
+                    if (k != .string) return .null_v;
+                    try keys.append(k.string);
+                }
+                if (keys.len == 0) return .null_v;
+                const entries = try self.nestedContextPut(args[0].context, keys.slice(), args[2]);
+                return .{ .context = entries };
+            }
+            return .null_v;
+        }
+        if (std.mem.eql(u8, name, "contextmerge") and args.len >= 1) {
+            var out = peg.GrowList(value.Entry).init(self.alloc);
+            for (args) |a| {
+                if (a != .context) return .null_v;
+                for (a.context) |e| {
+                    var replaced = false;
+                    for (out.slice(), 0..) |oe, oi| {
+                        if (std.mem.eql(u8, oe.key, e.key)) {
+                            out.items[oi] = e;
+                            replaced = true;
+                            break;
+                        }
+                    }
+                    if (!replaced) try out.append(e);
+                }
+            }
+            return .{ .context = out.slice() };
+        }
+
+        // ---- conversion + temporal extraction + is (batch D) ----
+        if (std.mem.eql(u8, name, "number") and args.len >= 1 and args[0] == .string) {
+            var text = args[0].string;
+            if (args.len == 3) {
+                if (args[1] != .string or args[2] != .string) return .null_v;
+                if (args[1].string.len != 1 or args[2].string.len != 1) return .null_v;
+                const g = args[1].string[0];
+                const dch = args[2].string[0];
+                var buf = peg.GrowList(u8).init(self.alloc);
+                for (text) |c| {
+                    if (c == g) continue;
+                    try buf.append(if (c == dch) '.' else c);
+                }
+                text = buf.slice();
+            }
+            return numResult(num.Impl.parse(text));
+        }
+        if (std.mem.eql(u8, name, "string") and args.len == 1) {
+            if (args[0] == .string) return args[0];
+            const rendered = value.formatValue(self.alloc, args[0]) catch return error.OutOfMemory;
+            return .{ .string = rendered };
+        }
+        if (std.mem.eql(u8, name, "yearsandmonthsduration") and args.len == 2) {
+            if (args[0] != .date and args[0] != .datetime) return .null_v;
+            if (args[1] != .date and args[1] != .datetime) return .null_v;
+            const fd = temporal.Date{ .days = if (args[0] == .date) args[0].date.days else args[0].datetime.days };
+            const td = temporal.Date{ .days = if (args[1] == .date) args[1].date.days else args[1].datetime.days };
+            const fc = temporal.civilFromDays(fd.days);
+            const tc = temporal.civilFromDays(td.days);
+            var months: i64 = (tc.y - fc.y) * 12 + (tc.m - fc.m);
+            if (tc.d < fc.d) months -= 1;
+            return .{ .duration_ym = .{ .months = months } };
+        }
+        if ((std.mem.eql(u8, name, "dayofyear") or std.mem.eql(u8, name, "dayofweek") or
+            std.mem.eql(u8, name, "monthofyear") or std.mem.eql(u8, name, "weekofyear")) and
+            args.len == 1 and (args[0] == .date or args[0] == .datetime))
+        {
+            const d = temporal.Date{ .days = if (args[0] == .date) args[0].date.days else args[0].datetime.days };
+            const n: i64 = if (std.mem.eql(u8, name, "dayofyear"))
+                temporal.dayOfYear(d)
+            else if (std.mem.eql(u8, name, "dayofweek"))
+                temporal.dayOfWeek(d)
+            else if (std.mem.eql(u8, name, "monthofyear"))
+                temporal.monthOfYear(d)
+            else
+                temporal.weekOfYear(d);
+            return .{ .number = num.Impl.fromI64(n) };
+        }
+        if (std.mem.eql(u8, name, "is") and args.len == 2) {
+            return .{ .bool_v = std.meta.activeTag(args[0]) == std.meta.activeTag(args[1]) and
+                value.valuesEqual(args[0], args[1]) };
         }
 
         // Unreachable for names that passed the builtin pre-check above;
         // FEEL treats a known function invoked with wrong argument types
         // or arity as a null result rather than an error.
         return .null_v;
+    }
+
+    const DateOnly = struct { days: i64 };
+
+    fn sortNumbers(self: *Interp, numbers: []const num.Impl.Number) EvalError![]num.Impl.Number {
+        const out = try self.alloc.alloc(num.Impl.Number, numbers.len);
+        @memcpy(out, numbers);
+        var i: usize = 1;
+        while (i < out.len) : (i += 1) {
+            const key = out[i];
+            var j = i;
+            while (j > 0) : (j -= 1) {
+                const c = num.Impl.compare(out[j - 1], key) orelse break;
+                if (c != .gt) break;
+                out[j] = out[j - 1];
+                out[j - 1] = key;
+            }
+        }
+        return out;
+    }
+
+    fn meanOf(numbers: []const num.Impl.Number) num.Impl.Number {
+        var acc = num.Impl.zero;
+        for (numbers) |x| {
+            acc = num.Impl.add(acc, x) orelse return num.Impl.zero;
+        }
+        return num.Impl.div(acc, num.Impl.fromUsize(numbers.len)) orelse num.Impl.zero;
+    }
+
+    fn flattenInto(self: *Interp, list: []const Value, out: *peg.GrowList(Value), depth: u32) EvalError!void {
+        if (depth > 32) return;
+        for (list) |item| {
+            if (item == .list) {
+                try self.flattenInto(item.list, out, depth + 1);
+            } else {
+                try out.append(item);
+            }
+        }
+    }
+
+    fn contextPut(self: *Interp, entries: []const value.Entry, key: []const u8, v: Value) EvalError![]const value.Entry {
+        var out = peg.GrowList(value.Entry).init(self.alloc);
+        var replaced = false;
+        for (entries) |e| {
+            if (!replaced and std.mem.eql(u8, e.key, key)) {
+                try out.append(.{ .key = key, .value = v });
+                replaced = true;
+            } else {
+                try out.append(e);
+            }
+        }
+        if (!replaced) try out.append(.{ .key = key, .value = v });
+        return out.slice();
+    }
+
+    /// Nested-keys context put: walks intermediate contexts (creating
+    /// empty ones when missing) and puts the value at the final key.
+    fn nestedContextPut(self: *Interp, entries: []const value.Entry, keys: []const []const u8, v: Value) EvalError![]const value.Entry {
+        if (keys.len == 1) return self.contextPut(entries, keys[0], v);
+        var inner: []const value.Entry = &[_]value.Entry{};
+        for (entries) |e| {
+            if (std.mem.eql(u8, e.key, keys[0]) and e.value == .context) {
+                inner = e.value.context;
+                break;
+            }
+        }
+        const new_inner = try self.nestedContextPut(inner, keys[1..], v);
+        return self.contextPut(entries, keys[0], .{ .context = new_inner });
+    }
+
+    fn sortBy(self: *Interp, list: []const Value, precedes: value.Function) EvalError![]const Value {
+        const out = try self.alloc.alloc(Value, list.len);
+        @memcpy(out, list);
+        // stable insertion sort using precedes(x, y) -> boolean
+        var i: usize = 1;
+        while (i < out.len) : (i += 1) {
+            var j = i;
+            while (j > 0) : (j -= 1) {
+                const t = value.isTruthyish(try self.invoke(precedes, &[_]Value{ out[j], out[j - 1] }));
+                if (t != true) break;
+                const tmp = out[j];
+                out[j] = out[j - 1];
+                out[j - 1] = tmp;
+            }
+        }
+        return out;
+    }
+
+    fn codepoints(self: *Interp, s: []const u8) EvalError!?[]const []const u8 {
+        var out = peg.GrowList([]const u8).init(self.alloc);
+        var i: usize = 0;
+        while (i < s.len) {
+            const n = std.unicode.utf8ByteSequenceLength(s[i]) catch return null;
+            if (i + n > s.len) return null;
+            try out.append(s[i .. i + n]);
+            i += n;
+        }
+        return out.slice();
     }
 
     fn changeCase(alloc: std.mem.Allocator, s: []const u8, upper: bool) ![]const u8 {

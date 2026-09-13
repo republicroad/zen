@@ -54,6 +54,37 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
     };
 
     var it = interp.Interp{ .alloc = alloc };
+    return runInterp(alloc, &it, node, base_env);
+}
+
+/// Unary-tests evaluation: `source` is a decision-table cell condition
+/// (implicit `?` input reference, comma disjunction, `-` for "any").
+pub fn evalUnaryTests(alloc: std.mem.Allocator, source: []const u8, input: Value, base_env: Env) Result {
+    var lx = lexer.Lexer.init(source);
+    const tokens = lx.tokenize(alloc) catch |e| switch (e) {
+        error.OutOfMemory => return oom(),
+        error.LexFailed => return .{ .lex_error = .{
+            .message = lx.err_msg,
+            .byte = lx.err_byte,
+            .source = source,
+        } },
+    };
+
+    var p = parser.Parser.init(alloc, tokens);
+    const node = p.parseUnaryTests() catch |e| switch (e) {
+        error.OutOfMemory => return oom(),
+        error.SyntaxError => return .{ .parse_error = .{
+            .message = p.deepest_msg,
+            .byte = p.deepest_byte,
+            .source = source,
+        } },
+    };
+
+    var it = interp.Interp{ .alloc = alloc, .input = input };
+    return runInterp(alloc, &it, node, base_env);
+}
+
+fn runInterp(alloc: std.mem.Allocator, it: *interp.Interp, node: *ast.Node, base_env: Env) Result {
     const v = it.eval(node, base_env) catch |e| switch (e) {
         error.OutOfMemory => return oom(),
         error.TooDeep => return .{ .eval_error = .{ .message = "expression nesting too deep", .byte = 0 } },

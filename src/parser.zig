@@ -21,16 +21,104 @@ pub const ParseError = error{ OutOfMemory, SyntaxError };
 /// Normalized (lowercased, space-stripped) names of the builtin functions
 /// implemented by the interpreter. Multi-word FEEL names such as
 /// "string length" normalize to "stringlength".
-pub const builtin_names = [_][]const u8{
-    "abs",          "min",        "max",       "floor",
-    "ceiling",      "round",      "sum",       "not",
-    "stringlength", "uppercase",  "lowercase", "date",
-    "time",         "duration",   "dateandtime",
+/// Builtin function registry: normalized name + accepted arity range.
+/// Single source of truth for name membership and arity pre-checks.
+pub const BuiltinDef = struct {
+    name: []const u8,
+    min_args: u8,
+    max_args: u8,
+};
+
+pub const builtin_defs = [_]BuiltinDef{
+    // numeric
+    .{ .name = "abs", .min_args = 1, .max_args = 1 },
+    .{ .name = "min", .min_args = 1, .max_args = 99 },
+    .{ .name = "max", .min_args = 1, .max_args = 99 },
+    .{ .name = "sum", .min_args = 1, .max_args = 99 },
+    .{ .name = "mean", .min_args = 1, .max_args = 99 },
+    .{ .name = "product", .min_args = 1, .max_args = 99 },
+    .{ .name = "median", .min_args = 1, .max_args = 99 },
+    .{ .name = "stddev", .min_args = 1, .max_args = 99 },
+    .{ .name = "mode", .min_args = 1, .max_args = 99 },
+    .{ .name = "floor", .min_args = 1, .max_args = 2 },
+    .{ .name = "ceiling", .min_args = 1, .max_args = 2 },
+    .{ .name = "round", .min_args = 1, .max_args = 2 },
+    .{ .name = "roundup", .min_args = 2, .max_args = 2 },
+    .{ .name = "rounddown", .min_args = 2, .max_args = 2 },
+    .{ .name = "roundhalfup", .min_args = 2, .max_args = 2 },
+    .{ .name = "roundhalfdown", .min_args = 2, .max_args = 2 },
+    .{ .name = "decimal", .min_args = 2, .max_args = 2 },
+    .{ .name = "modulo", .min_args = 2, .max_args = 2 },
+    .{ .name = "sqrt", .min_args = 1, .max_args = 1 },
+    .{ .name = "log", .min_args = 1, .max_args = 1 },
+    .{ .name = "exp", .min_args = 1, .max_args = 1 },
+    .{ .name = "odd", .min_args = 1, .max_args = 1 },
+    .{ .name = "even", .min_args = 1, .max_args = 1 },
+    // boolean
+    .{ .name = "not", .min_args = 1, .max_args = 1 },
+    // string
+    .{ .name = "stringlength", .min_args = 1, .max_args = 1 },
+    .{ .name = "uppercase", .min_args = 1, .max_args = 1 },
+    .{ .name = "lowercase", .min_args = 1, .max_args = 1 },
+    .{ .name = "substring", .min_args = 2, .max_args = 3 },
+    .{ .name = "substringbefore", .min_args = 2, .max_args = 2 },
+    .{ .name = "substringafter", .min_args = 2, .max_args = 2 },
+    .{ .name = "contains", .min_args = 2, .max_args = 2 },
+    .{ .name = "startswith", .min_args = 2, .max_args = 2 },
+    .{ .name = "endswith", .min_args = 2, .max_args = 2 },
+    .{ .name = "stringjoin", .min_args = 1, .max_args = 2 },
+    .{ .name = "split", .min_args = 2, .max_args = 2 },
+    .{ .name = "replace", .min_args = 3, .max_args = 4 },
+    .{ .name = "matches", .min_args = 2, .max_args = 3 },
+    // list
+    .{ .name = "listcontains", .min_args = 2, .max_args = 2 },
+    .{ .name = "count", .min_args = 1, .max_args = 1 },
+    .{ .name = "sublist", .min_args = 2, .max_args = 3 },
+    .{ .name = "append", .min_args = 2, .max_args = 99 },
+    .{ .name = "concatenate", .min_args = 1, .max_args = 99 },
+    .{ .name = "insertbefore", .min_args = 3, .max_args = 3 },
+    .{ .name = "remove", .min_args = 2, .max_args = 2 },
+    .{ .name = "reverse", .min_args = 1, .max_args = 1 },
+    .{ .name = "indexof", .min_args = 2, .max_args = 2 },
+    .{ .name = "union", .min_args = 2, .max_args = 2 },
+    .{ .name = "distinctvalues", .min_args = 1, .max_args = 1 },
+    .{ .name = "flatten", .min_args = 1, .max_args = 1 },
+    .{ .name = "listreplace", .min_args = 3, .max_args = 3 },
+    .{ .name = "sort", .min_args = 2, .max_args = 2 },
+    .{ .name = "all", .min_args = 1, .max_args = 99 },
+    .{ .name = "any", .min_args = 1, .max_args = 99 },
+    // context
+    .{ .name = "getvalue", .min_args = 2, .max_args = 2 },
+    .{ .name = "getentries", .min_args = 1, .max_args = 1 },
+    .{ .name = "context", .min_args = 1, .max_args = 1 },
+    .{ .name = "contextput", .min_args = 3, .max_args = 3 },
+    .{ .name = "contextmerge", .min_args = 1, .max_args = 99 },
+    // conversion
+    .{ .name = "number", .min_args = 1, .max_args = 3 },
+    .{ .name = "string", .min_args = 1, .max_args = 1 },
+    .{ .name = "yearsandmonthsduration", .min_args = 2, .max_args = 2 },
+    .{ .name = "date", .min_args = 1, .max_args = 3 },
+    .{ .name = "time", .min_args = 1, .max_args = 3 },
+    .{ .name = "dateandtime", .min_args = 1, .max_args = 2 },
+    .{ .name = "duration", .min_args = 1, .max_args = 1 },
+    // temporal extraction / identity
+    .{ .name = "dayofyear", .min_args = 1, .max_args = 1 },
+    .{ .name = "dayofweek", .min_args = 1, .max_args = 1 },
+    .{ .name = "monthofyear", .min_args = 1, .max_args = 1 },
+    .{ .name = "weekofyear", .min_args = 1, .max_args = 1 },
+    .{ .name = "is", .min_args = 2, .max_args = 2 },
 };
 
 pub fn isBuiltinName(normalized: []const u8) bool {
-    inline for (builtin_names) |b| {
-        if (std.mem.eql(u8, b, normalized)) return true;
+    inline for (builtin_defs) |d| {
+        if (std.mem.eql(u8, d.name, normalized)) return true;
+    }
+    return false;
+}
+
+pub fn builtinArityOk(normalized: []const u8, n: usize) bool {
+    inline for (builtin_defs) |d| {
+        if (std.mem.eql(u8, d.name, normalized)) return n >= d.min_args and n <= d.max_args;
     }
     return false;
 }
@@ -61,6 +149,9 @@ pub const Parser = struct {
     paren_list_open: bool = false,
     depth: u32 = 0,
     max_depth: u32 = 256,
+    /// Unary-tests mode: enables `?` input references, operator-first
+    /// comparisons and `not(a, b)` list-negation at expression start.
+    unary_mode: bool = false,
 
     pub fn init(alloc: std.mem.Allocator, tokens: []const Token) Parser {
         return .{ .alloc = alloc, .tokens = tokens, .memo = peg.Memo.init(alloc) };
@@ -73,6 +164,48 @@ pub const Parser = struct {
             return error.SyntaxError;
         }
         return node;
+    }
+
+    /// Unary-tests entry point: comma-separated positive unary tests
+    /// (disjunction), `-` meaning "any input", implicit `?` input.
+    pub fn parseUnaryTests(self: *Parser) ParseError!*Node {
+        self.unary_mode = true;
+        if (self.atKind(.eof)) {
+            // Empty unary test: no tokens consumed, so build the node
+            // directly (mkNode would read tokens[pos - 1] out of bounds).
+            const node = try self.alloc.create(Node);
+            node.* = .{ .span = .{ .start = 0, .end = 0 }, .kind = .any_true };
+            return node;
+        }
+        // `-` (followed by end or comma) means "any input value".
+        if (self.atKind(.minus) and (self.tokens[self.pos + 1].kind == .eof or
+            self.tokens[self.pos + 1].kind == .comma))
+        {
+            const start_byte = self.peekTok().span.start;
+            const end_byte = self.peekTok().span.end;
+            self.pos += 1;
+            const node = try self.alloc.create(Node);
+            node.* = .{ .span = .{ .start = start_byte, .end = end_byte }, .kind = .any_true };
+            return node;
+        }
+        var lhs = (try self.rule(.expression)) orelse return error.SyntaxError;
+        lhs = try self.mkNode(lhs.span.start, .{ .unary_test = lhs });
+        while (self.atKind(.comma)) {
+            const save = self.pos;
+            self.pos += 1;
+            const rhs = (try self.rule(.expression)) orelse {
+                self.fail("expected unary test after ','");
+                self.pos = save;
+                return error.SyntaxError;
+            };
+            const wrapped = try self.mkNode(rhs.span.start, .{ .unary_test = rhs });
+            lhs = try self.mkNode(lhs.span.start, .{ .binary = .{ .op = .or_op, .lhs = lhs, .rhs = wrapped } });
+        }
+        if (!self.atKind(.eof)) {
+            self.fail("unexpected input after unary test");
+            return error.SyntaxError;
+        }
+        return lhs;
     }
 
     fn peekTok(self: *const Parser) Token {
@@ -146,6 +279,65 @@ pub const Parser = struct {
     }
 
     fn exprRule(self: *Parser) ParseError!?*Node {
+        // Unary-tests: comparison/`in`/`between` with implicit input (`?`).
+        if (self.unary_mode) {
+            if (self.atKind(.eq) or self.atKind(.neq) or self.atKind(.lt) or
+                self.atKind(.lte) or self.atKind(.gt) or self.atKind(.gte) or
+                self.atKind(.kw_in) or self.atKind(.kw_between))
+            {
+                const start_byte = self.peekTok().span.start;
+                // The implicit-input node spans the operator token, which
+                // has not been consumed yet — build it directly.
+                const inp = try self.alloc.create(Node);
+                inp.* = .{ .span = .{ .start = start_byte, .end = start_byte + 1 }, .kind = .input_ref };
+                if (self.atKind(.kw_in)) {
+                    self.pos += 1;
+                    const options = (try self.rule(.in_rhs)) orelse {
+                        self.fail("expected membership test after 'in'");
+                        return null;
+                    };
+                    return try self.mkNode(start_byte, .{ .in_test = .{
+                        .value = inp,
+                        .options = options.kind.list,
+                    } });
+                }
+                if (self.atKind(.kw_between)) {
+                    self.pos += 1;
+                    const lo = (try self.rule(.additive)) orelse {
+                        self.fail("expected lower bound after 'between'");
+                        return null;
+                    };
+                    if (!self.eatKind(.kw_and)) {
+                        self.fail("expected 'and' in between-expression");
+                        return null;
+                    }
+                    const hi = (try self.rule(.additive)) orelse {
+                        self.fail("expected upper bound in between-expression");
+                        return null;
+                    };
+                    return try self.mkNode(start_byte, .{ .between = .{
+                        .value = inp,
+                        .lo = lo,
+                        .hi = hi,
+                    } });
+                }
+                const op: ast.BinaryOp = switch (self.peekTok().kind) {
+                    .eq => .eq,
+                    .neq => .neq,
+                    .lt => .lt,
+                    .lte => .lte,
+                    .gt => .gt,
+                    .gte => .gte,
+                    else => unreachable,
+                };
+                self.pos += 1;
+                const rhs = (try self.rule(.additive)) orelse {
+                    self.fail("expected expression after comparison operator");
+                    return null;
+                };
+                return try self.mkNode(start_byte, .{ .binary = .{ .op = op, .lhs = inp, .rhs = rhs } });
+            }
+        }
         // Nesting guard: each bracket/quantifier level re-enters here.
         self.depth += 1;
         defer self.depth -= 1;
@@ -507,23 +699,57 @@ pub const Parser = struct {
                 return try self.mkNode(t.span.start, .null_lit);
             },
             .name => return self.nameOrCall(),
+            .question => {
+                self.pos += 1;
+                return try self.mkNode(t.span.start, .input_ref);
+            },
             .kw_not => {
-                // FEEL's `not` is a function: not(bool) → bool.
-                const start_pos = self.pos;
+                // Unary-tests semantics: `not(a, b, ...)` is true when the
+                // input matches none of the arguments.
+                if (self.unary_mode) {
+                    const ustart_pos = self.pos;
+                    self.pos += 1; // 'not'
+                    if (!self.eatKind(.lparen)) {
+                        self.fail("expected '(' after 'not'");
+                        self.pos = ustart_pos;
+                        return null;
+                    }
+                    var nargs = peg.GrowList(*Node).init(self.alloc);
+                    if (!self.atKind(.rparen)) {
+                        while (true) {
+                            const arg = (try self.rule(.expression)) orelse {
+                                self.fail("expected argument expression");
+                                self.pos = ustart_pos;
+                                return null;
+                            };
+                            try nargs.append(arg);
+                            if (self.eatKind(.comma)) continue;
+                            if (self.eatKind(.rparen)) break;
+                            self.fail("expected ',' or ')' in not-arguments");
+                            self.pos = ustart_pos;
+                            return null;
+                        }
+                    } else {
+                        self.pos += 1;
+                    }
+                    return try self.mkNode(t.span.start, .{ .not_unary = .{ .args = nargs.slice() } });
+                }
+                // Standard FEEL: `not(bool) -> bool`.
+                const nstart_pos = self.pos;
                 self.pos += 1;
                 if (!self.eatKind(.lparen)) {
                     self.fail("expected '(' after 'not'");
-                    self.pos = start_pos;
+                    self.pos = nstart_pos;
                     return null;
                 }
                 const arg = (try self.rule(.expression)) orelse {
                     self.fail("expected argument expression");
-                    self.pos = start_pos;
+                    self.pos = nstart_pos;
                     return null;
                 };
                 if (!self.eatKind(.rparen)) {
                     self.fail("expected ')' after not-argument");
-                    self.pos = start_pos;
+                    self.pos = nstart_pos;
                     return null;
                 }
                 var one = peg.GrowList(*Node).init(self.alloc);
@@ -629,6 +855,21 @@ pub const Parser = struct {
             self.tokens[start_pos + 3].kind == .lparen)
         {
             return self.finishCall(start_byte, "dateandtime", start_pos + 4);
+        }
+
+        // Multi-word builtin `years and months duration(...)`: the second
+        // call whose name is split by the `and` keyword.
+        if (start_pos + 4 < self.tokens.len and
+            self.tokens[start_pos].kind == .name and
+            std.ascii.eqlIgnoreCase(self.tokens[start_pos].text, "years") and
+            self.tokens[start_pos + 1].kind == .kw_and and
+            self.tokens[start_pos + 2].kind == .name and
+            std.ascii.eqlIgnoreCase(self.tokens[start_pos + 2].text, "months") and
+            self.tokens[start_pos + 3].kind == .name and
+            std.ascii.eqlIgnoreCase(self.tokens[start_pos + 3].text, "duration") and
+            self.tokens[start_pos + 4].kind == .lparen)
+        {
+            return self.finishCall(start_byte, "yearsandmonthsduration", start_pos + 5);
         }
 
         if (self.tokens[start_pos + 1].kind == .lparen) {

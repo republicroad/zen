@@ -55,21 +55,21 @@ fn digitsOf(comptime T: type, v_in: T) u32 {
 fn norm(coef_in: i128, exp_in: i32) Decimal {
     if (coef_in == 0) return .{ .coef = 0, .exp = 0 };
     var coef = coef_in;
-    var exp = exp_in;
+    var ex = exp_in;
     while (@rem(coef, 10) == 0) {
         coef = @divTrunc(coef, 10);
-        exp += 1;
+        ex += 1;
     }
-    const adjusted = exp + @as(i32, @intCast(digitsOf(i128, coef))) - 1;
+    const adjusted = ex + @as(i32, @intCast(digitsOf(i128, coef))) - 1;
     if (adjusted > emax or adjusted < emin) return .{ .coef = 0, .exp = 0 };
-    return .{ .coef = coef, .exp = exp };
+    return .{ .coef = coef, .exp = ex };
 }
 
 /// Round an i256 coefficient to `sig` significant digits, half-even.
 /// Returns null when the result overflows the exponent window.
 fn roundSig(coef_in: I256, exp_in: i32, sig: u32) ?Decimal {
     const coef = coef_in;
-    var exp = exp_in;
+    var ex = exp_in;
     const negative = coef < 0;
     var mag: I256 = if (negative) -coef else coef;
 
@@ -83,26 +83,26 @@ fn roundSig(coef_in: I256, exp_in: i32, sig: u32) ?Decimal {
         const last_odd = @rem(q, 2) != 0;
         const round_up = r > half or (r == half and last_odd);
         mag = q + @as(I256, if (round_up) 1 else 0);
-        exp += @intCast(k);
+        ex += @intCast(k);
         // A rounding carry may add one digit (e.g. 995 -> 100 at sig=2);
         // dropping the extra trailing zero is exact.
         while (mag >= ipow10(I256, sig)) {
             mag = @divTrunc(mag, 10);
-            exp += 1;
+            ex += 1;
         }
     }
     const signed: i128 = @intCast(if (negative) -mag else mag);
     if (signed != 0) {
-        const adjusted = exp + @as(i32, @intCast(digitsOf(i128, signed))) - 1;
+        const adjusted = ex + @as(i32, @intCast(digitsOf(i128, signed))) - 1;
         if (adjusted > emax) return null; // overflow -> null (FEEL)
     }
-    return norm(signed, exp);
+    return norm(signed, ex);
 }
 
 /// Construct from parts, rounding to 34 significant digits. Null on
 /// overflow.
-pub fn fromParts(coef: i128, exp: i32) ?Decimal {
-    return roundSig(coef, exp, sig_digits);
+pub fn fromParts(coef: i128, ex: i32) ?Decimal {
+    return roundSig(coef, ex, sig_digits);
 }
 
 // ---------------------------------------------------------------- parse
@@ -184,14 +184,14 @@ pub fn parse(text: []const u8) ?Decimal {
         if (round_up) coef += 1;
     }
 
-    const exp = exp_adjust + exp_part;
+    const ex2 = exp_adjust + exp_part;
     if (negative) coef = -coef;
     if (coef != 0) {
         // Window on the adjusted exponent; overflow is an error (null).
-        const adjusted = exp + @as(i32, @intCast(digitsOf(i128, coef))) - 1;
+        const adjusted = ex2 + @as(i32, @intCast(digitsOf(i128, coef))) - 1;
         if (adjusted > emax) return null;
     }
-    return norm(coef, exp); // underflow flushes to zero inside norm
+    return norm(coef, ex2); // underflow flushes to zero inside norm
 }
 
 // ---------------------------------------------------------------- format
@@ -281,8 +281,8 @@ pub fn sub(a: Decimal, b: Decimal) ?Decimal {
 
 pub fn mul(a: Decimal, b: Decimal) ?Decimal {
     const prod: I256 = @as(I256, a.coef) * @as(I256, b.coef);
-    const exp = a.exp + b.exp;
-    return roundSig(prod, exp, sig_digits); // overflow -> null, underflow -> 0
+    const ex = a.exp + b.exp;
+    return roundSig(prod, ex, sig_digits); // overflow -> null, underflow -> 0
 }
 
 pub fn div(a: Decimal, b: Decimal) ?Decimal {
@@ -311,8 +311,8 @@ pub fn div(a: Decimal, b: Decimal) ?Decimal {
     const round_up = r > half or (r == half and @rem(q, 2) != 0);
     if (round_up) q += 1;
 
-    const exp = a.exp - b.exp - s;
-    const res = roundSig(q, exp, sig_digits) orelse return null;
+    const ex = a.exp - b.exp - s;
+    const res = roundSig(q, ex, sig_digits) orelse return null;
     return if (negative) neg(res) else res;
 }
 
@@ -373,6 +373,10 @@ pub fn fromUsize(n: usize) Decimal {
     return norm(@intCast(n), 0);
 }
 
+pub fn fromI64(n: i64) Decimal {
+    return norm(n, 0);
+}
+
 pub fn toF64(d: Decimal) f64 {
     const base: f64 = @floatFromInt(d.coef);
     if (d.exp == 0) return base;
@@ -383,27 +387,74 @@ pub fn zero() Decimal {
     return .{ .coef = 0, .exp = 0 };
 }
 
+/// Decimal modulo: remainder of floor division (sign of the divisor).
+/// Requires operands within 38 decades of each other for exact alignment;
+/// wildly different magnitudes return null (documented).
+pub fn modulo(a: Decimal, b: Decimal) ?Decimal {
+    if (b.coef == 0) return null;
+    if (a.coef == 0) return .{ .coef = 0, .exp = 0 };
+    const e = @min(a.exp, b.exp);
+    const da: i32 = a.exp - e;
+    const db: i32 = b.exp - e;
+    if (da > 38 or db > 38) {
+        // Magnitudes differ by more than 38 decades.
+        if (da > 38) {
+            // a dominates: q = a/b (34-digit) then r = a - b*q. For
+            // opposite signs floor(a/b) = trunc(a/b) - 1.
+            const q = div(a, b) orelse return null;
+            const product = mul(b, q) orelse return null;
+            const opposite = (a.coef < 0) != (b.coef < 0);
+            if (opposite) {
+                const one = fromI64(-1);
+                const adj = mul(b, one) orelse return null;
+                return add(a, add(adj, product) orelse return null);
+            }
+            return sub(a, product);
+        }
+        // b dominates: floor(a/b) is 0 (same sign) or -1 (opposite signs).
+        const opposite = (a.coef < 0) != (b.coef < 0);
+        if (opposite) return add(a, b);
+        return a;
+    }
+    const a2: I256 = @as(I256, a.coef) * ipow10(I256, @intCast(da));
+    const b2: I256 = @as(I256, b.coef) * ipow10(I256, @intCast(db));
+    if (b2 == 0) return null;
+    const q = @divFloor(a2, b2);
+    const r = a2 - q * b2; // sign of divisor
+    return roundSig(r, e, sig_digits);
+}
+
 // --------------------------------------------------- integral rounding
 
-const RoundMode = enum { floor, ceiling, half_even };
+pub const RoundMode = enum {
+    floor, // toward -inf
+    ceiling, // toward +inf
+    half_even, // ties to even (IEEE default)
+    up, // away from zero
+    down, // toward zero
+    half_up, // ties away from zero
+    half_down, // ties toward zero
+};
 
-/// Rounding to an integer; `half_even` is the IEEE default and matches
-/// rust_decimal, keeping the FEEL `round` builtin aligned with the Rust
-/// engine's behavior.
-pub fn rounded(d: Decimal, mode: RoundMode) Decimal {
+/// Round to an integer in the given mode.
+pub fn roundToInt(d: Decimal, mode: RoundMode) Decimal {
     if (d.coef == 0 or d.exp >= 0) return d;
     const k: u32 = @intCast(-d.exp);
     const dc = digitsOf(i128, d.coef);
     const negative = d.coef < 0;
     const mag: i128 = @intCast(if (negative) -d.coef else d.coef);
 
-    // |value| < 1: the integral part is zero except where floor/ceiling
+    // |value| < 1: the integral part is zero except where floor/ceiling/up
     // crosses zero.
     if (k >= dc) {
+        const half: i128 = 5 * ipow10(i128, dc - 1);
         return switch (mode) {
             .floor => if (negative) norm(-1, 0) else Decimal.zero,
             .ceiling => if (negative) Decimal.zero else norm(1, 0),
-            .half_even => Decimal.zero,
+            .up => if (negative) norm(-1, 0) else norm(1, 0),
+            .down => Decimal.zero,
+            .half_even, .half_down => Decimal.zero,
+            .half_up => if (k == dc and mag >= half) (if (negative) norm(-1, 0) else norm(1, 0)) else Decimal.zero,
         };
     }
 
@@ -421,21 +472,39 @@ pub fn rounded(d: Decimal, mode: RoundMode) Decimal {
             const half = @divTrunc(divisor, 2);
             if (r > half or (r == half and @rem(q, 2) != 0)) q += 1;
         },
+        .up => if (r != 0) {
+            q += 1;
+        },
+        .half_up => if (r * 2 >= divisor) {
+            q += 1;
+        },
+        .half_down => if (r * 2 > divisor) {
+            q += 1;
+        },
+        .down => {},
     }
     const signed: i128 = if (negative) -q else q;
     return norm(signed, 0);
 }
 
+/// Round to `scale` decimal places in the given mode.
+pub fn roundScale(d: Decimal, mode: RoundMode, scale: i32) Decimal {
+    if (d.coef == 0) return d;
+    const scaled = Decimal{ .coef = d.coef, .exp = d.exp + scale };
+    const r = roundToInt(scaled, mode);
+    return norm(r.coef, r.exp - scale);
+}
+
 pub fn floor(d: Decimal) Decimal {
-    return rounded(d, .floor);
+    return roundToInt(d, .floor);
 }
 
 pub fn ceiling(d: Decimal) Decimal {
-    return rounded(d, .ceiling);
+    return roundToInt(d, .ceiling);
 }
 
 pub fn round(d: Decimal) Decimal {
-    return rounded(d, .half_even);
+    return roundToInt(d, .half_even);
 }
 
 // ------------------------------------------------------------------ pow
@@ -464,6 +533,33 @@ pub fn pow(alloc: std.mem.Allocator, a: Decimal, b: Decimal) ?Decimal {
         return acc;
     }
     const r = std.math.pow(f64, toF64(a), toF64(b));
+    if (std.math.isNan(r) or std.math.isInf(r)) return null;
+    const text = std.fmt.allocPrint(alloc, "{d}", .{r}) catch return null;
+    return parse(text);
+}
+
+pub fn sqrt(alloc: std.mem.Allocator, a: Decimal) ?Decimal {
+    const x = toF64(a);
+    if (std.math.isNan(x) or x < 0) return null;
+    const r = @sqrt(x);
+    if (std.math.isNan(r) or std.math.isInf(r)) return null;
+    const text = std.fmt.allocPrint(alloc, "{d}", .{r}) catch return null;
+    return parse(text);
+}
+
+pub fn log(alloc: std.mem.Allocator, a: Decimal) ?Decimal {
+    const x = toF64(a);
+    if (std.math.isNan(x) or x <= 0) return null;
+    const r = @log(x);
+    if (std.math.isNan(r) or std.math.isInf(r)) return null;
+    const text = std.fmt.allocPrint(alloc, "{d}", .{r}) catch return null;
+    return parse(text);
+}
+
+pub fn exp(alloc: std.mem.Allocator, a: Decimal) ?Decimal {
+    const x = toF64(a);
+    if (std.math.isNan(x)) return null;
+    const r = @exp(x);
     if (std.math.isNan(r) or std.math.isInf(r)) return null;
     const text = std.fmt.allocPrint(alloc, "{d}", .{r}) catch return null;
     return parse(text);

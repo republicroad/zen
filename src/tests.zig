@@ -327,6 +327,172 @@ test "decimal exponent window consistency" {
     }
 }
 
+test "M5 string functions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "substring(\"abc\", 2)", .want = "\"bc\"" },
+        .{ .src = "substring(\"abc\", -2)", .want = "\"bc\"" },
+        .{ .src = "substring(\"abc\", 1, 2)", .want = "\"ab\"" },
+        .{ .src = "substring(\"abc\", 2, 100)", .want = "\"bc\"" },
+        .{ .src = "substring before(\"abc\", \"c\")", .want = "\"ab\"" },
+        .{ .src = "substring after(\"abc\", \"b\")", .want = "\"c\"" },
+        .{ .src = "substring before(\"abc\", \"x\")", .want = "\"\"" },
+        .{ .src = "contains(\"abc\", \"b\")", .want = "true" },
+        .{ .src = "starts with(\"abc\", \"ab\")", .want = "true" },
+        .{ .src = "ends with(\"abc\", \"c\")", .want = "true" },
+        .{ .src = "string join([\"a\", \"b\"], \"-\")", .want = "\"a-b\"" },
+        .{ .src = "split(\"a,b,c\", \",\")", .want = "[\"a\", \"b\", \"c\"]" },
+        .{ .src = "replace(\"aXbXc\", \"X\", \"-\")", .want = "\"a-b-c\"" }, // D6 literal mode
+        .{ .src = "matches(\"abc\", \"b\")", .want = "true" }, // D6 literal mode
+    }, .{});
+}
+
+test "M5 numeric functions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "decimal(1.005, 2)", .want = "1" }, // half-even at scale 2? no: 1.005 -> 1.00 -> 1
+        .{ .src = "decimal(1.55, 1)", .want = "1.6" },
+        .{ .src = "floor(1.5, 0)", .want = "1" },
+        .{ .src = "ceiling(1.5, 0)", .want = "2" },
+        .{ .src = "round up(1.21, 1)", .want = "1.3" },
+        .{ .src = "round down(1.29, 1)", .want = "1.2" },
+        .{ .src = "round half up(1.25, 1)", .want = "1.3" },
+        .{ .src = "round half down(1.25, 1)", .want = "1.2" },
+        .{ .src = "modulo(7, 3)", .want = "1" },
+        .{ .src = "modulo(-7, 3)", .want = "2" }, // sign of the divisor
+        .{ .src = "modulo(7, -3)", .want = "-2" },
+        .{ .src = "modulo(7, 0)", .want = "null" },
+        .{ .src = "sqrt(16)", .want = "4" },
+        .{ .src = "sqrt(-1)", .want = "null" },
+        .{ .src = "exp(0)", .want = "1" },
+        .{ .src = "log(1)", .want = "0" },
+        .{ .src = "odd(3)", .want = "true" },
+        .{ .src = "even(4)", .want = "true" },
+        .{ .src = "odd(2)", .want = "false" },
+        .{ .src = "odd(2.5)", .want = "null" },
+    }, .{});
+}
+
+test "M5 list functions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "list contains([1, 2], 2)", .want = "true" },
+        .{ .src = "count([1, 2, null])", .want = "3" },
+        .{ .src = "sublist([1, 2, 3], 2)", .want = "[2, 3]" },
+        .{ .src = "sublist([1, 2, 3], 1, 2)", .want = "[1, 2]" },
+        .{ .src = "append([1], 2, 3)", .want = "[1, 2, 3]" },
+        .{ .src = "concatenate([1], [2, 3])", .want = "[1, 2, 3]" },
+        .{ .src = "insert before([1, 3], 1, 0)", .want = "[0, 1, 3]" },
+        .{ .src = "remove([1, 2, 3], 2)", .want = "[1, 3]" },
+        .{ .src = "reverse([1, 2, 3])", .want = "[3, 2, 1]" },
+        .{ .src = "index of([1, 2, 3, 2], 2)", .want = "[2, 4]" },
+        .{ .src = "union([1, 2], [2, 3])", .want = "[1, 2, 3]" },
+        .{ .src = "distinct values([1, 2, 1, 3])", .want = "[1, 2, 3]" },
+        .{ .src = "flatten([[1, 2], [3], [[4]]])", .want = "[1, 2, 3, 4]" }, // fully recursive
+        .{ .src = "list replace([1, 2, 3], 2, 9)", .want = "[1, 9, 3]" },
+        .{ .src = "list replace([1, 2, 3], function(x) x = 2, 9)", .want = "[1, 9, 3]" },
+        .{ .src = "sort([3, 1, 2], function(x, y) x < y)", .want = "[1, 2, 3]" },
+        .{ .src = "all([true, true])", .want = "true" },
+        .{ .src = "all([])", .want = "true" },
+        .{ .src = "any([false, false])", .want = "false" },
+        .{ .src = "any([])", .want = "false" },
+        .{ .src = "all([true, null])", .want = "null" },
+        .{ .src = "any([false, null])", .want = "null" },
+    }, .{});
+}
+
+test "M5 context functions" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "get value({a: 1}, \"a\")", .want = "1" },
+        .{ .src = "get value({a: 1}, \"b\")", .want = "null" },
+        .{ .src = "get entries({a: 1})", .want = "[{key: \"a\", value: 1}]" },
+        .{ .src = "context({a: 1})", .want = "{a: 1}" },
+        .{ .src = "context put({a: 1, b: 2}, \"a\", 9)", .want = "{a: 9, b: 2}" },
+        .{ .src = "context put({a: {b: 1}}, [\"a\", \"b\"], 9)", .want = "{a: {b: 9}}" },
+        .{ .src = "context merge({a: 1}, {b: 2})", .want = "{a: 1, b: 2}" },
+        .{ .src = "context merge({a: 1}, {a: 3})", .want = "{a: 3}" },
+    }, .{});
+}
+
+test "M5 conversion and temporal extraction" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "number(\"1.5\")", .want = "1.5" },
+        .{ .src = "number(\"1.234,5\", \".\", \",\")", .want = "1234.5" },
+        .{ .src = "string(1.5)", .want = "\"1.5\"" },
+        .{ .src = "string(\"a\")", .want = "\"a\"" },
+        .{ .src = "years and months duration(@\"2024-01-15\", @\"2024-03-01\")", .want = "P1M" },
+        .{ .src = "years and months duration(@\"2024-01-15\", @\"2025-03-01\")", .want = "P1Y1M" },
+        .{ .src = "date(@\"2024-01-15T10:00:00\")", .want = "2024-01-15" },
+        .{ .src = "time(@\"2024-01-15T10:30:45\")", .want = "10:30:45" },
+        .{ .src = "day of year(@\"2024-03-01\")", .want = "61" }, // leap year
+        .{ .src = "day of week(@\"2024-01-15\")", .want = "1" }, // Monday
+        .{ .src = "month of year(@\"2024-01-15\")", .want = "1" },
+        .{ .src = "week of year(@\"2024-01-04\")", .want = "1" }, // ISO week 1
+        .{ .src = "is(@\"2024-01-15\", @\"2024-01-15\")", .want = "true" },
+        .{ .src = "is(1, 1.0)", .want = "true" },
+    }, .{});
+}
+
+test "unary tests evaluation" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const alloc = arena.allocator();
+    const input7 = (feel.evaluate(alloc, "7", .{}));
+    const input_num: feel.Value = if (input7 == .ok) input7.ok else return error.TestUnexpectedResult;
+    const input_s = (feel.evaluate(alloc, "\"b\"", .{}));
+    const input_str: feel.Value = if (input_s == .ok) input_s.ok else return error.TestUnexpectedResult;
+
+    const unary = [_]struct { src: []const u8, input: feel.Value, want: []const u8 }{
+        .{ .src = "-", .input = input_num, .want = "true" },
+        .{ .src = "7", .input = input_num, .want = "true" },
+        .{ .src = "8", .input = input_num, .want = "false" },
+        .{ .src = "> 5", .input = input_num, .want = "true" },
+        .{ .src = "< 5", .input = input_num, .want = "false" },
+        .{ .src = "? > 5", .input = input_num, .want = "true" },
+        .{ .src = ">= 7", .input = input_num, .want = "true" },
+        .{ .src = "between 5 and 10", .input = input_num, .want = "true" },
+        .{ .src = "in (6..8)", .input = input_num, .want = "true" },
+        .{ .src = "in [1, 7, 9]", .input = input_num, .want = "true" },
+        .{ .src = "not(5)", .input = input_num, .want = "true" },
+        .{ .src = "not(7)", .input = input_num, .want = "false" },
+        .{ .src = "\"b\"", .input = input_str, .want = "true" },
+        .{ .src = "\"a\", \"b\"", .input = input_str, .want = "true" },
+        .{ .src = "\"a\", \"c\"", .input = input_str, .want = "false" },
+        .{ .src = "not(\"a\", \"c\")", .input = input_str, .want = "true" },
+        .{ .src = "> 5, < 3", .input = input_num, .want = "true" }, // disjunction
+    };
+    for (unary) |tc| {
+        switch (feel.evalUnaryTests(alloc, tc.src, tc.input, .{})) {
+            .ok => |v| {
+                const got = feel.value.formatValue(alloc, v) catch return error.TestUnexpectedResult;
+                std.testing.expectEqualStrings(tc.want, got) catch |e| {
+                    std.debug.print("unary `{s}`: want {s}, got {s}\n", .{ tc.src, tc.want, got });
+                    return e;
+                };
+            },
+            .lex_error => |d| {
+                std.debug.print("lex error in `{s}`: {s}\n", .{ tc.src, d.message });
+                return error.TestUnexpectedResult;
+            },
+            .parse_error => |d| {
+                std.debug.print("parse error in `{s}`: {s}\n", .{ tc.src, d.message });
+                return error.TestUnexpectedResult;
+            },
+            .eval_error => |d| {
+                std.debug.print("eval error in `{s}`: {s}\n", .{ tc.src, d.message });
+                return error.TestUnexpectedResult;
+            },
+        }
+    }
+}
+
 test "diagnostics report position" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

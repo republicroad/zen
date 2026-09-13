@@ -1,0 +1,96 @@
+# FEEL-in-Zig 后续开发路线图（里程碑 M2 ~ M7）
+
+> 制定日期：2026-09-13。基线：`dev/zig` 分支里程碑 1（M1）已完成并在 Zig 0.16.0 / Windows x64
+> 上验证（`zig build test` 23/23，CLI 端到端 17 例）。主计划见 [feel-in-zig.md](feel-in-zig.md) Phase 0~8，
+> 本文把剩余工作重排为可交付的里程碑序列。
+
+## 〇、当前基线（M1 完成度对照主计划）
+
+| 主计划 Phase | 内容 | 状态 |
+|---|---|---|
+| Phase 0 范围/文法/语料/骨架 | 子集文法、项目骨架、版本钉死 | ✅ 完成（**TCK 语料抽取未做**，移入 M6） |
+| Phase 1 Lexer | 零拷贝 + span + 转义/反引号名/@字面量 | ✅ 完成 |
+| Phase 2 Parser（PEG 路线 A） | 优先级链、区间、成员列表、多词内建名 | ✅ 完成 |
+| Phase 3 值模型 + 解释器 | null 传播、三值逻辑、context/list/区间 | 🟡 **约 70%**（量词、函数字面量未做 → M2） |
+| Phase 4 decimal + 时间 | 两座山 | ❌ 未开始（→ M3 / M4） |
+| Phase 5 内置函数库 | 11 个最小集 | ❌ 部分（→ M5） |
+| Phase 6 unary tests | 决策表条件层 | ❌ 未开始（→ M5） |
+| Phase 7 一致性度量 | TCK + 差分测试 | ❌ 未开始（→ M6） |
+| Phase 8 字节码 VM | 性能战役 | ❌ 未开始（→ M7，可选） |
+
+**M1 的教训（后续纪律）**：编译期抓出 4 个静态审查漏掉的真 bug（fingerprint、错误值丢弃、
+binaryChainRule 无限递归、lexer 漏 `..`）——结论：**每个里程碑必须以「独立审查 + 编译 + 全量
+测试」三件套收口**，静态审查不能替代编译；fuzz（M6）补上第三层。
+
+**遗留 P2（并入 M2 清理）**：① `noSuchFn(null)` 因 null 传播先于函数名检查而返回 null；
+② NaN 参与排序比较返回 true（`std.math.order` 语义）而非 null；③ 重复 context 键时
+求值作用域（后者覆盖）与导航（首个匹配）行为不一致；④ unknown function 诊断不含函数名。
+
+## M2 — 表达式语义收口（对应 Phase 3 收尾，估 1~2 周）
+
+- [ ] `for x in ... return ...` 列表推导（保留字已在词法层预留）
+- [ ] `some ... satisfies` / `every ... satisfies` 量词（三值逻辑：空列表 every 为 true）
+- [ ] 函数字面量 `function(a, b) a + b` 与 context 内用户函数：
+      closure-as-data（`{body, env}`，见 [closures-in-host-languages.md](closures-in-host-languages.md) Zig 节）；
+      递归函数经 env 预绑定槽位（letrec）
+- [ ] 字符串语义升级：`string length` 按码点、`upper/lower case` 支持 Unicode（std.unicode）
+- [ ] P2 遗留四项修复 + 诊断增强（`unknown function 'foo'`、解析错误打印源行 + 指示符）
+- [ ] 测试扩到 **100+ 用例**（每特性正/反例 + FEEL 语义边界：空列表量词、闭包捕获时机）
+- 退出标准：全绿 + 本轮独立审查/编译三件套；函数字面量在 context 内定义并递归调用通过
+
+## M3 — decimal 数值·第一座山（对应 Phase 4 前半，估 2 周）
+
+- [ ] **决策点 D1**（见下）后实现 decimal 后端：字面量解析、四则、`**` 整数幂、舍入对齐
+      Decimal128 语义；`round/floor/ceiling/min/max/sum` 全部切换
+- [ ] build option 双后端（`-Ddecimal=builtin|f64`），f64 保留作性能对照
+- [ ] `formatValue` 输出 decimal 规范形式（`0.1 + 0.2 = 0.3`，删除 f64 假差测试特例）
+- [ ] 对拍语料：从 zen 仓库 `rust_decimal` 行为借 50+ 用例（舍入/溢出/精度边界）
+- 退出标准：`0.1 + 0.2 = 0.3`；对拍全绿；双后端均可编译运行
+
+## M4 — 时间类型·第二座山（对应 Phase 4 后半，估 2~3 周）
+
+- [ ] 五类型：`date` / `time` / `date-time` / `years-months-duration` / `days-time-duration`，
+      tagged union 扩展 + `@"..."` 字面量真实解析（拆除 temporal_unsupported 桩）
+- [ ] 一期固定时区偏移（**决策点 D2**）；类型间运算（±duration、同型比较、duration 分型不混算）
+- [ ] 时间函数族首批：date/time 取分量、duration 分量；`now()` 等**非确定性函数不做**（决策点 D5）
+- 退出标准：时间字面量/运算/比较全绿；跨类型混算返回 null（规范行为）
+
+## M5 — 函数库全量 + unary tests（对应 Phase 5/6，估 2~3 周）
+
+- [ ] comptime 注册表重构：`{normalized_name, min_arity, max_arity, kind}` 表驱动，
+      签名不符返回 null（替代现散写 if 链）
+- [ ] 按 DMN 1.5 函数表分期补齐：数值 → 字符串 → 列表（filter/map 类在量词之后）→
+      context → 转换 → 时间（每函数一组 TCK 对应用例）
+- [ ] unary tests 层：独立文法（隐式主语、`-` 恒真、`not(...)`、逗号析取、`?` 输入引用），
+      对齐 zen `unary.rs` 行为作第二基准
+- 退出标准：函数库全绿 + unary 语料全绿；**与 jdm-editor unary 语料交叉对拍**（联动主仓 ROADMAP 轨道二）
+
+## M6 — 一致性与工程化（对应 Phase 0 尾巴 + Phase 7，估 2 周）
+
+- [ ] DMN TCK 语料抽取：XML→JSON 一次性转换脚本，落 `conformance/` 目录（决策点 D3）
+- [ ] 全量跑 TCK FEEL 用例，出具符合度报告（按函数/文法特性统计）
+- [ ] 差分测试：对照 feel-scala（在线/容器）或 zen unary 文法，行为漂移清单
+- [ ] fuzzing：`std.testing.fuzz` 打 lexer/parser，崩溃样本回灌 conformance/
+- [ ] CI（决策点 D4）：`zig build test` + conformance 门禁 + zig 版本钉死
+- 退出标准：TCK 符合度报告成文；fuzz 无未消化崩溃样本
+
+## M7（可选）— 字节码 VM（对应 Phase 8）
+
+AST 解释 → opcode VM（arena reset 复用、常量池），仅当 M6 后仍有性能诉求或要反哺
+zen-expression 基准时启动；验收 = 对标 zen-expression 基准 ±30%。
+
+## 待定决策点
+
+| # | 决策 | 选项与建议 |
+|---|---|---|
+| D1 | decimal 后端 | **自研 Decimal128**（纯 Zig 零依赖，语义可控，推荐）vs decNumber C 互操作（语义最正，引入 C 构建面） |
+| D2 | 时间一期时区 | 固定偏移（推荐，字面量自足）vs tzdata 解析 |
+| D3 | TCK 语料形态 | 一次性脚本转 JSON 入 `conformance/`（推荐）vs 常驻转换工具 |
+| D4 | CI 载体 | 本地脚本门禁 vs 推送个人 fork 跑 GitHub Actions（外发动作，需单独确认） |
+| D5 | 非确定性函数 | `now()`/随机类不进核心（推荐，保纯度与可测性）vs 宿主注入 |
+
+## 立刻可做（下一工作会话）
+
+1. M2 量词文法 + 解释器循环（`for/some/every` 保留字已就位）
+2. P2 遗留四项（半天量）
+3. 测试计数纳入 README 状态行（当前 23 → 目标 100+）

@@ -12,6 +12,9 @@
 > zig build run -- "1 + 2 * 3"                 # => 7
 > zig build run -- "if x > 10 then \"high\" else \"low\"" --set x=20
 > ```
+>
+> 后续里程碑（M2 语义收口 → M3 decimal → M4 时间 → M5 函数库+unary → M6 一致性 → M7 VM）：
+> 见 [docs/feel-roadmap.md](docs/feel-roadmap.md)。
 
 ## 里程碑 1 支持范围
 

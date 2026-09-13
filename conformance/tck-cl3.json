@@ -7,7 +7,10 @@
       "expr": "Employees[dept=20].name",
       "want_raw": "7792",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Employees", "kind": "decimal", "raw": "7792"}
+      ]
     },
     {
       "name": "Basic",
@@ -15,7 +18,12 @@
       "expr": "starts with(A,\"x\")",
       "want_raw": "banana",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "string", "raw": "banana"},
+        {"name": "B", "kind": "string", "raw": "a"},
+        {"name": "NumC", "kind": "decimal", "raw": "2"}
+      ]
     },
     {
       "name": "Matches",
@@ -23,7 +31,10 @@
       "expr": "matches(A,\"[a-z]{3}\")",
       "want_raw": "banana",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "string", "raw": "banana"}
+      ]
     },
     {
       "name": "Replace",
@@ -31,7 +42,10 @@
       "expr": "replace(A,\"a\",\"o\")",
       "want_raw": "banana",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "string", "raw": "banana"}
+      ]
     },
     {
       "name": "Constructor",
@@ -39,7 +53,10 @@
       "expr": "string(NumC)",
       "want_raw": "2",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "NumC", "kind": "decimal", "raw": "2"}
+      ]
     },
     {
       "name": "MonthlyPayment",
@@ -47,7 +64,10 @@
       "expr": "for i in Loans return PMT2(i)",
       "want_raw": "200000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Loans", "kind": "decimal", "raw": "200000"}
+      ]
     },
     {
       "name": "Adjudication",
@@ -55,7 +75,13 @@
       "expr": "\"ACCEPT\"",
       "want_raw": "6000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "ApplicantData", "kind": "decimal", "raw": "6000"},
+        {"name": "RequestedProduct", "kind": "string", "raw": "STANDARD LOAN"},
+        {"name": "BureauData", "kind": "decimal", "raw": "649"},
+        {"name": "SupportingDocuments", "kind": "string", "raw": "YES"}
+      ]
     },
     {
       "name": "MonthlyPayment",
@@ -63,7 +89,11 @@
       "expr": "PMT(Loan.amount, Loan.rate, Loan.term)+fee",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Loan", "kind": "decimal", "raw": "600000"},
+        {"name": "fee", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "MonthlyPayment",
@@ -71,7 +101,11 @@
       "expr": "PMT(Loan.amount, Loan.rate, Loan.term)+fee",
       "want_raw": "30000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Loan", "kind": "decimal", "raw": "30000"},
+        {"name": "fee", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "MonthlyPayment",
@@ -79,7 +113,11 @@
       "expr": "PMT(Loan.amount, Loan.rate, Loan.term)+fee",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Loan", "kind": "decimal", "raw": "600000"},
+        {"name": "fee", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "Join",
@@ -87,7 +125,12 @@
       "expr": "DeptTable[number = EmployeeTable[name=LastName].deptNum[1]].manager[1]",
       "want_raw": "7792",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "EmployeeTable", "kind": "string", "raw": "7792"},
+        {"name": "DeptTable", "kind": "decimal", "raw": "10"},
+        {"name": "LastName", "kind": "string", "raw": "Clark"}
+      ]
     },
     {
       "name": "Date-Time",
@@ -95,7 +138,21 @@
       "expr": "date and time(dateTimeString)",
       "want_raw": "2015-12-24",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "dateString", "kind": "string", "raw": "2015-12-24"},
+        {"name": "timeString", "kind": "string", "raw": "00:00:01-01:00"},
+        {"name": "dateTimeString", "kind": "string", "raw": "2016-12-24T23:59:00-08:00"},
+        {"name": "Hours", "kind": "decimal", "raw": "12"},
+        {"name": "Minutes", "kind": "decimal", "raw": "59"},
+        {"name": "Seconds", "kind": "decimal", "raw": "01.3"},
+        {"name": "Timezone", "kind": "duration", "raw": "-PT1H"},
+        {"name": "Year", "kind": "decimal", "raw": "1999"},
+        {"name": "Month", "kind": "decimal", "raw": "11"},
+        {"name": "Day", "kind": "decimal", "raw": "22"},
+        {"name": "oneHour", "kind": "duration", "raw": "PT1H"},
+        {"name": "durationString", "kind": "string", "raw": "P13DT2H14S"}
+      ]
     },
     {
       "name": "listGen1",
@@ -111,7 +168,12 @@
       "expr": "[a,b,c]",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "a", "kind": "string", "raw": "a"},
+        {"name": "b", "kind": "string", "raw": "b"},
+        {"name": "c", "kind": "string", "raw": "c"}
+      ]
     },
     {
       "name": "listGen3",
@@ -119,7 +181,11 @@
       "expr": "[\"a\",b,c]",
       "want_raw": "b",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "b", "kind": "string", "raw": "b"},
+        {"name": "c", "kind": "string", "raw": "c"}
+      ]
     },
     {
       "name": "listGen4",
@@ -127,7 +193,10 @@
       "expr": "c",
       "want_raw": "c",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "c", "kind": "string", "raw": "c"}
+      ]
     },
     {
       "name": "listGen5",
@@ -135,7 +204,12 @@
       "expr": "a",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "a", "kind": "string", "raw": "a"},
+        {"name": "b", "kind": "string", "raw": "b"},
+        {"name": "c", "kind": "string", "raw": "c"}
+      ]
     },
     {
       "name": "listGen6",
@@ -151,7 +225,10 @@
       "expr": "flatten([wx,\"y\",\"z\"])",
       "want_raw": "w",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "wx", "kind": "string", "raw": "w"}
+      ]
     },
     {
       "name": "listGen8",
@@ -159,7 +236,11 @@
       "expr": "flatten([a,b,listGen6])",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "a", "kind": "string", "raw": "a"},
+        {"name": "b", "kind": "string", "raw": "b"}
+      ]
     },
     {
       "name": "listGen9",
@@ -167,7 +248,12 @@
       "expr": "flatten([a,b,listGen7])",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "a", "kind": "string", "raw": "a"},
+        {"name": "b", "kind": "string", "raw": "b"},
+        {"name": "wx", "kind": "string", "raw": "w"}
+      ]
     },
     {
       "name": "listGen10",
@@ -175,7 +261,11 @@
       "expr": "flatten([listGen4,listGen7])",
       "want_raw": "c",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "c", "kind": "string", "raw": "c"},
+        {"name": "wx", "kind": "string", "raw": "w"}
+      ]
     },
     {
       "name": "literalSimpleList",
@@ -183,7 +273,11 @@
       "expr": "[\"a\",\"b\",\"c\"]",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "simpleList", "kind": "string", "raw": "a"},
+        {"name": "nestedList", "kind": "string", "raw": "w"}
+      ]
     },
     {
       "name": "literalSimpleList",
@@ -191,7 +285,11 @@
       "expr": "[\"a\",\"b\",\"c\"]",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "simpleList", "kind": "string", "raw": "a"},
+        {"name": "nestedList", "kind": "string", "raw": "w"}
+      ]
     },
     {
       "name": "literalNestedList",
@@ -199,7 +297,12 @@
       "expr": "[[\"a\",\"b\"],[\"b\",\"c\"]]",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "simpleList", "kind": "string", "raw": "a"},
+        {"name": "nestedList", "kind": "string", "raw": "o"},
+        {"name": "position", "kind": "decimal", "raw": "2"}
+      ]
     },
     {
       "name": "listContainsList",
@@ -207,7 +310,11 @@
       "expr": "list contains(list1,list2)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "listContains",
@@ -215,7 +322,11 @@
       "expr": "list contains(list2,string1)",
       "want_raw": "OK",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "string1", "kind": "string", "raw": "OK"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "count1",
@@ -223,7 +334,10 @@
       "expr": "count(list1)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"}
+      ]
     },
     {
       "name": "min1",
@@ -231,7 +345,10 @@
       "expr": "min(numList)",
       "want_raw": "6",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "numList", "kind": "decimal", "raw": "6"}
+      ]
     },
     {
       "name": "sum1",
@@ -239,7 +356,10 @@
       "expr": "sum(numList)",
       "want_raw": "6",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "numList", "kind": "decimal", "raw": "6"}
+      ]
     },
     {
       "name": "mean1",
@@ -247,7 +367,10 @@
       "expr": "mean(numList)",
       "want_raw": "6",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "numList", "kind": "decimal", "raw": "6"}
+      ]
     },
     {
       "name": "mean2",
@@ -255,7 +378,12 @@
       "expr": "mean(num1,num2,num3)",
       "want_raw": "11",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "num1", "kind": "decimal", "raw": "11"},
+        {"name": "num2", "kind": "decimal", "raw": "2"},
+        {"name": "num3", "kind": "decimal", "raw": "10"}
+      ]
     },
     {
       "name": "sublist12",
@@ -263,7 +391,10 @@
       "expr": "sublist(list1,1,2)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"}
+      ]
     },
     {
       "name": "sublistLast",
@@ -271,7 +402,10 @@
       "expr": "sublist(list1,-1,1)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"}
+      ]
     },
     {
       "name": "append1",
@@ -279,7 +413,13 @@
       "expr": "append(numList,num1,num2)",
       "want_raw": "11",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "num1", "kind": "decimal", "raw": "11"},
+        {"name": "num2", "kind": "decimal", "raw": "2"},
+        {"name": "num3", "kind": "decimal", "raw": "10"},
+        {"name": "numList", "kind": "decimal", "raw": "6"}
+      ]
     },
     {
       "name": "concatenate1",
@@ -287,7 +427,11 @@
       "expr": "concatenate(list1,list2)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "insertBefore1",
@@ -295,7 +439,11 @@
       "expr": "insert before(list2,2,string1)",
       "want_raw": "OK",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "string1", "kind": "string", "raw": "OK"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "remove2nd",
@@ -303,7 +451,10 @@
       "expr": "remove(list2,2)",
       "want_raw": "x",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "reverse1",
@@ -311,7 +462,11 @@
       "expr": "reverse(concatenate1)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "appendListItem",
@@ -319,7 +474,11 @@
       "expr": "append(list1,string1)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "string1", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "indexOf1",
@@ -327,7 +486,11 @@
       "expr": "index of(list2,string1)",
       "want_raw": "OK",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "string1", "kind": "string", "raw": "OK"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "union1",
@@ -335,7 +498,12 @@
       "expr": "union(insertBefore1,concatenate1)",
       "want_raw": "OK",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "string1", "kind": "string", "raw": "OK"},
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "distinctVals",
@@ -343,7 +511,11 @@
       "expr": "distinct values(insertBefore1)",
       "want_raw": "OK",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "string1", "kind": "string", "raw": "OK"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "flatten1",
@@ -351,7 +523,11 @@
       "expr": "flatten(append(list1, list2))",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "list1", "kind": "string", "raw": "a"},
+        {"name": "list2", "kind": "string", "raw": "x"}
+      ]
     },
     {
       "name": "sort1",
@@ -359,7 +535,12 @@
       "expr": "sort(listA, function(x,y) x>y)",
       "want_raw": "3",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "listA", "kind": "decimal", "raw": "3"},
+        {"name": "stringList", "kind": "string", "raw": "a"},
+        {"name": "tableB", "kind": "decimal", "raw": "16"}
+      ]
     },
     {
       "name": "Bankrates",
@@ -367,7 +548,10 @@
       "expr": "\"Oceans Capital\"",
       "want_raw": "330000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "RequestedAmt", "kind": "decimal", "raw": "330000"}
+      ]
     },
     {
       "name": "priceTable1",
@@ -375,7 +559,10 @@
       "expr": "\"widget\"",
       "want_raw": "widget",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "priceTable2", "kind": "string", "raw": "widget"}
+      ]
     },
     {
       "name": "decision_014",
@@ -399,7 +586,10 @@
       "expr": "structA.price",
       "want_raw": "widget",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "structA", "kind": "string", "raw": "widget"}
+      ]
     },
     {
       "name": "priceInRange",
@@ -407,7 +597,12 @@
       "expr": "structA.price",
       "want_raw": "widget",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "structA", "kind": "string", "raw": "widget"},
+        {"name": "numB", "kind": "decimal", "raw": "9"},
+        {"name": "numC", "kind": "decimal", "raw": "10"}
+      ]
     },
     {
       "name": "dateCompare1",
@@ -415,7 +610,10 @@
       "expr": "dateD",
       "want_raw": "2016-11-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "dateD", "kind": "date", "raw": "2016-11-01"}
+      ]
     },
     {
       "name": "dateCompare2",
@@ -423,7 +621,11 @@
       "expr": "dateD",
       "want_raw": "2016-11-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "dateD", "kind": "date", "raw": "2016-11-01"},
+        {"name": "dateE", "kind": "date", "raw": "2016-11-02"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -431,7 +633,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "16",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "16"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "1"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -439,7 +645,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "25",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "25"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "5"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -447,7 +657,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "25",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "25"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "20"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -455,7 +669,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "44",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "44"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "30"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -463,7 +681,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "50",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "50"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "20"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -471,7 +693,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "50",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "50"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "30"}
+      ]
     },
     {
       "name": "Total Vacation Days",
@@ -479,7 +705,11 @@
       "expr": "Base Vacation Days +\n\t              max( Extra days case 1, Extra days case 3 ) +\n\t              Extra days case 2",
       "want_raw": "60",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Age", "kind": "decimal", "raw": "60"},
+        {"name": "Years of Service", "kind": "decimal", "raw": "20"}
+      ]
     },
     {
       "name": "decision1",
@@ -487,7 +717,10 @@
       "expr": "sublist(Employees, 2, 1)",
       "want_raw": "Jack",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Employees", "kind": "string", "raw": "Jack"}
+      ]
     },
     {
       "name": "simple function invocation",
@@ -495,7 +728,11 @@
       "expr": "a+b",
       "want_raw": "feel",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "stringInputA", "kind": "string", "raw": "feel"},
+        {"name": "stringInputB", "kind": "string", "raw": "#"}
+      ]
     },
     {
       "name": "fn invocation positional parameters",
@@ -503,7 +740,11 @@
       "expr": "fn library.sumFn(inputA,inputB)",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "inputA", "kind": "decimal", "raw": "10"},
+        {"name": "inputB", "kind": "decimal", "raw": "5"}
+      ]
     },
     {
       "name": "fn invocation named parameters",
@@ -511,7 +752,11 @@
       "expr": "fn library.subFn(a:inputA,b:inputB)",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "inputA", "kind": "decimal", "raw": "10"},
+        {"name": "inputB", "kind": "decimal", "raw": "5"}
+      ]
     },
     {
       "name": "fn invocation complex parameters",
@@ -519,7 +764,11 @@
       "expr": "fn library.multiplyFn(fn library.sumFn(inputA,inputA), fn library.sumFn(a:inputB, b:inputB))",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "inputA", "kind": "decimal", "raw": "10"},
+        {"name": "inputB", "kind": "decimal", "raw": "5"}
+      ]
     },
     {
       "name": "simpleIf",
@@ -527,7 +776,11 @@
       "expr": "if bool then num+10 else num-10",
       "want_raw": "true",
       "kind": "boolean",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "bool", "kind": "boolean", "raw": "true"},
+        {"name": "num", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "simpleIf",
@@ -535,7 +788,11 @@
       "expr": "if bool then num+10 else num-10",
       "want_raw": "false",
       "kind": "boolean",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "bool", "kind": "boolean", "raw": "false"},
+        {"name": "num", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "simpleIf",
@@ -543,7 +800,11 @@
       "expr": "if bool then num+10 else num-10",
       "want_raw": "",
       "kind": "nil",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "bool", "kind": "nil", "raw": ""},
+        {"name": "num", "kind": "decimal", "raw": "100"}
+      ]
     },
     {
       "name": "conditionWithFunctions",
@@ -551,7 +812,11 @@
       "expr": "if aDate > date(\"2017-01-01\") then substring before(aString, \" \") else substring after(aString, \" \")",
       "want_raw": "2017-01-02",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "aDate", "kind": "date", "raw": "2017-01-02"},
+        {"name": "aString", "kind": "string", "raw": "Hello World"}
+      ]
     },
     {
       "name": "conditionWithFunctions",
@@ -559,7 +824,11 @@
       "expr": "if aDate > date(\"2017-01-01\") then substring before(aString, \" \") else substring after(aString, \" \")",
       "want_raw": "2017-01-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "aDate", "kind": "date", "raw": "2017-01-01"},
+        {"name": "aString", "kind": "string", "raw": "Hello World"}
+      ]
     },
     {
       "name": "conditionWithFunctions",
@@ -567,7 +836,11 @@
       "expr": "if aDate > date(\"2017-01-01\") then substring before(aString, \" \") else substring after(aString, \" \")",
       "want_raw": "",
       "kind": "nil",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "aDate", "kind": "nil", "raw": ""},
+        {"name": "aString", "kind": "string", "raw": "Hello World"}
+      ]
     },
     {
       "name": "increase1",
@@ -575,7 +848,10 @@
       "expr": "for h in heights return h + 1",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "heights", "kind": "decimal", "raw": "10"}
+      ]
     },
     {
       "name": "areas",
@@ -583,7 +859,11 @@
       "expr": "for h in heights, w in widths return h * w",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "heights", "kind": "decimal", "raw": "10"},
+        {"name": "widths", "kind": "decimal", "raw": "2"}
+      ]
     },
     {
       "name": "check factors",
@@ -591,7 +871,11 @@
       "expr": "for f in factors return is factor( value, f )",
       "want_raw": "35",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "value", "kind": "decimal", "raw": "35"},
+        {"name": "factors", "kind": "decimal", "raw": "2"}
+      ]
     },
     {
       "name": "multiples",
@@ -599,7 +883,10 @@
       "expr": "for x in [2, 3, 4, 5] return x * value",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "value", "kind": "decimal", "raw": "10"}
+      ]
     },
     {
       "name": "decision A 1",
@@ -607,7 +894,12 @@
       "expr": "A",
       "want_raw": "A",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "string", "raw": "A"},
+        {"name": "B", "kind": "string", "raw": "B"},
+        {"name": "C", "kind": "string", "raw": "C"}
+      ]
     },
     {
       "name": "Profile of Color",
@@ -615,7 +907,12 @@
       "expr": "R Value",
       "want_raw": "0",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "R Value", "kind": "decimal", "raw": "0"},
+        {"name": "G Value", "kind": "decimal", "raw": "65"},
+        {"name": "B Value", "kind": "decimal", "raw": "83"}
+      ]
     },
     {
       "name": "Profile of Color",
@@ -623,7 +920,12 @@
       "expr": "R Value",
       "want_raw": "0",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "R Value", "kind": "decimal", "raw": "0"},
+        {"name": "G Value", "kind": "decimal", "raw": "0"},
+        {"name": "B Value", "kind": "decimal", "raw": "0"}
+      ]
     },
     {
       "name": "Profile of Color",
@@ -631,7 +933,12 @@
       "expr": "R Value",
       "want_raw": "204",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "R Value", "kind": "decimal", "raw": "204"},
+        {"name": "G Value", "kind": "decimal", "raw": "0"},
+        {"name": "B Value", "kind": "decimal", "raw": "0"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -639,7 +946,11 @@
       "expr": "0.0375",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "600000"},
+        {"name": "Term", "kind": "decimal", "raw": "360"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -647,7 +958,11 @@
       "expr": "0.0375",
       "want_raw": "30000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "30000"},
+        {"name": "Term", "kind": "decimal", "raw": "60"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -655,7 +970,11 @@
       "expr": "0.0375",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "600000"},
+        {"name": "Term", "kind": "decimal", "raw": "365"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -663,7 +982,11 @@
       "expr": "0.0375",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "600000"},
+        {"name": "Term", "kind": "decimal", "raw": "360"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -671,7 +994,11 @@
       "expr": "0.0375",
       "want_raw": "30000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "30000"},
+        {"name": "Term", "kind": "decimal", "raw": "60"}
+      ]
     },
     {
       "name": "Boxed Context",
@@ -679,7 +1006,11 @@
       "expr": "0.0375",
       "want_raw": "600000",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "Principal", "kind": "decimal", "raw": "600000"},
+        {"name": "Term", "kind": "decimal", "raw": "365"}
+      ]
     },
     {
       "name": "decision001",
@@ -8087,7 +8418,10 @@
       "expr": "get value({a: \"foo\"}, input_001)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "a"}
+      ]
     },
     {
       "name": "decision_013",
@@ -8095,7 +8429,10 @@
       "expr": "get value({a: \"foo\"}, input_001)",
       "want_raw": "12",
       "kind": "decimal",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "input_001", "kind": "decimal", "raw": "12"}
+      ]
     },
     {
       "name": "decision_001",
@@ -8447,7 +8784,10 @@
       "expr": "decisionService_002_input_1",
       "want_raw": "10",
       "kind": "decimal",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "decisionService_002_input_1", "kind": "decimal", "raw": "10"}
+      ]
     },
     {
       "name": "ds_invoke_002_with_number",
@@ -8463,7 +8803,10 @@
       "expr": "decisionService_002_input_1",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "decisionService_002_input_1", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "ds_invoke_002_with_singleton_list",
@@ -8479,7 +8822,10 @@
       "expr": "decisionService_003_input_1",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "decisionService_003_input_1", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "ds_invoke_003_with_string",
@@ -8871,7 +9217,10 @@
       "expr": "\"foo \" + decision_002_input",
       "want_raw": "baz",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "decision_002_input", "kind": "string", "raw": "baz"}
+      ]
     },
     {
       "name": "decision_002",
@@ -8887,7 +9236,10 @@
       "expr": "\"foo \" + decision_002_input",
       "want_raw": "",
       "kind": "nil",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "decision_002_input", "kind": "nil", "raw": ""}
+      ]
     },
     {
       "name": "decision_002",
@@ -8895,7 +9247,10 @@
       "expr": "\"foo \" + decision_002_input",
       "want_raw": "1234",
       "kind": "decimal",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "decision_002_input", "kind": "decimal", "raw": "1234"}
+      ]
     },
     {
       "name": "decision_003",
@@ -8903,7 +9258,12 @@
       "expr": "\"A \" + decision_003_input_1 + \" \" + decision_003_input_2 + \" \" + inputData_003",
       "want_raw": "B",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "decision_003_input_1", "kind": "string", "raw": "B"},
+        {"name": "decision_003_input_2", "kind": "string", "raw": "C"},
+        {"name": "inputData_003", "kind": "string", "raw": "D"}
+      ]
     },
     {
       "name": "decision_004_1",
@@ -8983,7 +9343,10 @@
       "expr": "decisionService_013(\"A\", \"B\")",
       "want_raw": "C",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "inputData_013_1", "kind": "string", "raw": "C"}
+      ]
     },
     {
       "name": "decision_014_1",
@@ -8991,7 +9354,10 @@
       "expr": "inputData_014_1",
       "want_raw": "C",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "inputData_014_1", "kind": "string", "raw": "C"}
+      ]
     },
     {
       "name": "decision_015_1",
@@ -9039,7 +9405,10 @@
       "expr": "decision_001 + \" \" + input_001 + \" \" + bkm_001()",
       "want_raw": "input_001",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "input_001"}
+      ]
     },
     {
       "name": "decision_001_1",
@@ -9095,7 +9464,10 @@
       "expr": "decision_007_2(5)",
       "want_raw": "20",
       "kind": "double",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "input_007_1", "kind": "double", "raw": "20"}
+      ]
     },
     {
       "name": "decision_008_1",
@@ -9135,7 +9507,10 @@
       "expr": "bkm_011_1(function (a: number) input_011_1 * a, function (b: number) input_011_1 * b)",
       "want_raw": "10",
       "kind": "double",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "input_011_1", "kind": "double", "raw": "10"}
+      ]
     },
     {
       "name": "decision_012_1",
@@ -9183,7 +9558,10 @@
       "expr": "bkm_017_1(function (a: string, b: string) if a = input_017_1 then true else false)",
       "want_raw": "a",
       "kind": "string",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "input_017_1", "kind": "string", "raw": "a"}
+      ]
     },
     {
       "name": "decision_018",
@@ -9487,7 +9865,10 @@
       "expr": "day of year(date_input_001)",
       "want_raw": "1970-01-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "date", "raw": "1970-01-01"}
+      ]
     },
     {
       "name": "date_006",
@@ -9527,7 +9908,10 @@
       "expr": "day of year(date_input_001)",
       "want_raw": "1970-01-01T10:10:10",
       "kind": "dateTime",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "dateTime", "raw": "1970-01-01T10:10:10"}
+      ]
     },
     {
       "name": "datetime_005",
@@ -9591,7 +9975,10 @@
       "expr": "day of year(date_input_001)",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "date_input_001", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "null_008",
@@ -9607,7 +9994,10 @@
       "expr": "day of week(date_input_001)",
       "want_raw": "2021-01-11",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "date", "raw": "2021-01-11"}
+      ]
     },
     {
       "name": "date_002",
@@ -9623,7 +10013,10 @@
       "expr": "day of week(date_input_001)",
       "want_raw": "2021-01-11T10:10:10",
       "kind": "dateTime",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "dateTime", "raw": "2021-01-11T10:10:10"}
+      ]
     },
     {
       "name": "datetime_002",
@@ -9687,7 +10080,10 @@
       "expr": "day of week(date_input_001)",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "date_input_001", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "null_008",
@@ -9703,7 +10099,10 @@
       "expr": "month of year(date_input_001)",
       "want_raw": "2021-01-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "date", "raw": "2021-01-01"}
+      ]
     },
     {
       "name": "date_002",
@@ -9719,7 +10118,10 @@
       "expr": "month of year(date_input_001)",
       "want_raw": "2021-01-01T10:10:10",
       "kind": "dateTime",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "dateTime", "raw": "2021-01-01T10:10:10"}
+      ]
     },
     {
       "name": "datetime_002",
@@ -9783,7 +10185,10 @@
       "expr": "month of year(date_input_001)",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "date_input_001", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "null_008",
@@ -9839,7 +10244,10 @@
       "expr": "week of year(date_input_001)",
       "want_raw": "1970-01-01",
       "kind": "date",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "date", "raw": "1970-01-01"}
+      ]
     },
     {
       "name": "date_007",
@@ -9871,7 +10279,10 @@
       "expr": "week of year(date_input_001)",
       "want_raw": "1970-01-01T10:10:10",
       "kind": "dateTime",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "date_input_001", "kind": "dateTime", "raw": "1970-01-01T10:10:10"}
+      ]
     },
     {
       "name": "datetime_005",
@@ -9935,7 +10346,10 @@
       "expr": "week of year(date_input_001)",
       "want_raw": "foo",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "date_input_001", "kind": "string", "raw": "foo"}
+      ]
     },
     {
       "name": "null_008",
@@ -25071,7 +25485,10 @@
       "expr": "range(\"[date(input_001)..date(\\\"1970-01-02\\\")]\")",
       "want_raw": "1970-01-01",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "1970-01-01"}
+      ]
     },
     {
       "name": "decision008_a",
@@ -25095,7 +25512,10 @@
       "expr": "range(\"[date and time(input_001)..@\\\"1970-01-02T00:00:00\\\"]\")",
       "want_raw": "1970-01-01T00:00:00",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "1970-01-01T00:00:00"}
+      ]
     },
     {
       "name": "decision009_a",
@@ -25119,7 +25539,10 @@
       "expr": "range(\"[time(input_001)..@\\\"00:00:00\\\"]\")",
       "want_raw": "00:00:00",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "00:00:00"}
+      ]
     },
     {
       "name": "decision010_a",
@@ -25143,7 +25566,10 @@
       "expr": "range(\"[duration(input_001)..@\\\"P2D\\\"]\")",
       "want_raw": "P1D",
       "kind": "string",
-      "expect_error": true
+      "expect_error": true,
+      "inputs": [
+        {"name": "input_001", "kind": "string", "raw": "P1D"}
+      ]
     },
     {
       "name": "decision011",
@@ -25311,7 +25737,12 @@
       "expr": "string(A)",
       "want_raw": "123",
       "kind": "decimal",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "decimal", "raw": "123"},
+        {"name": "B", "kind": "boolean", "raw": "true"},
+        {"name": "C", "kind": "string", "raw": "abc"}
+      ]
     },
     {
       "name": "BList",
@@ -25319,7 +25750,12 @@
       "expr": "string(A)",
       "want_raw": "",
       "kind": "nil",
-      "expect_error": false
+      "expect_error": false,
+      "inputs": [
+        {"name": "A", "kind": "nil", "raw": ""},
+        {"name": "B", "kind": "nil", "raw": ""},
+        {"name": "C", "kind": "nil", "raw": ""}
+      ]
     }
 
   ]

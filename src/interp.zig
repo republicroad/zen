@@ -34,7 +34,7 @@ fn temporalValueOf(v: Value) ?temporal.Value {
     };
 }
 
-fn temporalToValue(tv: temporal.Value) Value {
+pub fn temporalToValue(tv: temporal.Value) Value {
     return switch (tv) {
         .date => |d| .{ .date = d },
         .time => |t| .{ .time = t },

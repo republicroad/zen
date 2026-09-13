@@ -8,8 +8,15 @@
 const std = @import("std");
 const feel = @import("feel.zig");
 const peg = @import("peg.zig");
+const num = @import("num.zig");
 const temporal = @import("temporal.zig");
 const value = @import("value.zig");
+
+const InputBinding = struct {
+    name: []const u8,
+    kind: []const u8,
+    raw: []const u8,
+};
 
 const Case = struct {
     name: []const u8,
@@ -18,6 +25,7 @@ const Case = struct {
     want_raw: []const u8,
     kind: []const u8,
     expect_error: bool,
+    inputs: []const InputBinding = &[_]InputBinding{},
 };
 
 pub fn main(init: std.process.Init) !u8 {
@@ -61,7 +69,16 @@ pub fn main(init: std.process.Init) !u8 {
         }
         group_total += 1;
 
-        const outcome = switch (feel.evaluate(alloc, c.expr, .{})) {
+        // Bind the case's input data into the environment.
+        var env = feel.Env{};
+        for (c.inputs) |in| {
+            const iv = ivFor(null, in.kind, in.raw);
+            if (iv) |v| {
+                env = env.with(alloc, in.name, v) catch return 1;
+            }
+        }
+
+        const outcome = switch (feel.evaluate(alloc, c.expr, env)) {
             .ok => |v| blk: {
                 if (c.expect_error) break :blk @as(Outcome, .pass);
                 const rendered = value.formatValue(alloc, v) catch break :blk @as(Outcome, .fail);
@@ -175,6 +192,21 @@ fn parseCorpus(alloc: std.mem.Allocator, data: []const u8, list: *peg.GrowList(C
         const kind = try getStringField(alloc, obj, "kind");
         const expect_error = std.mem.indexOf(u8, obj, "\"expect_error\": true") != null;
 
+        // Input bindings: scan "inputs": [ ... ] for {name, kind, raw}.
+        var inputs = peg.GrowList(InputBinding).init(alloc);
+        if (std.mem.indexOf(u8, obj, "\"inputs\"")) |_| {
+            var ipos: usize = 0;
+            while (std.mem.indexOfPos(u8, obj, ipos, "{\"name\": \"")) |in_start| {
+                const in_obj_end = std.mem.indexOfScalarPos(u8, obj, in_start, '}') orelse break;
+                const in_obj = obj[in_start..in_obj_end + 1];
+                const in_name = try getStringField(alloc, in_obj, "name");
+                const in_kind = try getStringField(alloc, in_obj, "kind");
+                const in_raw = try getStringField(alloc, in_obj, "raw");
+                try inputs.append(.{ .name = in_name, .kind = in_kind, .raw = in_raw });
+                ipos = in_obj_end + 1;
+            }
+        }
+
         try list.append(.{
             .name = name,
             .group = group,
@@ -182,6 +214,7 @@ fn parseCorpus(alloc: std.mem.Allocator, data: []const u8, list: *peg.GrowList(C
             .want_raw = want_raw,
             .kind = kind,
             .expect_error = expect_error,
+            .inputs = inputs.slice(),
         });
         pos = obj_end + 1;
     }
@@ -209,4 +242,29 @@ fn getStringField(alloc: std.mem.Allocator, obj: []const u8, field: []const u8) 
         try out.append(obj[i]);
     }
     return out.slice();
+}
+
+fn ivFor(alloc: ?std.mem.Allocator, kind: []const u8, raw: []const u8) ?feel.Value {
+    _ = alloc;
+        if (num.Impl.parse(raw)) |n| return .{ .number = n };
+    if (std.mem.eql(u8, kind, "string")) return feel.Value{ .string = raw };
+    if (std.mem.eql(u8, kind, "boolean")) {
+        if (std.mem.eql(u8, raw, "true")) return feel.Value{ .bool_v = true };
+        if (std.mem.eql(u8, raw, "false")) return feel.Value{ .bool_v = false };
+        return null;
+    }
+    if (std.mem.eql(u8, kind, "date")) {
+        if (temporal.parseDateStr(raw)) |d| return feel.Value{ .date = d };
+        return null;
+    }
+    if (std.mem.eql(u8, kind, "time")) {
+        if (temporal.parseTimeStr(raw)) |t| return feel.Value{ .time = t };
+        return null;
+    }
+    if (std.mem.eql(u8, kind, "dateTime")) {
+        if (temporal.parseDateTimeStr(raw)) |dt| return feel.Value{ .datetime = dt };
+        return null;
+    }
+    if (temporal.parseDuration(raw)) |tv| return feel.temporalToValue(tv);
+    return null;
 }

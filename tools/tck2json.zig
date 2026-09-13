@@ -3,15 +3,10 @@
 //!
 //! For each `<sub>/yyy-test-NN.xml` + `yyy.dmn` pair it extracts, per
 //! `<testCase>`: the referenced decision's FEEL literal expression (from
-//! the model) and the expected value (from the test XML), emitting:
-//!
-//!   {"source", "cases": [{"name","group","expr","want_raw","kind","expect_error"}]}
-//!
+//! the model), the expected value, and the per-case inputNode bindings.
 //! Decisions without a literal expression (e.g. decision tables) are
 //! skipped. Usage:
 //!   zig run tools/tck2json.zig -- <tck-dir> <out.json>
-//!
-//! Uses the Zig 0.16 std.Io API (openDir/walk/readFileAlloc take `io`).
 
 const std = @import("std");
 
@@ -44,6 +39,12 @@ fn GrowList(comptime T: type) type {
     };
 }
 
+pub const InputBinding = struct {
+    name: []const u8,
+    kind: []const u8,
+    raw: []const u8,
+};
+
 const Case = struct {
     name: []const u8,
     group: []const u8,
@@ -51,6 +52,7 @@ const Case = struct {
     want_raw: []const u8,
     kind: []const u8,
     expect_error: bool,
+    inputs: []const InputBinding = &[_]InputBinding{},
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -99,15 +101,32 @@ pub fn main(init: std.process.Init) !void {
     const bw = &buf.writer;
     try bw.writeAll("{\n  \"source\": \"DMN TCK\",\n  \"cases\": [\n");
     for (cases.slice(), 0..) |c, i| {
-        try bw.print("    {{\n      \"name\": {s},\n      \"group\": {s},\n      \"expr\": {s},\n      \"want_raw\": {s},\n      \"kind\": {s},\n      \"expect_error\": {}\n    }}{s}\n", .{
-            jsonStr(alloc, c.name),
-            jsonStr(alloc, c.group),
-            jsonStr(alloc, c.expr),
-            jsonStr(alloc, c.want_raw),
-            jsonStr(alloc, c.kind),
-            c.expect_error,
-            if (i + 1 < cases.slice().len) "," else "",
-        });
+        try bw.writeAll("    {\n      \"name\": ");
+        try bw.writeAll(jsonStr(alloc, c.name));
+        try bw.writeAll(",\n      \"group\": ");
+        try bw.writeAll(jsonStr(alloc, c.group));
+        try bw.writeAll(",\n      \"expr\": ");
+        try bw.writeAll(jsonStr(alloc, c.expr));
+        try bw.writeAll(",\n      \"want_raw\": ");
+        try bw.writeAll(jsonStr(alloc, c.want_raw));
+        try bw.writeAll(",\n      \"kind\": ");
+        try bw.writeAll(jsonStr(alloc, c.kind));
+        try bw.print(",\n      \"expect_error\": {}", .{c.expect_error});
+        if (c.inputs.len > 0) {
+            try bw.writeAll(",\n      \"inputs\": [\n");
+            for (c.inputs, 0..) |in, ii| {
+                try bw.print("        {{\"name\": {s}, \"kind\": {s}, \"raw\": {s}}}{s}\n", .{
+                    jsonStr(alloc, in.name),
+                    jsonStr(alloc, in.kind),
+                    jsonStr(alloc, in.raw),
+                    if (ii + 1 < c.inputs.len) "," else "",
+                });
+            }
+            try bw.writeAll("      ]");
+        }
+        try bw.writeAll("\n    }");
+        if (i + 1 < cases.slice().len) try bw.writeAll(",");
+        try bw.writeAll("\n");
     }
     try bw.writeAll("\n  ]\n}\n");
 
@@ -120,6 +139,41 @@ pub fn main(init: std.process.Init) !void {
 
 // ---------------------------------------------------------- extraction
 
+/// Extracts `<inputNode name="X"><value xsi:type="T">raw</value>` bindings
+/// (per testCase in the TCK schema).
+fn extractInputs(alloc: std.mem.Allocator, block: []const u8) ![]const InputBinding {
+    var out = GrowList(InputBinding).init(alloc);
+    var pos: usize = 0;
+    while (std.mem.indexOfPos(u8, block, pos, "<inputNode name=\"")) |in_start| {
+        const name_start = in_start + "<inputNode name=\"".len;
+        const name_end = std.mem.indexOfScalarPos(u8, block, name_start, '"') orelse break;
+        const name = block[name_start..name_end];
+        const block_end = std.mem.indexOfPos(u8, block, in_start, "</inputNode>") orelse break;
+        const inner = block[name_end..block_end];
+
+        var kind: []const u8 = "string";
+        var raw: []const u8 = "";
+        if (std.mem.indexOf(u8, inner, "<value")) |v_tag| {
+            const v_body_start = (std.mem.indexOfScalarPos(u8, inner, v_tag, '>') orelse break) + 1;
+            const attr_slice = inner[v_tag..v_body_start];
+            const v_end = std.mem.indexOf(u8, inner, "</value>") orelse inner.len;
+            raw = std.mem.trim(u8, inner[v_body_start..v_end], " \t\r\n");
+            if (std.mem.indexOf(u8, attr_slice, "nil") != null) {
+                kind = "nil";
+            } else if (attrOf(attr_slice, "xsi:type")) |t| {
+                kind = if (std.mem.startsWith(u8, t, "xsd:")) t[4..] else t;
+            }
+        }
+        try out.append(.{
+            .name = name,
+            .kind = kind,
+            .raw = try xmlDecode(alloc, raw),
+        });
+        pos = block_end + 1;
+    }
+    return out.slice();
+}
+
 fn extractCases(alloc: std.mem.Allocator, cases: *GrowList(Case), group: []const u8, xml: []const u8, model: []const u8) !void {
     var pos: usize = 0;
     while (std.mem.indexOfPos(u8, xml, pos, "<testCase")) |tc_start| {
@@ -131,6 +185,7 @@ fn extractCases(alloc: std.mem.Allocator, cases: *GrowList(Case), group: []const
         const rn = std.mem.indexOf(u8, block, "<resultNode") orelse continue;
         const decision = attrOf(block[rn..], "name") orelse continue;
         const expect_error = attrOf(block[rn..], "errorResult") != null;
+        const inputs = try extractInputs(alloc, block);
 
         // Expected value: <value ...>text</value> or <value xsi:nil="true"/>.
         var want_raw: []const u8 = "";
@@ -160,6 +215,7 @@ fn extractCases(alloc: std.mem.Allocator, cases: *GrowList(Case), group: []const
             .want_raw = try xmlDecode(alloc, want_raw),
             .kind = kind,
             .expect_error = expect_error,
+            .inputs = inputs,
         });
     }
 }

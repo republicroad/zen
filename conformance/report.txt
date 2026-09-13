@@ -1,4 +1,4 @@
-total: 3237  passed: 2122  failed: 1115  conformance: 65.6%
+total: 3334  passed: 2133  failed: 1201  conformance: 64.0%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -9,104 +9,250 @@ FAIL 0001-filter#filter01: expr=Employees[dept=20].name
   0001-filter: 0/1
 FAIL 0002-string-functions#Basic: expr=starts with(A,"x")
   want (string): banana
+  0002-string-functions: 0/1
+FAIL #B: expr=
+  want (string): 
+FAIL #NumC: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0002-string-functions#Matches: expr=matches(A,"[a-z]{3}
   want (): 
+  0002-string-functions: 0/1
+FAIL #A: expr=
+  want (string): 
+  : 0/1
 FAIL 0002-string-functions#Replace: expr=replace(A,"a","o")
   want (string): banana
 FAIL 0002-string-functions#Constructor: expr=string(NumC)
   want (decimal): 2
-  0002-string-functions: 0/4
+  0002-string-functions: 0/2
 FAIL 0003-iteration#MonthlyPayment: expr=for i in Loans return PMT2(i)
   want (decimal): 200000
   0003-iteration: 0/1
 FAIL 0004-lending#Adjudication: expr="ACCEPT"
   want (decimal): 6000
   0004-lending: 0/1
+FAIL #RequestedProduct: expr=
+  want (string): 
+FAIL #BureauData: expr=
+  want (decimal): 
+FAIL #SupportingDocuments: expr=
+  want (string): 
+  : 0/3
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
   want (decimal): 600000
+  0005-literal-invocation: 0/1
+FAIL #fee: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
   want (decimal): 30000
+  0005-literal-invocation: 0/1
+FAIL #fee: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
   want (decimal): 600000
-  0005-literal-invocation: 0/3
+  0005-literal-invocation: 0/1
+FAIL #fee: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0006-join#Join: expr=DeptTable[number = EmployeeTable[name=LastName].deptNum[1]].manager[1]
   want (string): 7792
   0006-join: 0/1
+FAIL #DeptTable: expr=
+  want (decimal): 
+FAIL #LastName: expr=
+  want (string): 
+  : 0/2
 FAIL 0007-date-time#Date-Time: expr=date and time(dateTimeString)
   want (string): 2015-12-24
   0007-date-time: 0/1
+FAIL #timeString: expr=
+  want (string): 
+FAIL #dateTimeString: expr=
+  want (string): 
+FAIL #Hours: expr=
+  want (decimal): 
+FAIL #Minutes: expr=
+  want (decimal): 
+FAIL #Seconds: expr=
+  want (decimal): 
+FAIL #Timezone: expr=
+  want (duration): 
+FAIL #Year: expr=
+  want (decimal): 
+FAIL #Month: expr=
+  want (decimal): 
+FAIL #Day: expr=
+  want (decimal): 
+FAIL #oneHour: expr=
+  want (duration): 
+FAIL #durationString: expr=
+  want (string): 
+  : 0/11
 FAIL 0008-listGen#listGen1: expr=["a","b","c"]
   want (string): a
 FAIL 0008-listGen#listGen2: expr=[a,b,c]
   want (string): a
+  0008-listGen: 0/2
+FAIL #b: expr=
+  want (string): 
+FAIL #c: expr=
+  want (string): 
+  : 0/2
 FAIL 0008-listGen#listGen3: expr=["a",b,c]
   want (string): b
-FAIL 0008-listGen#listGen4: expr=c
-  want (string): c
-FAIL 0008-listGen#listGen5: expr=a
-  want (string): a
+  0008-listGen: 0/1
+FAIL #c: expr=
+  want (string): 
+  : 0/1
+  0008-listGen: 2/2
+FAIL #b: expr=
+  want (string): 
+FAIL #c: expr=
+  want (string): 
+  : 0/2
 FAIL 0008-listGen#listGen6: expr=flatten([["w","x"],"y","z"])
   want (string): w
 FAIL 0008-listGen#listGen7: expr=flatten([wx,"y","z"])
   want (string): w
 FAIL 0008-listGen#listGen8: expr=flatten([a,b,listGen6])
   want (string): a
+  0008-listGen: 0/3
+FAIL #b: expr=
+  want (string): 
+  : 0/1
 FAIL 0008-listGen#listGen9: expr=flatten([a,b,listGen7])
   want (string): a
+  0008-listGen: 0/1
+FAIL #b: expr=
+  want (string): 
+FAIL #wx: expr=
+  want (string): 
+  : 0/2
 FAIL 0008-listGen#listGen10: expr=flatten([listGen4,listGen7])
   want (string): c
-  0008-listGen: 0/10
+  0008-listGen: 0/1
+FAIL #wx: expr=
+  want (string): 
+  : 0/1
 FAIL 0009-append-flatten#literalSimpleList: expr=["a","b","c"]
   want (string): a
   0009-append-flatten: 0/1
+FAIL #nestedList: expr=
+  want (string): 
+  : 0/1
 FAIL 0010-concatenate#literalSimpleList: expr=["a","b","c"]
   want (string): a
   0010-concatenate: 0/1
+FAIL #nestedList: expr=
+  want (string): 
+  : 0/1
 FAIL 0011-insert-remove#literalNestedList: expr=[["a","b"],["b","c"]]
   want (string): a
   0011-insert-remove: 0/1
+FAIL #nestedList: expr=
+  want (string): 
+FAIL #position: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0012-list-functions#listContainsList: expr=list contains(list1,list2)
   want (string): a
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#listContains: expr=list contains(list2,string1)
   want (string): OK
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#count1: expr=count(list1)
   want (string): a
-FAIL 0012-list-functions#min1: expr=min(numList)
-  want (decimal): 6
-FAIL 0012-list-functions#sum1: expr=sum(numList)
-  want (decimal): 6
-FAIL 0012-list-functions#mean1: expr=mean(numList)
-  want (decimal): 6
 FAIL 0012-list-functions#mean2: expr=mean(num1,num2,num3)
   want (decimal): 11
+  0012-list-functions: 3/5
+FAIL #num2: expr=
+  want (decimal): 
+FAIL #num3: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0012-list-functions#sublist12: expr=sublist(list1,1,2)
   want (string): a
 FAIL 0012-list-functions#sublistLast: expr=sublist(list1,-1,1)
   want (string): a
 FAIL 0012-list-functions#append1: expr=append(numList,num1,num2)
   want (decimal): 11
+  0012-list-functions: 0/3
+FAIL #num2: expr=
+  want (decimal): 
+FAIL #num3: expr=
+  want (decimal): 
+FAIL #numList: expr=
+  want (decimal): 
+  : 0/3
 FAIL 0012-list-functions#concatenate1: expr=concatenate(list1,list2)
   want (string): a
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#insertBefore1: expr=insert before(list2,2,string1)
   want (string): OK
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#remove2nd: expr=remove(list2,2)
   want (string): x
 FAIL 0012-list-functions#reverse1: expr=reverse(concatenate1)
   want (string): a
+  0012-list-functions: 0/2
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#appendListItem: expr=append(list1,string1)
   want (string): a
+  0012-list-functions: 0/1
+FAIL #string1: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#indexOf1: expr=index of(list2,string1)
   want (string): OK
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#union1: expr=union(insertBefore1,concatenate1)
   want (string): OK
+  0012-list-functions: 0/1
+FAIL #list1: expr=
+  want (string): 
+FAIL #list2: expr=
+  want (string): 
+  : 0/2
 FAIL 0012-list-functions#distinctVals: expr=distinct values(insertBefore1)
   want (string): OK
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0012-list-functions#flatten1: expr=flatten(append(list1, list2))
   want (string): a
-  0012-list-functions: 0/19
+  0012-list-functions: 0/1
+FAIL #list2: expr=
+  want (string): 
+  : 0/1
 FAIL 0013-sort#sort1: expr=sort(listA, function(x,y) x>y)
   want (decimal): 3
   0013-sort: 0/1
+FAIL #stringList: expr=
+  want (string): 
+FAIL #tableB: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0014-loan-comparison#Bankrates: expr="Oceans Capital"
   want (decimal): 330000
   0014-loan-comparison: 0/1
@@ -119,95 +265,214 @@ FAIL 0017-tableTests#priceGt10: expr=structA.price
   want (string): widget
 FAIL 0017-tableTests#priceInRange: expr=structA.price
   want (string): widget
-FAIL 0017-tableTests#dateCompare1: expr=dateD
-  want (date): 2016-11-01
-FAIL 0017-tableTests#dateCompare2: expr=dateD
-  want (date): 2016-11-01
-  0017-tableTests: 0/4
+  0017-tableTests: 0/2
+FAIL #numB: expr=
+  want (decimal): 
+FAIL #numC: expr=
+  want (decimal): 
+  : 0/2
+  0017-tableTests: 2/2
+FAIL #dateE: expr=
+  want (date): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 16
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 25
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 25
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 44
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 50
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 50
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
   want (decimal): 60
-  0020-vacation-days: 0/7
+  0020-vacation-days: 0/1
+FAIL #Years of Service: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0021-singleton-list#decision1: expr=sublist(Employees, 2, 1)
   want (string): Jack
   0021-singleton-list: 0/1
 FAIL 0030-user-defined-functions#simple function invocation: expr=a+b
   want (string): feel
   0030-user-defined-functions: 0/1
+FAIL #stringInputB: expr=
+  want (string): 
+  : 0/1
 FAIL 0031-user-defined-functions#fn invocation positional parameters: expr=fn library.sumFn(inputA,inputB)
   want (decimal): 10
+  0031-user-defined-functions: 0/1
+FAIL #inputB: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0031-user-defined-functions#fn invocation named parameters: expr=fn library.subFn(a:inputA,b:inputB)
   want (decimal): 10
+  0031-user-defined-functions: 0/1
+FAIL #inputB: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0031-user-defined-functions#fn invocation complex parameters: expr=fn library.multiplyFn(fn library.sumFn(inputA,inputA), fn library.sumFn(a:inputB, b:inputB))
   want (decimal): 10
-  0031-user-defined-functions: 0/3
+  0031-user-defined-functions: 0/1
+FAIL #inputB: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0032-conditionals#simpleIf: expr=if bool then num+10 else num-10
   want (boolean): true
+  0032-conditionals: 0/1
+FAIL #num: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0032-conditionals#simpleIf: expr=if bool then num+10 else num-10
   want (boolean): false
+  0032-conditionals: 0/1
+FAIL #num: expr=
+  want (decimal): 
+  : 0/1
+  0032-conditionals: 1/1
+FAIL #num: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0032-conditionals#conditionWithFunctions: expr=if aDate > date("2017-01-01") then substring before(aString, " ") else substring after(aString, " ")
   want (date): 2017-01-02
+  0032-conditionals: 0/1
+FAIL #aString: expr=
+  want (string): 
+  : 0/1
 FAIL 0032-conditionals#conditionWithFunctions: expr=if aDate > date("2017-01-01") then substring before(aString, " ") else substring after(aString, " ")
   want (date): 2017-01-01
-  0032-conditionals: 2/6
+  0032-conditionals: 0/1
+FAIL #aString: expr=
+  want (string): 
+  : 0/1
+  0032-conditionals: 1/1
+FAIL #aString: expr=
+  want (string): 
+  : 0/1
 FAIL 0033-for-loops#increase1: expr=for h in heights return h + 1
   want (decimal): 10
 FAIL 0033-for-loops#areas: expr=for h in heights, w in widths return h * w
   want (decimal): 10
+  0033-for-loops: 0/2
+FAIL #widths: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0033-for-loops#check factors: expr=for f in factors return is factor( value, f )
   want (decimal): 35
+  0033-for-loops: 0/1
+FAIL #factors: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0033-for-loops#multiples: expr=for x in [2, 3, 4, 5] return x * value
   want (decimal): 10
-  0033-for-loops: 0/4
-FAIL 0034-drg-scopes#decision A 1: expr=A
-  want (string): A
-  0034-drg-scopes: 0/1
+  0033-for-loops: 0/1
+  0034-drg-scopes: 1/1
+FAIL #B: expr=
+  want (string): 
+FAIL #C: expr=
+  want (string): 
+  : 0/2
 FAIL 0035-test-structure-output#Profile of Color: expr=R Value
   want (decimal): 0
+  0035-test-structure-output: 0/1
+FAIL #G Value: expr=
+  want (decimal): 
+FAIL #B Value: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0035-test-structure-output#Profile of Color: expr=R Value
   want (decimal): 0
+  0035-test-structure-output: 0/1
+FAIL #G Value: expr=
+  want (decimal): 
+FAIL #B Value: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0035-test-structure-output#Profile of Color: expr=R Value
   want (decimal): 204
-  0035-test-structure-output: 0/3
+  0035-test-structure-output: 0/1
+FAIL #G Value: expr=
+  want (decimal): 
+FAIL #B Value: expr=
+  want (decimal): 
+  : 0/2
 FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
   want (decimal): 600000
+  0040-singlenestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
   want (decimal): 30000
+  0040-singlenestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0040-singlenestedcontext#Boxed Context: expr=0.0375
   want (decimal): 600000
-  0040-singlenestedcontext: 0/3
+  0040-singlenestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
   want (decimal): 600000
+  0041-multiple-nestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
   want (decimal): 30000
+  0041-multiple-nestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0041-multiple-nestedcontext#Boxed Context: expr=0.0375
   want (decimal): 600000
-  0041-multiple-nestedcontext: 0/3
+  0041-multiple-nestedcontext: 0/1
+FAIL #Term: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0050-feel-abs-function#decision006: expr=abs(n:-1)
   want (decimal): 1
 FAIL 0050-feel-abs-function#decision011: expr=abs(duration("-P1D"))
@@ -996,9 +1261,16 @@ FAIL 0080-feel-getvalue-function#decision_012: expr=get value({a: null}
   want (): 
 FAIL 0080-feel-getvalue-function#decision_013: expr=get value({a: "foo"}
   want (): 
+  0080-feel-getvalue-function: 4/13
+FAIL #input_001: expr=
+  want (string): 
+  : 0/1
 FAIL 0080-feel-getvalue-function#decision_013: expr=get value({a: "foo"}
   want (): 
-  0080-feel-getvalue-function: 4/14
+  0080-feel-getvalue-function: 0/1
+FAIL #input_001: expr=
+  want (decimal): 
+  : 0/1
 FAIL 0081-feel-getentries-function#decision_002: expr=get entries({a: "foo"}
   want (): 
   0081-feel-getentries-function: 1/2
@@ -1040,17 +1312,13 @@ FAIL 0082-feel-coercion#fd_001: expr=function(arg: number) arg
   want (decimal): 10
 FAIL 0082-feel-coercion#literal_005: expr=[10]
   want (decimal): 10
-FAIL 0082-feel-coercion#decision_ds_002: expr=decisionService_002_input_1
-  want (string): foo
 FAIL 0082-feel-coercion#ds_invoke_002_with_singleton_list: expr=decisionService_002(["foo"])
-  want (string): foo
-FAIL 0082-feel-coercion#decision_ds_003: expr=decisionService_003_input_1
   want (string): foo
 FAIL 0082-feel-coercion#ds_invoke_003_with_string: expr=decisionService_003("foo")
   want (string): foo
 FAIL 0082-feel-coercion#decision_context_01: expr=context(entries: [{key:"a", value:1}
   want (): 
-  0082-feel-coercion: 23/41
+  0082-feel-coercion: 25/41
 FAIL #: expr=
   want (): 
   : 0/1
@@ -1142,6 +1410,12 @@ FAIL 0085-decision-services#decision_002: expr="foo " + decision_002_input
   want (string): baz
 FAIL 0085-decision-services#decision_003: expr="A " + decision_003_input_1 + " " + decision_003_input_2 + " " + inputData_003
   want (string): B
+  0085-decision-services: 4/6
+FAIL #decision_003_input_2: expr=
+  want (string): 
+FAIL #inputData_003: expr=
+  want (string): 
+  : 0/2
 FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
   want (string): foo
 FAIL 0085-decision-services#decision_006_1: expr=decisionService_006("bar")
@@ -1154,9 +1428,7 @@ FAIL 0085-decision-services#decision_012_1: expr=decisionService_012(decision_01
   want (string): A B C D
 FAIL 0085-decision-services#decision_013_1: expr=decisionService_013("A", "B")
   want (string): C
-FAIL 0085-decision-services#decision_014_1: expr=inputData_014_1
-  want (string): C
-  0085-decision-services: 9/18
+  0085-decision-services: 6/12
 FAIL 0090-feel-paths#nested_list_001: expr=
                 [{a: {b: 1}
   want (): 
@@ -2457,7 +2729,18 @@ FAIL 1156-range-function#decision011: expr=range(from: "[1..3]") = [1..3]
   1156-range-function: 29/56
 FAIL 1161-boxed-list-expression#BList: expr=string(A)
   want (decimal): 123
+  1161-boxed-list-expression: 0/1
+FAIL #B: expr=
+  want (boolean): 
+FAIL #C: expr=
+  want (string): 
+  : 0/2
 FAIL 1161-boxed-list-expression#BList: expr=string(A)
   want (nil): 
-  1161-boxed-list-expression: 0/2
+  1161-boxed-list-expression: 0/1
+FAIL #B: expr=
+  want (nil): 
+FAIL #C: expr=
+  want (nil): 
+  : 0/2
 

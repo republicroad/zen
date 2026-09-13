@@ -14,6 +14,7 @@ pub const interp = @import("interp.zig");
 pub const num = @import("num.zig");
 pub const dec128 = @import("dec128.zig");
 pub const temporal = @import("temporal.zig");
+pub const temporalToValue = interp.temporalToValue;
 
 pub const Env = env.Env;
 pub const Value = value.Value;

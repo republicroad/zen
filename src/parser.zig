@@ -64,7 +64,7 @@ pub const Parser = struct {
     pub fn parse(self: *Parser) ParseError!*Node {
         const node = (try self.rule(.expression)) orelse return error.SyntaxError;
         if (!self.atKind(.eof)) {
-            _ = self.fail("unexpected input after expression");
+            self.fail("unexpected input after expression");
             return error.SyntaxError;
         }
         return node;
@@ -86,13 +86,14 @@ pub const Parser = struct {
         return false;
     }
 
-    fn fail(self: *Parser, msg: []const u8) ParseError {
+    /// Records the deepest expectation for diagnostics. Callers discard
+    /// the result and explicitly return their own failure value.
+    fn fail(self: *Parser, msg: []const u8) void {
         if (self.pos > self.deepest_pos) {
             self.deepest_pos = self.pos;
             self.deepest_byte = self.tokens[self.pos].span.start;
             self.deepest_msg = msg;
         }
-        return error.SyntaxError;
     }
 
     fn mkNode(self: *Parser, start_byte: u32, kind: ast.Kind) ParseError!*Node {
@@ -121,8 +122,8 @@ pub const Parser = struct {
     fn ruleImpl(self: *Parser, r: peg.Rule) ParseError!?*Node {
         switch (r) {
             .expression => return self.exprRule(),
-            .or_expr => return self.binaryChainRule(.or_expr, .kw_or, "expression after 'or'"),
-            .and_expr => return self.binaryChainRule(.and_expr, .kw_and, "expression after 'and'"),
+            .or_expr => return self.binaryChainRule(.and_expr, .kw_or, "expression after 'or'"),
+            .and_expr => return self.binaryChainRule(.comparison, .kw_and, "expression after 'and'"),
             .comparison => return self.comparisonRule(),
             .additive => return self.arithChainRule(.additive),
             .multiplicative => return self.arithChainRule(.multiplicative),
@@ -148,7 +149,7 @@ pub const Parser = struct {
                 return null;
             };
             if (!self.eatKind(.kw_then)) {
-                _ = self.fail("expected 'then'");
+                self.fail("expected 'then'");
                 self.pos = start_pos;
                 return null;
             }
@@ -157,7 +158,7 @@ pub const Parser = struct {
                 return null;
             };
             if (!self.eatKind(.kw_else)) {
-                _ = self.fail("expected 'else' (required in FEEL if-expressions)");
+                self.fail("expected 'else' (required in FEEL if-expressions)");
                 self.pos = start_pos;
                 return null;
             }
@@ -182,7 +183,7 @@ pub const Parser = struct {
             const save = self.pos;
             if (!self.eatKind(op_kind)) break;
             const rhs = (try self.rule(sub)) orelse {
-                _ = self.fail(missing_msg);
+                self.fail(missing_msg);
                 self.pos = save;
                 break;
             };
@@ -208,7 +209,7 @@ pub const Parser = struct {
             if (self.atKind(pair.k)) {
                 self.pos += 1;
                 const rhs = (try self.rule(.additive)) orelse {
-                    _ = self.fail("expected expression after comparison operator");
+                    self.fail("expected expression after comparison operator");
                     self.pos = start_pos;
                     return null;
                 };
@@ -219,17 +220,17 @@ pub const Parser = struct {
         if (self.atKind(.kw_between)) {
             self.pos += 1;
             const lo = (try self.rule(.additive)) orelse {
-                _ = self.fail("expected lower bound after 'between'");
+                self.fail("expected lower bound after 'between'");
                 self.pos = start_pos;
                 return null;
             };
             if (!self.eatKind(.kw_and)) {
-                _ = self.fail("expected 'and' in between-expression");
+                self.fail("expected 'and' in between-expression");
                 self.pos = start_pos;
                 return null;
             }
             const hi = (try self.rule(.additive)) orelse {
-                _ = self.fail("expected upper bound in between-expression");
+                self.fail("expected upper bound in between-expression");
                 self.pos = start_pos;
                 return null;
             };
@@ -239,7 +240,7 @@ pub const Parser = struct {
         if (self.atKind(.kw_in)) {
             self.pos += 1;
             const options = (try self.rule(.in_rhs)) orelse {
-                _ = self.fail("expected membership test after 'in'");
+                self.fail("expected membership test after 'in'");
                 self.pos = start_pos;
                 return null;
             };
@@ -272,7 +273,7 @@ pub const Parser = struct {
                 };
             self.pos += 1;
             const rhs = (try self.rule(sub)) orelse {
-                _ = self.fail("expected expression after operator");
+                self.fail("expected expression after operator");
                 self.pos = save;
                 break;
             };
@@ -288,7 +289,7 @@ pub const Parser = struct {
             const op: ast.UnaryOp = if (self.atKind(.minus)) .neg else .pos;
             self.pos += 1;
             const operand = (try self.rule(.unary)) orelse {
-                _ = self.fail("expected expression after unary operator");
+                self.fail("expected expression after unary operator");
                 self.pos = start_pos;
                 return null;
             };
@@ -304,7 +305,7 @@ pub const Parser = struct {
         self.pos += 1;
         // Right-associative: exponent parses back through unary → power.
         const exp = (try self.rule(.unary)) orelse {
-            _ = self.fail("expected exponent after '**'");
+            self.fail("expected exponent after '**'");
             self.pos = save;
             return base;
         };
@@ -322,7 +323,7 @@ pub const Parser = struct {
                     self.pos += 1;
                     base = try self.mkNode(base.span.start, .{ .nav = .{ .base = base, .key = key } });
                 } else {
-                    _ = self.fail("expected name after '.'");
+                    self.fail("expected name after '.'");
                     self.pos = save;
                     break;
                 }
@@ -330,12 +331,12 @@ pub const Parser = struct {
                 const save = self.pos;
                 self.pos += 1;
                 const idx = (try self.rule(.expression)) orelse {
-                    _ = self.fail("expected index expression");
+                    self.fail("expected index expression");
                     self.pos = save;
                     break;
                 };
                 if (!self.eatKind(.rbracket)) {
-                    _ = self.fail("expected ']'");
+                    self.fail("expected ']'");
                     self.pos = save;
                     break;
                 }
@@ -352,7 +353,7 @@ pub const Parser = struct {
                 self.pos += 1;
                 const v = std.fmt.parseFloat(f64, t.text) catch {
                     self.pos -= 1;
-                    _ = self.fail("invalid number");
+                    self.fail("invalid number");
                     return null;
                 };
                 return try self.mkNode(t.span.start, .{ .number = v });
@@ -383,17 +384,17 @@ pub const Parser = struct {
                 const start_pos = self.pos;
                 self.pos += 1;
                 if (!self.eatKind(.lparen)) {
-                    _ = self.fail("expected '(' after 'not'");
+                    self.fail("expected '(' after 'not'");
                     self.pos = start_pos;
                     return null;
                 }
                 const arg = (try self.rule(.expression)) orelse {
-                    _ = self.fail("expected argument expression");
+                    self.fail("expected argument expression");
                     self.pos = start_pos;
                     return null;
                 };
                 if (!self.eatKind(.rparen)) {
-                    _ = self.fail("expected ')' after not-argument");
+                    self.fail("expected ')' after not-argument");
                     self.pos = start_pos;
                     return null;
                 }
@@ -405,12 +406,12 @@ pub const Parser = struct {
                 const start_pos = self.pos;
                 self.pos += 1;
                 const inner = (try self.rule(.expression)) orelse {
-                    _ = self.fail("expected expression");
+                    self.fail("expected expression");
                     self.pos = start_pos;
                     return null;
                 };
                 if (!self.eatKind(.rparen)) {
-                    _ = self.fail("expected ')'");
+                    self.fail("expected ')'");
                     self.pos = start_pos;
                     return null;
                 }
@@ -419,11 +420,11 @@ pub const Parser = struct {
             .lbracket => return self.rule(.list),
             .lbrace => return self.rule(.context),
             .kw_function, .kw_for, .kw_return, .kw_some, .kw_every, .kw_satisfies => {
-                _ = self.fail("reserved FEEL feature (not supported in this build)");
+                self.fail("reserved FEEL feature (not supported in this build)");
                 return null;
             },
             else => {
-                _ = self.fail("expected expression");
+                self.fail("expected expression");
                 return null;
             },
         }
@@ -482,14 +483,14 @@ pub const Parser = struct {
         }
         while (true) {
             const arg = (try self.rule(.expression)) orelse {
-                _ = self.fail("expected argument expression");
+                self.fail("expected argument expression");
                 self.pos = open_pos;
                 return null;
             };
             try args.append(arg);
             if (self.eatKind(.comma)) continue;
             if (self.eatKind(.rparen)) break;
-            _ = self.fail("expected ',' or ')' in function arguments");
+            self.fail("expected ',' or ')' in function arguments");
             self.pos = open_pos;
             return null;
         }
@@ -504,14 +505,14 @@ pub const Parser = struct {
         if (!self.atKind(.rbracket)) {
             while (true) {
                 const item = (try self.rule(.expression)) orelse {
-                    _ = self.fail("expected list element");
+                    self.fail("expected list element");
                     self.pos = start_pos;
                     return null;
                 };
                 try items.append(item);
                 if (self.eatKind(.comma)) continue;
                 if (self.eatKind(.rbracket)) break;
-                _ = self.fail("expected ',' or ']' in list");
+                self.fail("expected ',' or ']' in list");
                 self.pos = start_pos;
                 return null;
             }
@@ -529,26 +530,26 @@ pub const Parser = struct {
         if (!self.atKind(.rbrace)) {
             while (true) {
                 if (!self.atKind(.name) and !self.atKind(.string)) {
-                    _ = self.fail("expected context key");
+                    self.fail("expected context key");
                     self.pos = start_pos;
                     return null;
                 }
                 const key = self.tokens[self.pos].text;
                 self.pos += 1;
                 if (!self.eatKind(.colon)) {
-                    _ = self.fail("expected ':' after context key");
+                    self.fail("expected ':' after context key");
                     self.pos = start_pos;
                     return null;
                 }
                 const val = (try self.rule(.expression)) orelse {
-                    _ = self.fail("expected context entry value");
+                    self.fail("expected context entry value");
                     self.pos = start_pos;
                     return null;
                 };
                 try entries.append(.{ .key = key, .value = val });
                 if (self.eatKind(.comma)) continue;
                 if (self.eatKind(.rbrace)) break;
-                _ = self.fail("expected ',' or '}' in context");
+                self.fail("expected ',' or '}' in context");
                 self.pos = start_pos;
                 return null;
             }
@@ -569,17 +570,17 @@ pub const Parser = struct {
         } else return null;
 
         const lo = (try self.rule(.additive)) orelse {
-            _ = self.fail("expected interval start expression");
+            self.fail("expected interval start expression");
             self.pos = start_pos;
             return null;
         };
         if (!self.eatKind(.dotdot)) {
-            _ = self.fail("expected '..' in interval");
+            self.fail("expected '..' in interval");
             self.pos = start_pos;
             return null;
         }
         const hi = (try self.rule(.additive)) orelse {
-            _ = self.fail("expected interval end expression");
+            self.fail("expected interval end expression");
             self.pos = start_pos;
             return null;
         };
@@ -589,7 +590,7 @@ pub const Parser = struct {
         } else if (self.eatKind(.rbracket)) {
             open_end = false;
         } else {
-            _ = self.fail("expected ')' or ']' to close interval");
+            self.fail("expected ')' or ']' to close interval");
             self.pos = start_pos;
             return null;
         }
@@ -641,7 +642,7 @@ pub const Parser = struct {
         }
 
         const single = (try self.rule(.expression)) orelse {
-            _ = self.fail("expected membership test");
+            self.fail("expected membership test");
             self.pos = start_pos;
             return null;
         };
@@ -664,7 +665,7 @@ pub const Parser = struct {
         }
         self.pos += 1; // '..'
         const hi = (try self.rule(.additive)) orelse {
-            _ = self.fail("expected interval end expression");
+            self.fail("expected interval end expression");
             self.pos = item_start;
             return null;
         };

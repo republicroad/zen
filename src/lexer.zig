@@ -95,6 +95,10 @@ pub const Lexer = struct {
         if (std.ascii.isAlphabetic(c) or c == '_') return self.lexName();
 
         // Two-character operators first.
+        if (c == '.' and self.peekCharAt(1) == '.') {
+            self.pos += 2;
+            return self.token(.dotdot, start);
+        }
         if (c == '<' and self.peekCharAt(1) == '=') {
             self.pos += 2;
             return self.token(.lte, start);

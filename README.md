@@ -4,11 +4,11 @@
 核心表达式子集的解析与求值。本分支（`dev/zig`）为独立裸分支，不包含上游 Rust 引擎代码；
 设计依据见 [docs/feel-in-zig.md](docs/feel-in-zig.md) 与 [docs/expression-engines.md](docs/expression-engines.md)。
 
-> **状态**：里程碑 1（解析 + 求值核心子集）。编写目标为 Zig 0.15.x，
-> **尚未在本地编译验证**（本机未安装 zig）。安装后运行：
+> **状态**：里程碑 1（解析 + 求值核心子集）。面向 **Zig 0.16.0**（std.Io 新 API），
+> 已在本机（0.16.0，Windows x64）通过 `zig build test` 全部 23 项测试与 CLI 端到端验证：
 >
 > ```bash
-> zig build test          # 一致性测试套件
+> zig build test          # 一致性测试套件（23/23 通过）
 > zig build run -- "1 + 2 * 3"                 # => 7
 > zig build run -- "if x > 10 then \"high\" else \"low\"" --set x=20
 > ```

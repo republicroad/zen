@@ -1,27 +1,29 @@
 //! CLI: `feel "<expression>" [--set key=value]...`
 //! Prints the FEEL literal rendering of the result to stdout.
+//! Targets the Zig 0.16 std.Io API.
 
 const std = @import("std");
 const feel = @import("feel.zig");
 
-pub fn main() u8 {
-    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-    defer arena.deinit();
-    const alloc = arena.allocator();
+pub fn main(init: std.process.Init) u8 {
+    // Process-permanent arena: the evaluator allocates throughout its
+    // lifetime and everything is reclaimed wholesale on exit.
+    const alloc = init.arena.allocator();
+    const io = init.io;
 
-    const args = std.process.argsAlloc(alloc) catch return fatal("out of memory");
-    defer std.process.argsFree(alloc, args);
+    var iter = std.process.Args.Iterator.initAllocator(init.minimal.args, alloc) catch
+        return fatal("out of memory");
+    defer iter.deinit();
+
+    // First item is the executable path.
+    _ = iter.next() orelse return fatal("missing argv[0]");
 
     var expr: ?[]const u8 = null;
     var env = feel.Env{};
 
-    var i: usize = 1;
-    while (i < args.len) : (i += 1) {
-        const a = args[i];
+    while (iter.next()) |a| {
         if (std.mem.eql(u8, a, "--set")) {
-            i += 1;
-            if (i >= args.len) return fatal("missing key=value after --set");
-            const kv = args[i];
+            const kv = iter.next() orelse return fatal("missing key=value after --set");
             const eq = std.mem.indexOfScalar(u8, kv, '=') orelse
                 return fatal("expected key=value after --set");
             const key = kv[0..eq];
@@ -47,9 +49,9 @@ pub fn main() u8 {
     switch (feel.evaluate(alloc, src, env)) {
         .ok => |v| {
             const rendered = feel.value.formatValue(alloc, v) catch return fatal("out of memory");
-            const out = std.fs.File.stdout();
-            out.writeAll(rendered) catch {};
-            out.writeAll("\n") catch {};
+            const out = std.Io.File.stdout();
+            out.writeStreamingAll(io, rendered) catch {};
+            out.writeStreamingAll(io, "\n") catch {};
             return 0;
         },
         .lex_error => |d| return reportDiag("lex error", d),

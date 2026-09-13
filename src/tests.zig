@@ -137,7 +137,7 @@ test "context, list, navigation, index" {
         .{ .src = "[10, 20, 30][2]", .want = "20" },
         .{ .src = "[10, 20, 30][0]", .want = "null" },
         .{ .src = "[10, 20, 30][4]", .want = "null" },
-        .{ .src = "[10, 20, 30][1 + 1]", .want = "30" },
+        .{ .src = "[10, 20, 30][1 + 1]", .want = "20" }, // 1-based indexing
     }, .{});
 }
 

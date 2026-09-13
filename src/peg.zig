@@ -65,6 +65,10 @@ pub fn GrowList(comptime T: type) type {
             self.len += 1;
         }
 
+        pub fn appendSlice(self: *Self, items: []const T) !void {
+            for (items) |item| try self.append(item);
+        }
+
         pub fn slice(self: *const Self) []T {
             return self.items[0..self.len];
         }

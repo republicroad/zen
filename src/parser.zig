@@ -52,6 +52,11 @@ pub const Parser = struct {
     deepest_byte: u32 = 0,
     deepest_msg: []const u8 = "expression expected",
 
+    /// Set while an `in`-membership paren list is being parsed; bare
+    /// interval items (`x in (1..3, 7..9)`) are only valid inside it and
+    /// inherit open boundaries from the wrapping parentheses.
+    paren_list_open: bool = false,
+
     pub fn init(alloc: std.mem.Allocator, tokens: []const Token) Parser {
         return .{ .alloc = alloc, .tokens = tokens, .memo = peg.Memo.init(alloc) };
     }
@@ -346,6 +351,7 @@ pub const Parser = struct {
             .number => {
                 self.pos += 1;
                 const v = std.fmt.parseFloat(f64, t.text) catch {
+                    self.pos -= 1;
                     _ = self.fail("invalid number");
                     return null;
                 };
@@ -372,6 +378,29 @@ pub const Parser = struct {
                 return try self.mkNode(t.span.start, .null_lit);
             },
             .name => return self.nameOrCall(),
+            .kw_not => {
+                // FEEL's `not` is a function: not(bool) → bool.
+                const start_pos = self.pos;
+                self.pos += 1;
+                if (!self.eatKind(.lparen)) {
+                    _ = self.fail("expected '(' after 'not'");
+                    self.pos = start_pos;
+                    return null;
+                }
+                const arg = (try self.rule(.expression)) orelse {
+                    _ = self.fail("expected argument expression");
+                    self.pos = start_pos;
+                    return null;
+                };
+                if (!self.eatKind(.rparen)) {
+                    _ = self.fail("expected ')' after not-argument");
+                    self.pos = start_pos;
+                    return null;
+                }
+                var one = peg.GrowList(*Node).init(self.alloc);
+                try one.append(arg);
+                return try self.mkNode(t.span.start, .{ .call = .{ .name = "not", .args = one.slice() } });
+            },
             .lparen => {
                 const start_pos = self.pos;
                 self.pos += 1;
@@ -587,6 +616,8 @@ pub const Parser = struct {
 
         if (self.atKind(.lparen)) {
             const save = self.pos;
+            const saved_flag = self.paren_list_open;
+            self.paren_list_open = true;
             self.pos += 1;
             var items = peg.GrowList(*Node).init(self.alloc);
             var matched = true;
@@ -601,14 +632,17 @@ pub const Parser = struct {
                 matched = false;
                 break;
             }
+            self.paren_list_open = saved_flag;
             if (matched) {
                 return try self.mkNode(start_byte, .{ .list = items.slice() });
             }
             self.pos = save;
+            self.paren_list_open = saved_flag;
         }
 
         const single = (try self.rule(.expression)) orelse {
             _ = self.fail("expected membership test");
+            self.pos = start_pos;
             return null;
         };
         var one = peg.GrowList(*Node).init(self.alloc);
@@ -620,7 +654,26 @@ pub const Parser = struct {
         if (self.atKind(.lparen) or self.atKind(.lbracket)) {
             if (try self.rule(.interval)) |iv| return iv;
         }
-        return self.rule(.expression);
+        // Bare interval item without its own brackets: `x in (1..3, 7..9)`.
+        // Boundaries are open, inherited from the wrapping parentheses.
+        const item_start = self.pos;
+        const lo = (try self.rule(.additive)) orelse return null;
+        if (!self.atKind(.dotdot) or !self.paren_list_open) {
+            self.pos = item_start;
+            return self.rule(.expression);
+        }
+        self.pos += 1; // '..'
+        const hi = (try self.rule(.additive)) orelse {
+            _ = self.fail("expected interval end expression");
+            self.pos = item_start;
+            return null;
+        };
+        return try self.mkNode(lo.span.start, .{ .interval = .{
+            .start = lo,
+            .end = hi,
+            .open_start = true,
+            .open_end = true,
+        } });
     }
 };
 

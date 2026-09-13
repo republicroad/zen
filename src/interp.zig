@@ -107,7 +107,15 @@ pub const Interp = struct {
                         },
                         else => {
                             const ov = try self.eval(opt, env);
-                            if (value.valuesEqual(v, ov)) return .{ .bool_v = true };
+                            // `x in [a, b, c]`: the parsed option is a list
+                            // literal — membership over its elements.
+                            if (ov == .list) {
+                                for (ov.list) |item| {
+                                    if (value.valuesEqual(v, item)) return .{ .bool_v = true };
+                                }
+                            } else if (value.valuesEqual(v, ov)) {
+                                return .{ .bool_v = true };
+                            }
                         },
                     }
                 }
@@ -133,6 +141,7 @@ pub const Interp = struct {
                 const idx_f = idx_v.number;
                 if (std.math.isNan(idx_f) or std.math.isInf(idx_f)) return .null_v;
                 if (idx_f < 1.0 or idx_f > 1e9) return .null_v; // FEEL lists are 1-based
+                if (@floor(idx_f) != idx_f) return .null_v; // fractional index is invalid
                 const idx: usize = @intFromFloat(idx_f);
                 if (idx > base.list.len) return .null_v;
                 return base.list[idx - 1];

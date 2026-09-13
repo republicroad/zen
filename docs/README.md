@@ -1,0 +1,19 @@
+# docs：表达式与闭包实现知识库
+
+> 整理日期：2026-09。本目录收录围绕本仓库（zen / zen-expression）展开的表达式语言与闭包实现专题分析，
+> 内容源自 2026-09 的源码取证（v2.0.2）与外部官方文档调研。Zig 相关路线的整体定位见根目录
+> [TODO.md](../TODO.md)（候选章节）与 [ROADMAP.md](../ROADMAP.md)（正式路线图，Zig 路线已排除出排期）。
+
+| 文档 | 内容 |
+|---|---|
+| [expression-engines.md](expression-engines.md) | FEEL / zen-expression / expr-lang 三方核心设计对比：出身定位、九维对比表、六个关键差异展开（unary 文法血缘、执行架构、decimal、错误语义、类型系统、安全模型）、对 ROADMAP 轨道二/三的启示 |
+| [feel-in-zig.md](feel-in-zig.md) | 用 Zig 实现 FEEL 的先决决策、语义→Zig 机制映射八点（null 传播、值模型、decimal、时间类型、闭包等）、Phase 0~8 实施步骤与退出标准（关键路径约 9~11 周） |
+| [closures-in-host-languages.md](closures-in-host-languages.md) | 为 DSL 实现闭包时 Zig / Rust / Go / Java 各自的重难点：四种打法（原生直捕 / trait object / closure as data / 消函数化）、对比总表、现实印证（zen 假闭包与 expr 字节码谓词的原因） |
+| [closures-at-runtime.md](closures-at-runtime.md) | 主流语言运行时闭包的字节码与汇编机制：V8 context、Lua open/closed upvalue、CPython cell、C# display class、Java invokedynamic、GHC 极端形态、汇编层五种形状总表、映射回表达式引擎 |
+| [closures-in-c-cpp-ts.md](closures-in-c-cpp-ts.md) | C / C++ / TS 闭包实现：C 的三条手搓路线（ctx 参数约定、Apple Blocks、GCC 栈蹦床）、C++ 编译期 flat closure 与 `std::function` 类型擦除、TS 的降级闭包变换（`_this` 捕获、`_loop` 辅助函数、async 状态机） |
+
+## 阅读顺序建议
+
+- 关心**引擎选型/基准对比**：expression-engines.md → ROADMAP.md 轨道三
+- 关心**Zig 候选落地**：feel-in-zig.md → TODO.md Zig 候选章节 → zig-monorepo.md
+- 关心**表达式 DSL 的闭包设计**：closures-in-host-languages.md → closures-at-runtime.md → closures-in-c-cpp-ts.md（闭包三篇）

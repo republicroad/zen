@@ -1,0 +1,11 @@
+# ZCode 会话工具目录
+.zcode/
+
+# Zig 构建产物
+zig-cache/
+zig-out/
+.zig-cache/
+
+# 编辑器
+.vscode/
+.idea/

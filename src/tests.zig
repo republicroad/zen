@@ -440,6 +440,38 @@ test "M5 conversion and temporal extraction" {
     }, .{});
 }
 
+test "M6.3 duration arithmetic and in comparison forms" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Duration arithmetic
+        .{ .src = "10 * @\"P1D\"", .want = "P10D" },
+        .{ .src = "@\"P1D\" * 10", .want = "P10D" },
+        .{ .src = "24 * @\"PT1H\"", .want = "P1D" },
+        .{ .src = "0 * @\"P1D\"", .want = "PT0S" },
+        // In comparison forms (open-ended intervals)
+        .{ .src = "1 in <= 10", .want = "true" },
+        .{ .src = "11 in <= 10", .want = "false" },
+        .{ .src = "1 in < 10", .want = "true" },
+        .{ .src = "10 in < 10", .want = "false" },
+        .{ .src = "5 in >= 3", .want = "true" },
+        .{ .src = "2 in > 3", .want = "false" },
+        // Null propagation in temporal arithmetic
+        .{ .src = "null + @\"P1D\"", .want = "null" },
+        .{ .src = "@\"P1D\" * null", .want = "null" },
+    }, .{});
+}
+
+test "M6.3 date and time datetime overload" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        .{ .src = "date and time(@\"2024-01-15T10:30:00\")", .want = "2024-01-15T10:30:00" },
+        .{ .src = "date(@\"2024-01-15T10:00:00\")", .want = "2024-01-15" },
+        .{ .src = "time(@\"2024-01-15T10:30:45\")", .want = "10:30:45" },
+    }, .{});
+}
+
 test "unary tests evaluation" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

@@ -50,9 +50,6 @@ pub const EvalError = error{
     UnknownFunction,
 };
 
-/// One loop binding for `for ... in ...` (multi-binding cartesian form).
-const ForBind = struct { name: []const u8, items: []const Value };
-
 pub const Interp = struct {
     alloc: std.mem.Allocator,
     max_depth: u32 = 128,
@@ -260,26 +257,44 @@ pub const Interp = struct {
 
             .index => |ix| {
                 const base = try self.eval(ix.base, env);
-                const idx_v = try self.eval(ix.idx, env);
                 if (base == .null_v or base == .function) return .null_v;
-                if (idx_v == .null_v) return .null_v;
                 // DMN: a non-list operand acts as a one-element list
                 // (`true[1] = true`); strings and contexts are not indexable.
                 const one = [1]Value{base};
                 const items: []const Value = if (base == .list) base.list else one[0..];
                 if (items.len == 0) return .null_v;
-                // Boolean index: `true` selects the first, `false` the last.
-                if (idx_v == .bool_v) {
-                    return if (idx_v.bool_v) items[0] else items[items.len - 1];
+                const idx_v = try self.eval(ix.idx, env);
+                // Numeric index: 1-based; negative counts from the end
+                // ([1,2,3][-1] = 3); 0 and out-of-range → null.
+                if (idx_v == .number) {
+                    const idx = num.Impl.toI64(idx_v.number) orelse return .null_v;
+                    if (idx == 0) return .null_v;
+                    const pos: i64 = if (idx < 0) @as(i64, @intCast(items.len)) + idx + 1 else idx;
+                    if (pos < 1 or pos > items.len) return .null_v;
+                    return items[@intCast(pos - 1)];
                 }
-                if (idx_v != .number) return .null_v;
-                const idx = num.Impl.toI64(idx_v.number) orelse return .null_v;
-                if (idx == 0) return .null_v;
-                // Negative indexes count from the end ([1,2,3][-1] = 3):
-                // one-based position = len + idx + 1.
-                const pos: i64 = if (idx < 0) @as(i64, @intCast(items.len)) + idx + 1 else idx;
-                if (pos < 1 or pos > items.len) return .null_v;
-                return items[@intCast(pos - 1)];
+                // Otherwise: a filter. The index expression evaluates per
+                // element with `item` (and the element's entries) in scope;
+                // truthy results collect into a list ([1,2,3][true] = the
+                // whole list, [1,2,3][item >= 2] = [2,3]).
+                var out = peg.GrowList(Value).init(self.alloc);
+                var any_null = false;
+                for (items) |elem| {
+                    var e2 = try env.with(self.alloc, "item", elem);
+                    if (elem == .context) {
+                        for (elem.context) |entry| {
+                            e2 = try e2.with(self.alloc, entry.key, entry.value);
+                        }
+                    }
+                    const t = try self.eval(ix.idx, e2);
+                    if (t == .bool_v) {
+                        if (t.bool_v) try out.append(elem);
+                    } else {
+                        any_null = true;
+                    }
+                }
+                if (out.len == 0 and any_null) return .null_v;
+                return .{ .list = out.slice() };
             },
 
             .call => |c| {
@@ -324,24 +339,7 @@ pub const Interp = struct {
                 const list_v = try self.eval(fe.list, env);
                 if (list_v != .list) return .null_v;
                 var out = peg.GrowList(Value).init(self.alloc);
-                // Additional bindings nest (cartesian product, innermost
-                // variable varies fastest).
-                if (fe.more.len == 0) {
-                    for (list_v.list) |item| {
-                        const item_env = try env.with(self.alloc, fe.var_name, item);
-                        try out.append(try self.eval(fe.body, item_env));
-                    }
-                    return .{ .list = out.slice() };
-                }
-                const Bind = ForBind;
-                var binds = peg.GrowList(Bind).init(self.alloc);
-                try binds.append(.{ .name = fe.var_name, .items = list_v.list });
-                for (fe.more) |m| {
-                    const mv = try self.eval(m.list, env);
-                    if (mv != .list) return .null_v;
-                    try binds.append(.{ .name = m.var_name, .items = mv.list });
-                }
-                try self.evalForNested(fe.body, binds.slice(), 0, env, &out);
+                try self.evalForLoop(&fe, 0, list_v, env, &out);
                 return .{ .list = out.slice() };
             },
 
@@ -510,23 +508,29 @@ pub const Interp = struct {
         }
     }
 
-    /// Recursive cartesian-product evaluation for multi-binding for
-    /// expressions (`for i in xs, j in ys return ...`).
-    fn evalForNested(
+    /// Recursive evaluation of (possibly multi-binding) for loops.
+    /// Binding lists evaluate lazily in the scope of the outer bindings
+    /// (`for x in xss, y in x return ...`); each iteration binds the
+    /// loop variable plus `partial` — the list of results so far.
+    fn evalForLoop(
         self: *Interp,
-        body: *const ast.Node,
-        binds: []const ForBind,
+        fe: *const ast.ForExpr,
         depth: usize,
+        lv: Value,
         env: Env,
         out: *peg.GrowList(Value),
     ) EvalError!void {
-        if (depth == binds.len) {
-            try out.append(try self.eval(body, env));
-            return;
-        }
-        for (binds[depth].items) |item| {
-            const e = try env.with(self.alloc, binds[depth].name, item);
-            try self.evalForNested(body, binds, depth + 1, e, out);
+        const name = if (depth == 0) fe.var_name else fe.more[depth - 1].var_name;
+        for (lv.list) |item| {
+            var e2 = try env.with(self.alloc, name, item);
+            e2 = try e2.with(self.alloc, "partial", .{ .list = out.slice() });
+            if (depth < fe.more.len) {
+                const inner = try self.eval(fe.more[depth].list, e2);
+                if (inner != .list) continue;
+                try self.evalForLoop(fe, depth + 1, inner, e2, out);
+            } else {
+                try out.append(try self.eval(fe.body, e2));
+            }
         }
     }
 

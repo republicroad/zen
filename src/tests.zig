@@ -481,9 +481,11 @@ test "M7 DMN indexing semantics" {
         .{ .src = "[1,2,3][-3]", .want = "1" },
         .{ .src = "[1,2,3][0]", .want = "null" },
         .{ .src = "[1,2,3][-4]", .want = "null" },
-        // Boolean indexes: true = first, false = last.
-        .{ .src = "[1,2,3][true]", .want = "1" },
-        .{ .src = "[1,2,3][false]", .want = "3" },
+        // Boolean indexes are filters: true = all elements, false = none.
+        .{ .src = "[1,2,3][true]", .want = "[1, 2, 3]" },
+        .{ .src = "[1,2,3][false]", .want = "[]" },
+        .{ .src = "[1,2,3][item >= 2]", .want = "[2, 3]" },
+        .{ .src = "true[true]", .want = "[true]" },
         // A non-list operand acts as a one-element list.
         .{ .src = "true[1]", .want = "true" },
         .{ .src = "100[1]", .want = "100" },

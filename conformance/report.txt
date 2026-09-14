@@ -1,4 +1,4 @@
-total: 3211  passed: 2712  failed: 499  conformance: 84.5%
+total: 3211  passed: 2731  failed: 480  conformance: 85.1%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -221,16 +221,13 @@ FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 FAIL 0021-singleton-list#decision2: expr=sublist(Employees, 2, 1)
   got: ["John"]
   want (feel): "John"
-FAIL 0021-singleton-list#decision3: expr=Employees[item = "Bob"]
-  got: "Zack"
-  want (feel): ["Bob"]
 FAIL 0021-singleton-list#decision4: expr=Employees[item = "Bob"]
-  got: "Zack"
+  got: ["Bob"]
   want (feel): "Bob"
 FAIL 0021-singleton-list#decision5: expr=upper case( Employees[item = "Bob"] )
-  got: "ZACK"
+  got: null
   want (feel): "BOB"
-  0021-singleton-list: 1/5
+  0021-singleton-list: 2/5
 FAIL 0031-user-defined-functions#fn invocation positional parameters: expr={sumResult: fn library.sumFn(inputA,inputB), multiplicationResultPositional: fn library.multiplyFn(inputA,inputB), divisionResultPositional: fn library.divideFn(inputA, inputB)}
   got: <error>
   want (feel): {sumResult: 15, divisionResultPositional: 2, multiplicationResultPositional: 50}
@@ -467,67 +464,19 @@ FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
   got: <error>
   want (feel): true
   0068-feel-equality: 107/128
-FAIL 0069-feel-list#decision009: expr=[1,2,3][true]
-  got: 1
-  want (feel): [1, 2, 3]
-FAIL 0069-feel-list#decision010: expr=[1,2,3][false]
-  got: 3
-  want (feel): []
-FAIL 0069-feel-list#decision011: expr=[1,2,3][item >= 2]
-  got: null
-  want (feel): [2, 3]
-FAIL 0069-feel-list#decision012: expr=true[true]
-  got: true
-  want (feel): [true]
-FAIL 0069-feel-list#decision013: expr=true[false]
-  got: true
-  want (feel): []
-FAIL 0069-feel-list#decision014: expr=100[true]
-  got: 100
-  want (feel): [100]
-FAIL 0069-feel-list#decision015: expr=100[false]
-  got: 100
-  want (feel): []
-FAIL 0069-feel-list#decision016: expr="foo"[true]
-  got: "foo"
-  want (feel): ["foo"]
-FAIL 0069-feel-list#decision017: expr="foo"[false]
-  got: "foo"
-  want (feel): []
-FAIL 0069-feel-list#decision024: expr=[{a: 1}, {a: 2}, {a: 3}][item.a >= 2]
-  got: null
-  want (feel): [{a: 2}, {a: 3}]
-FAIL 0069-feel-list#decision025: expr=[{a: 1}, {a: 2}, {a: 3}][a >= 2]
-  got: null
-  want (feel): [{a: 2}, {a: 3}]
-FAIL 0069-feel-list#decision026: expr=[{item: 1}, {item: 2}, {item: 3}][item >= 2]
-  got: null
-  want (feel): [{item: 2}, {item: 3}]
-FAIL 0069-feel-list#decision027: expr=[ 1, 2, 3, 4 ][ item > 2 ]
-  got: null
-  want (feel): [3, 4]
-FAIL 0069-feel-list#decision028: expr=[ { x: 1, y: 2 }, { x: 2, y: 3 } ][ x = 1 ]
-  got: {x: 2, y: 3}
-  want (feel): [{x: 1, y: 2}]
-FAIL 0069-feel-list#decision029: expr=[ { x: 1, y: 2 }, { x: null, y: 3 } ][ x < 2 ]
-  got: null
-  want (feel): [{x: 1, y: 2}]
 FAIL 0069-feel-list#decision030: expr=[ { x: 1, y: 2 }, { x: 2, y: 3 } ].y
   got: null
   want (feel): [2, 3]
 FAIL 0069-feel-list#decision031: expr=[ { x: 1 } ][ y > 1 ]
   got: null
   want (feel): []
-FAIL 0069-feel-list#decision032: expr=[ { x: 1 }, { y: 2 } ][ y > 1 ]
-  got: null
-  want (feel): [{y: 2}]
 FAIL 0069-feel-list#decision033: expr=[ { x: 1 } ].y
   got: null
   want (feel): [null]
 FAIL 0069-feel-list#decision034: expr=[ { x: 1 }, { y: 2 } ].y
   got: null
   want (feel): [null, 2]
-  0069-feel-list: 15/35
+  0069-feel-list: 31/35
   0071-feel-between: 38/38
 FAIL 0072-feel-in#list_014_b: expr=[1,2,3] in ([[1,2,3,4]], [[1,2,3]])
   got: false
@@ -692,15 +641,9 @@ FAIL 0083-feel-unicode#substring_004: expr=substring("\U01F40Efoo", 2) = "foo"
   got: <error>
   want (feel): true
   0083-feel-unicode: 2/17
-FAIL 0084-feel-for-loops#decision_013: expr=for i in 0..4 return if i = 0 then 1 else i * partial[-1]
-  got: [1, null, null, null, null]
-  want (feel): [1, 1, 2, 6, 24]
 FAIL 0084-feel-for-loops#decision_014: expr=for i in days in weekend return if i = "sunday" then true else false
   got: null
   want (feel): [false, true]
-FAIL 0084-feel-for-loops#decision_015: expr=for x in [ [1,2], [3,4] ], y in x return y
-  got: null
-  want (feel): [1, 2, 3, 4]
 FAIL 0084-feel-for-loops#decision_017: expr=for i in @"1980-01-01"..@"1980-01-03" return i
   got: null
   want (feel): [@"1980-01-01", @"1980-01-02", @"1980-01-03"]
@@ -713,7 +656,7 @@ FAIL 0084-feel-for-loops#decision_023: expr=for i in [1..2] return i
 FAIL 0084-feel-for-loops#decision_024: expr=for i in [@"1980-01-01"..@"1980-01-03"] return i
   got: [null]
   want (feel): null
-  0084-feel-for-loops: 19/26
+  0084-feel-for-loops: 21/26
 FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
   got: <error>
   want (feel): "foo"

@@ -1,4 +1,4 @@
-total: 3211  passed: 2820  failed: 391  conformance: 87.8%
+total: 3211  passed: 2853  failed: 358  conformance: 88.9%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -11,13 +11,7 @@ FAIL 0001-filter#filter01: expr=Employees[dept=20].name
 FAIL 0002-string-functions#Basic: expr={startsWithX: starts with(A,"x"), startsWithB: starts with(A,B), endsWithX: ends with(A,"x"), endsWithB: ends with(A,B), containsX: contains(A,"x"), containsB: contains(A,B), substringC1: substring(A,NumC,1), stringlength: string length(A), uppercase: upper case(A), lowercase: lower case(B), substringBeforeB: substring before(A,B), substringAfterB: substring after(A,B)}
   got: {startsWithX: false, startsWithB: false, endsWithX: false, endsWithB: true, containsX: false, containsB: true, substringC1: "a", stringlength: null, uppercase: null, lowercase: null, substringBeforeB: "b", substringAfterB: "nana"}
   want (feel): {startsWithX: false, startsWithB: false, endsWithX: false, endsWithB: true, containsX: false, containsB: true, substringC1: "a", stringlength: 6, uppercase: "BANANA", lowercase: "a", substringBeforeB: "b", substringAfterB: "nana"}
-FAIL 0002-string-functions#Matches: expr=matches(A,"[a-z]{3}")
-  got: false
-  want (feel): true
-FAIL 0002-string-functions#Replace: expr={Aao: replace(A,"a","o"), AanplusStarstar: replace(A,"(an)+", "**"), encloseVowels: replace(A,"[aeiouy]","[$0]")}
-  got: {Aao: "bonono", AanplusStarstar: "banana", encloseVowels: "banana"}
-  want (feel): {Aao: "bonono", AanplusStarstar: "b**a", encloseVowels: "b[a]n[a]n[a]"}
-  0002-string-functions: 1/4
+  0002-string-functions: 3/4
 FAIL 0003-iteration#MonthlyPayment: expr=for i in Loans return PMT2(i)
   got: null
   want (feel): [966.396742204988, 376.509070632494]
@@ -894,70 +888,13 @@ FAIL 1106-feel-lower-case-function#feel-lower-case-function_008_9913ad454f: expr
   1106-feel-lower-case-function: 8/9
   1107-feel-substring-before-function: 9/9
   1108-feel-substring-after-function: 10/10
-FAIL 1109-feel-replace-function#feel-replace-function_001_7637e5a8ed: expr=replace("abcd","(ab)|(a)", "[1=$1][2=$2]")
-  got: "abcd"
-  want (feel): "[1=ab][2=]cd"
-FAIL 1109-feel-replace-function#feel-replace-function_003_bf7aa95050: expr=replace("a","[a-z]","#")
-  got: "a"
-  want (feel): "#"
-FAIL 1109-feel-replace-function#feel-replace-function_006_9cd005d2e2: expr=replace("foobar","^fo*b*","#")
-  got: "foobar"
-  want (feel): "#ar"
-FAIL 1109-feel-replace-function#feel-replace-function_009_b1e4220bc9: expr=replace("abracadabra","a.*a","*")
-  got: "abracadabra"
-  want (feel): "*"
-FAIL 1109-feel-replace-function#feel-replace-function_010_cd4e7a6d9f: expr=replace("abracadabra","a.*?a","*")
-  got: "abracadabra"
-  want (feel): "*c*bra"
-FAIL 1109-feel-replace-function#feel-replace-function_012_b0cf9e6723: expr=replace("abracadabra","a(.)","a$1$1")
-  got: "abracadabra"
-  want (feel): "abbraccaddabbra"
-FAIL 1109-feel-replace-function#feel-replace-function_013_f669d03fa9: expr=replace("AAAA","A+","b")
-  got: "AAAA"
-  want (feel): "b"
-FAIL 1109-feel-replace-function#feel-replace-function_014_cea33baeee: expr=replace("AAAA","A+?","b")
-  got: "AAAA"
-  want (feel): "bbbb"
-FAIL 1109-feel-replace-function#feel-replace-function_015_57ce78ec8a: expr=replace("darted","^(.*?)d(.*)$","$1c$2")
-  got: "darted"
-  want (feel): "carted"
-FAIL 1109-feel-replace-function#feel-replace-function_016_1c38095f50: expr=replace("reluctant","r.*?t","X")
-  got: "reluctant"
-  want (feel): "Xant"
 FAIL 1109-feel-replace-function#feel-replace-function_017_b9c3c03b87: expr=replace("0123456789","(\d{3})(\d{3})(\d{4})","($1) $2-$3")
   got: <error>
   want (feel): "(012) 345-6789"
-FAIL 1109-feel-replace-function#feel-replace-function_018_aba3349043: expr=replace("facetiously","[iouy]","[$0]")
-  got: "facetiously"
-  want (feel): "facet[i][o][u]sl[y]"
-FAIL 1109-feel-replace-function#feel-replace-function_019_6ef91033ad: expr=replace("abc","[a-z]","#","")
-  got: "abc"
-  want (feel): "###"
-FAIL 1109-feel-replace-function#feel-replace-function_020_52d93a8851: expr=replace("a.b.c.","[a-z]","#","s")
-  got: "a.b.c."
-  want (feel): "#.#.#."
-FAIL 1109-feel-replace-function#feel-replace-function_021_e33828e3da: expr=replace("abc","[A-Z]","#","i")
-  got: "abc"
-  want (feel): "###"
-FAIL 1109-feel-replace-function#feel-replace-function_022_bd75fac0bd: expr=replace("abc","[a-z]","#","s")
-  got: "abc"
-  want (feel): "###"
 FAIL 1109-feel-replace-function#feel-replace-function_023_5c337d3725: expr=replace("a b c d ","[a-z]","#","x")
-  got: "a b c d "
+  got: "# # # # "
   want (feel): "# # # #"
-FAIL 1109-feel-replace-function#feel-replace-function_025_b7f9525875: expr=replace(input:"abc",pattern:"[a-z]",replacement:"#")
-  got: null
-  want (feel): "###"
-FAIL 1109-feel-replace-function#feel-replace-function_026_acb176590a: expr=replace(input:"abc",pattern:"[A-Z]",replacement:"#",flags:"")
-  got: null
-  want (feel): "abc"
-FAIL 1109-feel-replace-function#feel-replace-function_027_d8d25f40e5: expr=replace(input:"abc",pattern:"[A-Z]",replacement:"#",flags:"i")
-  got: null
-  want (feel): "###"
-FAIL 1109-feel-replace-function#feel-replace-function_028_96e8c698af: expr=replace(input:"abc",pattern:".^[d-z]*",replacement:"#",flags:"smix")
-  got: null
-  want (feel): "abc"
-  1109-feel-replace-function: 7/28
+  1109-feel-replace-function: 26/28
 FAIL 1110-feel-contains-function#feel-contains-function_009_c4b50ad623: expr=contains(string:"foobar",match:"bar")
   got: null
   want (feel): true
@@ -965,47 +902,14 @@ FAIL 1110-feel-contains-function#feel-contains-function_010_9ae03e0e59: expr=con
   got: null
   want (feel): true
   1110-feel-contains-function: 8/10
-FAIL 1111-feel-matches-function#fn-matches-27: expr=matches("\nabcd\ndefg\n", "^$", "m")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#fn-matches-28: expr=matches("abcd\n\ndefg\n ", "^$", "m")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#fn-matches-34: expr=matches("x[Y-z]", "X[y-Z]", "qi")
-  got: false
-  want (feel): true
 FAIL 1111-feel-matches-function#fn-matches-45: expr=matches("Mary\u000DJones", "Mary.Jones")
   got: <error>
   want (feel): false
-FAIL 1111-feel-matches-function#caselessmatch01: expr=matches("abc", "ABC", "i")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#caselessmatch02: expr=matches("abZ", "[A-Z]*", "i")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#caselessmatch03: expr=matches("abZ", "[a-z]*", "i")
-  got: false
-  want (feel): true
 FAIL 1111-feel-matches-function#caselessmatch07: expr=matches("\u212A", "k", "i")
   got: <error>
   want (feel): true
-FAIL 1111-feel-matches-function#caselessmatch08: expr=matches("x", "[A-Z-[OI]]", "i")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#caselessmatch09: expr=matches("X", "[A-Z-[OI]]", "i")
-  got: false
-  want (feel): true
 FAIL 1111-feel-matches-function#K2-MatchesFunc-1: expr=matches("hello world", "hello\ sworld", "x")
   got: <error>
-  want (feel): true
-FAIL 1111-feel-matches-function#K2-MatchesFunc-2: expr=matches("hello world", " hello[ ]world", "x")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#K2-MatchesFunc-3: expr=matches("hello world", "hello[ ]world ", "x")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#K2-MatchesFunc-4: expr=matches("hello world", "he ll o[ ]worl d", "x")
-  got: false
   want (feel): true
 FAIL 1111-feel-matches-function#K2-MatchesFunc-5: expr=matches("hello world", "\p{ IsBasicLatin}+", "x")
   got: <error>
@@ -1013,13 +917,10 @@ FAIL 1111-feel-matches-function#K2-MatchesFunc-5: expr=matches("hello world", "\
 FAIL 1111-feel-matches-function#K2-MatchesFunc-6: expr=matches("hello world", "\p{ I s B a s i c L a t i n }+", "x")
   got: <error>
   want (feel): true
-FAIL 1111-feel-matches-function#K2-MatchesFunc-15: expr=[matches("a", "a[^b]"), matches("a ", "a[^b]")]
-  got: [false, false]
-  want (feel): [false, true]
 FAIL 1111-feel-matches-function#K2-MatchesFunc-17: expr=matches("aA", "(a)\1", "i")
   got: <error>
   want (feel): true
-  1111-feel-matches-function: 26/44
+  1111-feel-matches-function: 38/44
 FAIL 1115-feel-date-function#feel-date-function_024_3cb98a2bb8: expr=date(date("2017-10-11"))
   got: null
   want (feel): @"2017-10-11"

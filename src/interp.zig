@@ -12,6 +12,7 @@ const num = @import("num.zig");
 const peg = @import("peg.zig");
 const parser = @import("parser.zig");
 const temporal = @import("temporal.zig");
+const regex = @import("regex.zig");
 const value = @import("value.zig");
 
 pub const Env = envmod.Env;
@@ -750,26 +751,53 @@ pub const Interp = struct {
         if ((std.mem.eql(u8, name, "replace") and (args.len == 3 or args.len == 4)) and
             args[0] == .string and args[1] == .string and args[2] == .string)
         {
-            // D6 literal mode: pattern matched literally (flags ignored).
-            const s = args[0].string;
-            const pat = args[1].string;
-            const repl = args[2].string;
-            if (pat.len == 0) return .null_v;
-            var out = peg.GrowList(u8).init(self.alloc);
-            var start: usize = 0;
-            while (std.mem.indexOfPos(u8, s, start, pat)) |idx| {
-                try out.appendSlice(s[start..idx]);
-                try out.appendSlice(repl);
-                start = idx + pat.len;
+            // XPath replace: all non-overlapping matches, `$0..$9` refs.
+            var f = regex.Flags{};
+            if (args.len == 4) {
+                switch (args[3]) {
+                    .null_v => {},
+                    .string => |fs| f = regex.parseFlags(fs) orelse return .null_v,
+                    else => return .null_v,
+                }
             }
-            try out.appendSlice(s[start..]);
+            var rx = regex.Regex.compile(self.alloc, args[1].string, f) catch return .null_v;
+            const s = args[0].string;
+            var out = peg.GrowList(u8).init(self.alloc);
+            var pos: usize = 0;
+            while (pos <= s.len) {
+                const m = regex.search(self.alloc, &rx, s, pos) orelse break;
+                try out.appendSlice(s[pos..m.start]);
+                try appendReplacement(&out, args[2].string, m.caps, s);
+                if (m.end > m.start) {
+                    pos = m.end;
+                } else {
+                    // Zero-width match: copy one code point, advance.
+                    if (m.start < s.len) {
+                        const n = regex.utf8Len(s[m.start]);
+                        try out.appendSlice(s[m.start .. m.start + n]);
+                        pos = m.start + n;
+                    } else {
+                        pos = m.start + 1;
+                    }
+                }
+            }
+            if (pos <= s.len) try out.appendSlice(s[@min(pos, s.len)..]);
             return .{ .string = out.slice() };
         }
         if (std.mem.eql(u8, name, "matches") and (args.len == 2 or args.len == 3) and
             args[0] == .string and args[1] == .string)
         {
-            // D6 literal mode: the pattern is matched literally.
-            return .{ .bool_v = std.mem.indexOf(u8, args[0].string, args[1].string) != null };
+            var f = regex.Flags{};
+            if (args.len == 3) {
+                switch (args[2]) {
+                    .null_v => {},
+                    .string => |fs| f = regex.parseFlags(fs) orelse return .null_v,
+                    else => return .null_v,
+                }
+            }
+            var rx = regex.Regex.compile(self.alloc, args[1].string, f) catch return .null_v;
+            const m = regex.search(self.alloc, &rx, args[0].string, 0);
+            return .{ .bool_v = m != null };
         }
 
         // ---- temporal constructors ----
@@ -1452,6 +1480,8 @@ const builtin_param_table = [_]struct { name: []const u8, params: []const []cons
     .{ .name = "endswith", .params = &.{ "string", "suffix" } },
     .{ .name = "split", .params = &.{ "string", "delimiter" } },
     .{ .name = "stringjoin", .params = &.{ "list", "delimiter" } },
+    .{ .name = "matches", .params = &.{ "input", "pattern", "flags" } },
+    .{ .name = "replace", .params = &.{ "input", "pattern", "replacement", "flags" } },
     .{ .name = "date", .params = &.{ "from", "year", "month", "day" } },
     .{ .name = "time", .params = &.{ "from", "hour", "minute", "second", "offset" } },
     .{ .name = "dateandtime", .params = &.{ "from", "date", "time" } },
@@ -1531,6 +1561,33 @@ fn mapNamedToSlots(
         slots[pos_idx] = arg_values[vi];
     }
     return slots;
+}
+
+/// Expands `$0..$9` capture references in a `replace` replacement string.
+fn appendReplacement(
+    out: *peg.GrowList(u8),
+    repl: []const u8,
+    caps: []?usize,
+    s: []const u8,
+) !void {
+    var i: usize = 0;
+    while (i < repl.len) {
+        if (repl[i] == '$' and i + 1 < repl.len and std.ascii.isDigit(repl[i + 1])) {
+            const gidx: usize = repl[i + 1] - '0';
+            i += 2;
+            const slot = gidx * 2;
+            if (slot + 1 < caps.len) {
+                if (caps[slot]) |st| {
+                    if (caps[slot + 1]) |en| {
+                        if (en >= st and en <= s.len) try out.appendSlice(s[st..en]);
+                    }
+                }
+            }
+            continue;
+        }
+        try out.append(repl[i]);
+        i += 1;
+    }
 }
 
 fn evalOne(alloc: std.mem.Allocator, src: []const u8) ![]const u8 {

@@ -194,16 +194,22 @@ pub const Lexer = struct {
                 if (self.eof()) return self.fail("unterminated escape");
                 const esc = self.src[self.pos];
                 self.pos += 1;
-                const decoded: u8 = switch (esc) {
-                    'n' => '\n',
-                    'r' => '\r',
-                    't' => '\t',
-                    '\\' => '\\',
-                    '"' => '"',
-                    '\'' => '\'',
-                    else => return self.fail("invalid escape"),
-                };
-                try buf.append(decoded);
+                switch (esc) {
+                    'n' => try buf.append('\n'),
+                    'r' => try buf.append('\r'),
+                    't' => try buf.append('\t'),
+                    '\\' => try buf.append('\\'),
+                    '"' => try buf.append('"'),
+                    '\'' => try buf.append('\''),
+                    else => {
+                        // Unknown escapes pass through verbatim: the TCK
+                        // carries regex patterns like "\\d{3}" in FEEL
+                        // strings, which must reach the regex engine
+                        // with the backslash intact.
+                        try buf.append('\\');
+                        try buf.append(esc);
+                    },
+                }
                 continue;
             }
             try buf.append(c);

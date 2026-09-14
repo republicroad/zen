@@ -253,6 +253,36 @@ pub const Interp = struct {
 
             .nav => |nv| {
                 const base = try self.eval(nv.base, env);
+                // Range components: .start .end .start included .end included.
+                if (base == .range) {
+                    const r = base.range;
+                    if (std.mem.eql(u8, nv.key, "start")) return r.start;
+                    if (std.mem.eql(u8, nv.key, "end")) return r.end;
+                    if (std.mem.eql(u8, nv.key, "start included")) {
+                        return .{ .bool_v = !r.open_start };
+                    }
+                    if (std.mem.eql(u8, nv.key, "end included")) {
+                        return .{ .bool_v = !r.open_end };
+                    }
+                    return .null_v;
+                }
+                // List of contexts: project the key over the elements
+                // ([{x:1},{x:2}].x = [1, 2]; missing keys yield null).
+                if (base == .list) {
+                    var out = peg.GrowList(Value).init(self.alloc);
+                    for (base.list) |elem| {
+                        if (elem == .context) {
+                            var got: ?Value = null;
+                            for (elem.context) |e| {
+                                if (std.mem.eql(u8, e.key, nv.key)) got = e.value;
+                            }
+                            try out.append(got orelse .null_v);
+                        } else {
+                            try out.append(.null_v);
+                        }
+                    }
+                    return .{ .list = out.slice() };
+                }
                 if (base != .context) {
                     // Temporal component attributes: .year .month .day
                     // .weekday .hour .minute .second .years .months .days
@@ -261,6 +291,14 @@ pub const Interp = struct {
                         if (std.mem.eql(u8, nv.key, "time offset")) {
                             const nanos = temporal.timeOffsetNanos(tv) orelse return .null_v;
                             return .{ .duration_dt = .{ .total_nanos = nanos } };
+                        }
+                        if (std.mem.eql(u8, nv.key, "timezone") or std.mem.eql(u8, nv.key, "time zone")) {
+                            const zone: ?[]const u8 = switch (tv) {
+                                .time => |t| if (t.zone.len > 0) t.zone else null,
+                                .datetime => |dt| if (dt.zone.len > 0) dt.zone else null,
+                                else => null,
+                            };
+                            return if (zone) |z| .{ .string = z } else .null_v;
                         }
                         const n = temporal.getAttr(tv, nv.key) orelse return .null_v;
                         return .{ .number = num.Impl.fromI64(n) };
@@ -296,9 +334,9 @@ pub const Interp = struct {
                 // Otherwise: a filter. The index expression evaluates per
                 // element with `item` (and the element's entries) in scope;
                 // truthy results collect into a list ([1,2,3][true] = the
-                // whole list, [1,2,3][item >= 2] = [2,3]).
+                // whole list, [1,2,3][item >= 2] = [2,3]). Non-boolean
+                // results exclude the element (no null propagation).
                 var out = peg.GrowList(Value).init(self.alloc);
-                var any_null = false;
                 for (items) |elem| {
                     var e2 = try env.with(self.alloc, "item", elem);
                     if (elem == .context) {
@@ -307,13 +345,8 @@ pub const Interp = struct {
                         }
                     }
                     const t = try self.eval(ix.idx, e2);
-                    if (t == .bool_v) {
-                        if (t.bool_v) try out.append(elem);
-                    } else {
-                        any_null = true;
-                    }
+                    if (t == .bool_v and t.bool_v) try out.append(elem);
                 }
-                if (out.len == 0 and any_null) return .null_v;
                 return .{ .list = out.slice() };
             },
 
@@ -1275,7 +1308,14 @@ pub const Interp = struct {
             const fc = temporal.civilFromDays(fd.days);
             const tc = temporal.civilFromDays(td.days);
             var months: i64 = (tc.y - fc.y) * 12 + (tc.m - fc.m);
-            if (tc.d < fc.d) months -= 1;
+            // Truncate toward zero: anchor = from + months; when the day
+            // remainder points opposite the duration, drop one month.
+            // (TCK: 2013-08-24 / 2011-12-22 is -P1Y8M, not -P1Y9M.)
+            if (temporal.add(.{ .date = fd }, .{ .ym = .{ .months = months } })) |anchor| {
+                const rem: i64 = td.days - anchor.date.days;
+                if (months > 0 and rem < 0) months -= 1;
+                if (months < 0 and rem > 0) months += 1;
+            }
             return .{ .duration_ym = .{ .months = months } };
         }
         if ((std.mem.eql(u8, name, "dayofyear") or std.mem.eql(u8, name, "dayofweek") or

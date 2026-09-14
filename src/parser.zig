@@ -884,6 +884,31 @@ pub const Parser = struct {
             .lparen => {
                 const start_pos = self.pos;
                 self.pos += 1;
+                // `(<10)` / `(<=10)` / `(>1)` / `(>=1)` — open-ended range
+                // literals with a comparison-prefix bound.
+                if (self.atKind(.lt) or self.atKind(.lte) or self.atKind(.gt) or self.atKind(.gte)) {
+                    // `<` / `>` make the bound exclusive; `<=` / `>=` keep
+                    // it included.
+                    const open_end = self.atKind(.lt);
+                    self.pos += 1;
+                    const bound = (try self.rule(.additive)) orelse {
+                        self.fail("expected range bound");
+                        self.pos = start_pos;
+                        return null;
+                    };
+                    if (!self.eatKind(.rparen)) {
+                        self.fail("expected ')'");
+                        self.pos = start_pos;
+                        return null;
+                    }
+                    const null_node = try self.mkNode(bound.span.start, .{ .null_lit = {} });
+                    return self.mkNode(start_pos, .{ .interval = .{
+                        .start = null_node,
+                        .end = bound,
+                        .open_start = true,
+                        .open_end = open_end,
+                    } });
+                }
                 const inner = (try self.rule(.expression)) orelse {
                     self.fail("expected expression");
                     self.pos = start_pos;

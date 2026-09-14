@@ -535,6 +535,34 @@ test "M7 membership option forms" {
     }, .{});
 }
 
+test "M8-D misc semantics" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Regex patterns survive FEEL string escapes.
+        .{ .src = "replace(\"0123456789\",\"(\\d{3})(\\d{3})(\\d{4})\",\"($1) $2-$3\")", .want = "\"(012) 345-6789\"" },
+        // ym duration truncates toward zero in both directions.
+        .{ .src = "years and months duration(date(\"2013-08-24\"),date(\"2011-12-22\"))", .want = "-P1Y8M" },
+        .{ .src = "years and months duration(date(\"2024-01-15\"), date(\"2024-03-01\"))", .want = "P1M" },
+        // List path projection; missing keys yield null elements.
+        .{ .src = "[ { x: 1, y: 2 }, { x: 2, y: 3 } ].y", .want = "[2, 3]" },
+        .{ .src = "[ { x: 1 } ].y", .want = "[null]" },
+        // Filters exclude non-boolean results instead of null-propagating.
+        .{ .src = "[ { x: 1 } ][ y > 1 ]", .want = "[]" },
+        // Range component properties.
+        .{ .src = "[1..10].start", .want = "1" },
+        .{ .src = "(1..10].start included", .want = "false" },
+        .{ .src = "(<10).end", .want = "10" },
+        .{ .src = "(<10).end included", .want = "false" },
+        .{ .src = "(<=10).end included", .want = "true" },
+        .{ .src = "5 in (<=5)", .want = "true" },
+        .{ .src = "6 in (<10)", .want = "true" },
+        // Timezone property.
+        .{ .src = "date and time(\"2018-12-10T10:30:00@Etc/UTC\").timezone", .want = "\"Etc/UTC\"" },
+        .{ .src = "time(\"10:30:00\").timezone", .want = "null" },
+    }, .{});
+}
+
 test "M8-C ranges and instance of" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

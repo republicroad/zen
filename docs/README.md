@@ -14,7 +14,7 @@
 | [feel-m63-continued.md](feel-m63-continued.md) | M6.3 续轮：component-aware expected 提取修复（~100 用例）、空 expr 跳过、date and time date-only 重载、context 多词 key、列表过滤语法，估时 7.5 天 |
 | [feel-m63-exec.md](feel-m63-exec.md) | M6.3 精确执行计划：基于 1201 个失败用例的子类归因（context 传播 125、duration 44、in 比较形式 28、equality 47、for-loops 17），四批次修复目标 75.4% |
 | [feel-m7-plan.md](feel-m7-plan.md) | M7 执行计划（已完成）：corpus 提取失配取证（`<list>/<component>` 值不支持导致错位配对，67.2% 为低估值）、tck2json 重写、datetime/in/迭代补全，实测 67.2% → 85.1% |
-| [feel-m8-plan.md](feel-m8-plan.md) | M8 规划：剩余 480 失败构成取证（命名时区占 146 为最大单项，D2 决策点重议）、最小时区表、regex 引擎、Range 一等值与 `instance of`、杂项语义，目标 ~92% |
+| [feel-m8-plan.md](feel-m8-plan.md) | M8 执行计划（已完成）：最小时区表（EU/AU DST + 历史覆盖项）、自研 XPath regex 引擎、Range 一等值与 `instance of`、杂项语义，实测 85.1% → 91.0%；剩余 290 失败构成与天花板分析 |
 | [closures-in-host-languages.md](closures-in-host-languages.md) | 为 DSL 实现闭包时 Zig / Rust / Go / Java 各自的重难点：四种打法（原生直捕 / trait object / closure as data / 消函数化）、对比总表、现实印证（zen 假闭包与 expr 字节码谓词的原因） |
 | [closures-at-runtime.md](closures-at-runtime.md) | 主流语言运行时闭包的字节码与汇编机制：V8 context、Lua open/closed upvalue、CPython cell、C# display class、Java invokedynamic、GHC 极端形态、汇编层五种形状总表、映射回表达式引擎 |
 | [closures-in-c-cpp-ts.md](closures-in-c-cpp-ts.md) | C / C++ / TS 闭包实现：C 的三条手搓路线（ctx 参数约定、Apple Blocks、GCC 栈蹦床）、C++ 编译期 flat closure 与 `std::function` 类型擦除、TS 的降级闭包变换（`_this` 捕获、`_loop` 辅助函数、async 状态机） |

@@ -50,6 +50,9 @@ pub const EvalError = error{
     UnknownFunction,
 };
 
+/// One loop binding for `for ... in ...` (multi-binding cartesian form).
+const ForBind = struct { name: []const u8, items: []const Value };
+
 pub const Interp = struct {
     alloc: std.mem.Allocator,
     max_depth: u32 = 128,
@@ -210,6 +213,26 @@ pub const Interp = struct {
 
             .interval => return .null_v, // only meaningful inside in-tests
             .cmp_test => return .null_v, // only meaningful inside in-tests
+            .named_arg => return .null_v, // unwrapped by call handling
+
+            .range => |r| {
+                // `lo..hi` → integer list, descending when lo > hi.
+                const lo_v = try self.eval(r.lo, env);
+                const hi_v = try self.eval(r.hi, env);
+                if (lo_v != .number or hi_v != .number) return .null_v;
+                const lo = num.Impl.toI64(lo_v.number) orelse return .null_v;
+                const hi = num.Impl.toI64(hi_v.number) orelse return .null_v;
+                var out = peg.GrowList(Value).init(self.alloc);
+                const step: i64 = if (lo <= hi) 1 else -1;
+                var v = lo;
+                while (true) {
+                    if (out.len > 1_000_000) return .null_v;
+                    try out.append(.{ .number = num.Impl.fromI64(v) });
+                    if (v == hi) break;
+                    v += step;
+                }
+                return .{ .list = out.slice() };
+            },
 
             .nav => |nv| {
                 const base = try self.eval(nv.base, env);
@@ -265,12 +288,34 @@ pub const Interp = struct {
                 const candidate = env.lookup(c.name);
                 if (candidate != null and candidate.? != .function) return .null_v;
 
+                var has_named = false;
+                for (c.args) |an| {
+                    if (an.kind == .named_arg) {
+                        has_named = true;
+                        break;
+                    }
+                }
+
                 var args = peg.GrowList(Value).init(self.alloc);
                 for (c.args) |arg_node| {
-                    try args.append(try self.eval(arg_node, env));
+                    const inner = if (arg_node.kind == .named_arg)
+                        arg_node.kind.named_arg.value
+                    else
+                        arg_node;
+                    try args.append(try self.eval(inner, env));
                 }
                 if (candidate) |fv| {
-                    if (fv == .function) return self.invoke(fv.function, args.slice());
+                    if (fv == .function) {
+                        if (has_named) {
+                            const positional = mapNamedToSlots(fv.function.params, c.args, args.slice(), self.alloc) orelse return .null_v;
+                            return self.invoke(fv.function, positional);
+                        }
+                        return self.invoke(fv.function, args.slice());
+                    }
+                }
+                if (has_named) {
+                    const positional = mapNamedToSlots(builtinParams(self.alloc, c.name), c.args, args.slice(), self.alloc) orelse return .null_v;
+                    return self.callBuiltin(c.name, positional);
                 }
                 return self.callBuiltin(c.name, args.slice());
             },
@@ -279,10 +324,24 @@ pub const Interp = struct {
                 const list_v = try self.eval(fe.list, env);
                 if (list_v != .list) return .null_v;
                 var out = peg.GrowList(Value).init(self.alloc);
-                for (list_v.list) |item| {
-                    const item_env = try env.with(self.alloc, fe.var_name, item);
-                    try out.append(try self.eval(fe.body, item_env));
+                // Additional bindings nest (cartesian product, innermost
+                // variable varies fastest).
+                if (fe.more.len == 0) {
+                    for (list_v.list) |item| {
+                        const item_env = try env.with(self.alloc, fe.var_name, item);
+                        try out.append(try self.eval(fe.body, item_env));
+                    }
+                    return .{ .list = out.slice() };
                 }
+                const Bind = ForBind;
+                var binds = peg.GrowList(Bind).init(self.alloc);
+                try binds.append(.{ .name = fe.var_name, .items = list_v.list });
+                for (fe.more) |m| {
+                    const mv = try self.eval(m.list, env);
+                    if (mv != .list) return .null_v;
+                    try binds.append(.{ .name = m.var_name, .items = mv.list });
+                }
+                try self.evalForNested(fe.body, binds.slice(), 0, env, &out);
                 return .{ .list = out.slice() };
             },
 
@@ -451,6 +510,26 @@ pub const Interp = struct {
         }
     }
 
+    /// Recursive cartesian-product evaluation for multi-binding for
+    /// expressions (`for i in xs, j in ys return ...`).
+    fn evalForNested(
+        self: *Interp,
+        body: *const ast.Node,
+        binds: []const ForBind,
+        depth: usize,
+        env: Env,
+        out: *peg.GrowList(Value),
+    ) EvalError!void {
+        if (depth == binds.len) {
+            try out.append(try self.eval(body, env));
+            return;
+        }
+        for (binds[depth].items) |item| {
+            const e = try env.with(self.alloc, binds[depth].name, item);
+            try self.evalForNested(body, binds, depth + 1, e, out);
+        }
+    }
+
     fn evalInInterval(self: *Interp, v: Value, iv: ast.Interval, env: Env) EvalError!?bool {
         const lo = try self.eval(iv.start, env);
         const hi = try self.eval(iv.end, env);
@@ -510,7 +589,10 @@ pub const Interp = struct {
         }
         if (is_rounding and args.len == 2 and args[0] == .number and args[1] == .number) {
             const scale = num.Impl.toI64(args[1].number) orelse return .null_v;
-            if (scale < -1000 or scale > 1000) return .null_v;
+            if (scale < -1000) return .null_v;
+            // A scale beyond our 34-digit precision leaves the value
+            // unchanged (round up(5.5, 6176) = 5.5).
+            if (scale > 34) return .{ .number = args[0].number };
             const sc: i32 = @intCast(scale);
             const x = args[0].number;
             if (std.mem.eql(u8, name, "floor")) return .{ .number = num.Impl.roundScale(x, .floor, sc) };
@@ -631,15 +713,17 @@ pub const Interp = struct {
         }
         if (std.mem.eql(u8, name, "stringjoin") and (args.len == 1 or args.len == 2) and args[0] == .list) {
             var delim: []const u8 = "";
-            if (args.len == 2) {
-                if (args[1] != .string) return .null_v;
+            if (args.len == 2 and args[1] == .string) {
                 delim = args[1].string;
             }
             var out = peg.GrowList(u8).init(self.alloc);
-            for (args[0].list, 0..) |item, idx| {
-                if (item != .string) return .null_v;
-                if (idx > 0) try out.appendSlice(delim);
+            var first = true;
+            for (args[0].list) |item| {
+                // Null delimiter joins with ""; null elements are skipped.
+                if (item != .string) continue;
+                if (!first) try out.appendSlice(delim);
                 try out.appendSlice(item.string);
+                first = false;
             }
             return .{ .string = out.slice() };
         }
@@ -971,31 +1055,34 @@ pub const Interp = struct {
             return .{ .list = out.slice() };
         }
         if (std.mem.eql(u8, name, "listreplace") and args.len == 3 and args[0] == .list) {
-            // (list, position, newItem) or (list, match-fn, newItem).
+            // (list, position, newItem) or (list, match-fn(item, newItem), newItem).
             if (args[1] == .number) {
                 const pos = num.Impl.toI64(args[1].number) orelse return .null_v;
-                if (pos < 1 or pos > @as(i64, @intCast(args[0].list.len))) return .null_v;
+                // Negative positions count from the end (like indexing).
+                const n: i64 = @intCast(args[0].list.len);
+                const target: i64 = if (pos < 0) n + pos + 1 else pos;
+                if (target < 1 or target > n) return .null_v;
                 var out = peg.GrowList(Value).init(self.alloc);
                 var p: i64 = 0;
                 for (args[0].list) |item| {
                     p += 1;
-                    if (p == pos) try out.append(args[2]) else try out.append(item);
+                    if (p == target) try out.append(args[2]) else try out.append(item);
                 }
                 return .{ .list = out.slice() };
             }
             if (args[1] == .function) {
-                var replaced = false;
                 var out = peg.GrowList(Value).init(self.alloc);
+                const two_param = args[1].function.params.len >= 2;
                 for (args[0].list) |item| {
-                    if (!replaced) {
-                        const t = value.isTruthyish(try self.invoke(args[1].function, &[_]Value{item}));
-                        if (t == true) {
-                            try out.append(args[2]);
-                            replaced = true;
-                            continue;
-                        }
+                    const t = if (two_param)
+                        value.isTruthyish(try self.invoke(args[1].function, &[_]Value{ item, args[2] }))
+                    else
+                        value.isTruthyish(try self.invoke(args[1].function, &[_]Value{item}));
+                    if (t == true) {
+                        try out.append(args[2]);
+                    } else {
+                        try out.append(item);
                     }
-                    try out.append(item);
                 }
                 return .{ .list = out.slice() };
             }
@@ -1094,17 +1181,22 @@ pub const Interp = struct {
         // ---- conversion + temporal extraction + is (batch D) ----
         if (std.mem.eql(u8, name, "number") and args.len >= 1 and args[0] == .string) {
             var text = args[0].string;
-            if (args.len == 3) {
-                if (args[1] != .string or args[2] != .string) return .null_v;
-                if (args[1].string.len != 1 or args[2].string.len != 1) return .null_v;
+            // number(from[, grouping separator][, decimal separator]);
+            // null separators mean "not used".
+            if (args.len >= 2 and args[1] == .string and args[1].string.len == 1) {
                 const g = args[1].string[0];
-                const dch = args[2].string[0];
                 var buf = peg.GrowList(u8).init(self.alloc);
                 for (text) |c| {
                     if (c == g) continue;
-                    try buf.append(if (c == dch) '.' else c);
+                    try buf.append(c);
                 }
                 text = buf.slice();
+            }
+            if (args.len >= 3 and args[2] == .string and args[2].string.len == 1) {
+                const dch = args[2].string[0];
+                var buf2 = peg.GrowList(u8).init(self.alloc);
+                for (text) |c| try buf2.append(if (c == dch) '.' else c);
+                text = buf2.slice();
             }
             return numResult(num.Impl.parse(text));
         }
@@ -1324,10 +1416,116 @@ test "core semantics table" {
     }
 }
 
+/// Parameter names (DMN built-ins) for named-argument calls, keyed by
+/// normalized name. Only names the TCK exercises with named args matter;
+/// unknown or variadic builtins have no entry (named call → null).
+const builtin_param_table = [_]struct { name: []const u8, params: []const []const u8 }{
+    .{ .name = "abs", .params = &.{ "n" } },
+    .{ .name = "modulo", .params = &.{ "dividend", "divisor" } },
+    .{ .name = "floor", .params = &.{ "n", "scale" } },
+    .{ .name = "ceiling", .params = &.{ "n", "scale" } },
+    .{ .name = "roundup", .params = &.{ "n", "scale" } },
+    .{ .name = "rounddown", .params = &.{ "n", "scale" } },
+    .{ .name = "roundhalfup", .params = &.{ "n", "scale" } },
+    .{ .name = "roundhalfdown", .params = &.{ "n", "scale" } },
+    .{ .name = "roundhalfeven", .params = &.{ "n", "scale" } },
+    .{ .name = "number", .params = &.{ "from", "grouping separator", "decimal separator" } },
+    .{ .name = "string", .params = &.{"from"} },
+    .{ .name = "stringlength", .params = &.{"string"} },
+    .{ .name = "uppercase", .params = &.{"string"} },
+    .{ .name = "lowercase", .params = &.{"string"} },
+    .{ .name = "substring", .params = &.{ "string", "start position", "length" } },
+    .{ .name = "substringbefore", .params = &.{ "string", "match" } },
+    .{ .name = "substringafter", .params = &.{ "string", "match" } },
+    .{ .name = "contains", .params = &.{ "string", "substring" } },
+    .{ .name = "startswith", .params = &.{ "string", "prefix" } },
+    .{ .name = "endswith", .params = &.{ "string", "suffix" } },
+    .{ .name = "split", .params = &.{ "string", "delimiter" } },
+    .{ .name = "stringjoin", .params = &.{ "list", "delimiter" } },
+    .{ .name = "date", .params = &.{ "from", "year", "month", "day" } },
+    .{ .name = "time", .params = &.{ "from", "hour", "minute", "second", "offset" } },
+    .{ .name = "dateandtime", .params = &.{ "from", "date", "time" } },
+    .{ .name = "duration", .params = &.{"from"} },
+    .{ .name = "dayofyear", .params = &.{"date"} },
+    .{ .name = "dayofweek", .params = &.{"date"} },
+    .{ .name = "monthofyear", .params = &.{"date"} },
+    .{ .name = "weekofyear", .params = &.{"date"} },
+    .{ .name = "listcontains", .params = &.{ "list", "element" } },
+    .{ .name = "count", .params = &.{"list"} },
+    .{ .name = "sum", .params = &.{"list"} },
+    .{ .name = "mean", .params = &.{"list"} },
+    .{ .name = "min", .params = &.{"list"} },
+    .{ .name = "max", .params = &.{"list"} },
+    .{ .name = "product", .params = &.{"list"} },
+    .{ .name = "median", .params = &.{"list"} },
+    .{ .name = "stddev", .params = &.{"list"} },
+    .{ .name = "mode", .params = &.{"list"} },
+    .{ .name = "all", .params = &.{"list"} },
+    .{ .name = "any", .params = &.{"list"} },
+    .{ .name = "indexof", .params = &.{ "list", "match" } },
+    .{ .name = "listreplace", .params = &.{ "list", "position", "newItem" } },
+    .{ .name = "contextput", .params = &.{ "context", "key", "value" } },
+    .{ .name = "contextmerge", .params = &.{"contexts"} },
+    .{ .name = "getvalue", .params = &.{ "context", "key" } },
+    .{ .name = "getentries", .params = &.{"context"} },
+    .{ .name = "is", .params = &.{ "value1", "value2" } },
+};
+
+fn builtinParams(alloc: std.mem.Allocator, raw_name: []const u8) []const []const u8 {
+    const name = parser.normalizeName(alloc, raw_name) catch return &[_][]const u8{};
+    for (builtin_param_table) |e| {
+        if (std.mem.eql(u8, e.name, name)) return e.params;
+    }
+    return &[_][]const u8{};
+}
+
+/// Maps call arguments (some possibly named) onto a parameter-name list.
+/// Named arguments claim their slot by name; positional arguments fill
+/// the remaining slots left to right. Returns null when a name is
+/// unknown or there are too many positional arguments.
+fn mapNamedToSlots(
+    param_names: []const []const u8,
+    arg_nodes: []const *ast.Node,
+    arg_values: []const Value,
+    alloc: std.mem.Allocator,
+) ?[]const Value {
+    if (param_names.len == 0) return null;
+    const slots = alloc.alloc(Value, param_names.len) catch return null;
+    const claimed = alloc.alloc(bool, param_names.len) catch return null;
+    @memset(slots, Value{ .null_v = {} });
+    @memset(claimed, false);
+
+    var named_idx: usize = 0;
+    for (arg_nodes) |an| {
+        if (an.kind != .named_arg) continue;
+        var found = false;
+        for (param_names, 0..) |pn, i| {
+            if (std.ascii.eqlIgnoreCase(pn, an.kind.named_arg.key)) {
+                claimed[i] = true;
+                slots[i] = arg_values[named_idx];
+                found = true;
+                break;
+            }
+        }
+        if (!found) return null;
+        named_idx += 1;
+    }
+
+    var pos_idx: usize = 0;
+    var vi: usize = 0;
+    while (vi < arg_values.len) : (vi += 1) {
+        if (arg_nodes[vi].kind == .named_arg) continue;
+        while (pos_idx < claimed.len and claimed[pos_idx]) pos_idx += 1;
+        if (pos_idx >= claimed.len) return null;
+        claimed[pos_idx] = true;
+        slots[pos_idx] = arg_values[vi];
+    }
+    return slots;
+}
+
 fn evalOne(alloc: std.mem.Allocator, src: []const u8) ![]const u8 {
     var lx = @import("lexer.zig").Lexer.init(src);
-    const tokens = try lx.tokenize(alloc);
-    var p = parser.Parser.init(alloc, tokens);
+    const tokens = try lx.tokenize(alloc);    var p = parser.Parser.init(alloc, tokens);
     const node = try p.parse();
     var it = Interp{ .alloc = alloc };
     const v = try it.eval(node, Env{});

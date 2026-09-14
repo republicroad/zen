@@ -407,6 +407,28 @@ pub const Parser = struct {
             self.pos = start_pos;
             return null;
         };
+        // Additional bindings: `for i in xs, j in ys return ...`.
+        var more = peg.GrowList(ast.MoreBind).init(self.alloc);
+        while (self.atKind(.comma)) {
+            const save = self.pos;
+            self.pos += 1;
+            if (!self.atKind(.name)) {
+                self.pos = save;
+                break;
+            }
+            const m_name = self.tokens[self.pos].text;
+            self.pos += 1;
+            if (!self.eatKind(.kw_in)) {
+                self.fail("expected 'in' after loop variable");
+                self.pos = start_pos;
+                return null;
+            }
+            const m_list = (try self.rule(.expression)) orelse {
+                self.pos = start_pos;
+                return null;
+            };
+            try more.append(.{ .var_name = m_name, .list = m_list });
+        }
         if (!self.eatKind(.kw_return)) {
             self.fail("expected 'return' in for-expression");
             self.pos = start_pos;
@@ -420,6 +442,7 @@ pub const Parser = struct {
             .var_name = var_name,
             .list = list,
             .body = body,
+            .more = more.slice(),
         } });
     }
 
@@ -482,6 +505,17 @@ pub const Parser = struct {
     fn comparisonRule(self: *Parser) ParseError!?*Node {
         const start_pos = self.pos;
         const lhs = (try self.rule(.additive)) orelse return null;
+
+        // Range expression `2..4` — an integer list.
+        if (self.atKind(.dotdot)) {
+            self.pos += 1;
+            const hi = (try self.rule(.additive)) orelse {
+                self.fail("expected range end");
+                self.pos = start_pos;
+                return null;
+            };
+            return try self.mkNode(lhs.span.start, .{ .range = .{ .lo = lhs, .hi = hi } });
+        }
 
         const Pair = struct { k: Kind, op: ast.BinaryOp };
         const simples = [_]Pair{
@@ -940,6 +974,34 @@ pub const Parser = struct {
             return try self.mkNode(start_byte, .{ .call = .{ .name = name, .args = args.slice() } });
         }
         while (true) {
+            // Named argument: `round up(n: 5.5, scale: 0)`. The parameter
+            // name may be multi-word (`start position:`).
+            if (self.atKind(.name)) {
+                var j = self.pos;
+                var key = self.tokens[j].text;
+                while (j + 2 < self.tokens.len and self.tokens[j + 1].kind == .name and
+                    self.tokens[j + 2].kind == .colon)
+                {
+                    const gap = self.tokens[j + 1].span.start - self.tokens[j].span.end;
+                    if (gap < 1 or gap > 4) break;
+                    key = std.fmt.allocPrint(self.alloc, "{s} {s}", .{ key, self.tokens[j + 1].text }) catch key;
+                    j += 1;
+                }
+                if (j + 1 < self.tokens.len and self.tokens[j + 1].kind == .colon) {
+                    self.pos = j + 2; // past name(s) and ':'
+                    const val = (try self.rule(.expression)) orelse {
+                        self.fail("expected named argument value");
+                        self.pos = open_pos;
+                        return null;
+                    };
+                    try args.append(try self.mkNode(val.span.start, .{ .named_arg = .{ .key = key, .value = val } }));
+                    if (self.eatKind(.comma)) continue;
+                    if (self.eatKind(.rparen)) break;
+                    self.fail("expected ',' or ')' in function arguments");
+                    self.pos = open_pos;
+                    return null;
+                }
+            }
             const arg = (try self.rule(.expression)) orelse {
                 self.fail("expected argument expression");
                 self.pos = open_pos;

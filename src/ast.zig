@@ -65,6 +65,13 @@ pub const Interval = struct {
     open_end: bool,
 };
 
+/// Range expression `lo..hi`: evaluates to the list of integers from lo
+/// to hi inclusive (descending when lo > hi).
+pub const Range = struct {
+    lo: *Node,
+    hi: *Node,
+};
+
 pub const Nav = struct {
     base: *Node,
     key: []const u8,
@@ -90,6 +97,14 @@ pub const ForExpr = struct {
     var_name: []const u8,
     list: *Node,
     body: *Node,
+    /// Additional bindings: `for i in xs, j in ys return ...` (the loop
+    /// is the cartesian product, binding i outer, j inner).
+    more: []const MoreBind = &[_]MoreBind{},
+};
+
+pub const MoreBind = struct {
+    var_name: []const u8,
+    list: *Node,
 };
 
 pub const QuantKind = enum { some, every };
@@ -122,6 +137,12 @@ pub const CmpTest = struct {
     rhs: *Node,
 };
 
+/// Call argument with parameter name (`round up(n: 5.5, scale: 0)`).
+pub const NamedArg = struct {
+    key: []const u8,
+    value: *Node,
+};
+
 pub const Kind = union(enum) {
     null_lit,
     true_lit,
@@ -132,6 +153,7 @@ pub const Kind = union(enum) {
     list: []*Node,
     context: []Entry,
     interval: Interval,
+    range: Range,
     unary: Unary,
     binary: Binary,
     if_expr: If,
@@ -155,6 +177,8 @@ pub const Kind = union(enum) {
     unary_test: *Node,
     /// Membership option with comparison prefix (`< 5`, `>=10`, `=10`).
     cmp_test: CmpTest,
+    /// Call argument with parameter name.
+    named_arg: NamedArg,
     /// `@"..."` temporal literal (date / time / date-time / durations).
     temporal: temporal.Value,
 };

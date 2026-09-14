@@ -533,6 +533,34 @@ test "M7 membership option forms" {
     }, .{});
 }
 
+test "M7 named arguments, ranges, multi-binding for" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Named arguments map onto builtin parameter names.
+        .{ .src = "abs(n: -5)", .want = "5" },
+        .{ .src = "round up(n:5.5,scale:0)", .want = "6" },
+        .{ .src = "day of year(date: @\"2019-09-17\")", .want = "260" },
+        .{ .src = "all(list:[true, false, true])", .want = "false" },
+        .{ .src = "is(value1: 1, value2: 2)", .want = "false" },
+        .{ .src = "substring(string: \"hello\", start position: 2, length: 3)", .want = "\"ell\"" },
+        // Range expressions evaluate to integer lists.
+        .{ .src = "for i in 2..4 return i", .want = "[2, 3, 4]" },
+        .{ .src = "for i in 4..2 return i", .want = "[4, 3, 2]" },
+        .{ .src = "count(1..10)", .want = "10" },
+        // Multi-binding for: cartesian product, innermost varies fastest.
+        .{ .src = "for i in [1,2,3], j in [4,5] return i + j", .want = "[5, 6, 6, 7, 7, 8]" },
+        // Builtin fixes.
+        .{ .src = "string join([\"a\",\"b\",\"c\"], null)", .want = "\"abc\"" },
+        .{ .src = "string join([\"a\",null,\"c\"])", .want = "\"ac\"" },
+        .{ .src = "number(\"1,000,000\", \",\", null)", .want = "1000000" },
+        .{ .src = "number(\"1.234,5\", \".\", \",\")", .want = "1234.5" },
+        .{ .src = "round up(5.5, 6176)", .want = "5.5" },
+        .{ .src = "list replace([1,2,3], -1, 4)", .want = "[1, 2, 4]" },
+        .{ .src = "list replace([2,4,7,8], function(item, newItem) item < newItem, 5)", .want = "[5, 5, 7, 8]" },
+    }, .{});
+}
+
 test "M7 temporal properties, is(), datetime overloads" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

@@ -535,6 +535,41 @@ test "M7 membership option forms" {
     }, .{});
 }
 
+test "M8-C ranges and instance of" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Bare range literals in all bracket forms.
+        .{ .src = "[1..3]", .want = "[1..3]" },
+        .{ .src = "(1..3]", .want = "]1..3]" },
+        .{ .src = "range(\"[18..21]\") = [18..21]", .want = "true" },
+        .{ .src = "range(\"(18..21]\") = (18..21]", .want = "true" },
+        .{ .src = "range(\"]18..21]\") = ]18..21]", .want = "true" },
+        .{ .src = "range(\"[18..21[\") = [18..21[", .want = "true" },
+        .{ .src = "range(\"[18..21)\") = [18..21)", .want = "true" },
+        .{ .src = "range(\" [ 1 .. 3 ] \") = [1..3]", .want = "true" },
+        .{ .src = "range(from: \"[1..3]\") = [1..3]", .want = "true" },
+        .{ .src = "range(\"[\\\"a\\\"..\\\"c\\\"]\") = [\"a\"..\"c\"]", .want = "true" },
+        .{ .src = "range(\"[1..3]\") = [1..4]", .want = "false" },
+        // Membership against range values.
+        .{ .src = "2 in range(\"[1..3]\")", .want = "true" },
+        .{ .src = "4 in range(\"[1..3]\")", .want = "false" },
+        .{ .src = "2 in [1..3]", .want = "true" },
+        // instance of.
+        .{ .src = "@\"2019-03-31\" instance of date", .want = "true" },
+        .{ .src = "@\"2019-03-31\" instance of time", .want = "false" },
+        .{ .src = "@\"2018-12-08T10:30:11\" instance of date and time", .want = "true" },
+        .{ .src = "@\"10:30:11\" instance of time", .want = "true" },
+        .{ .src = "1 instance of number", .want = "true" },
+        .{ .src = "\"a\" instance of number", .want = "false" },
+        .{ .src = "range(\"[1..3]\") instance of range<number>", .want = "true" },
+        .{ .src = "range(\"[1..3]\") instance of range<string>", .want = "false" },
+        .{ .src = "range(\"[@\\\"1970-01-01\\\"..@\\\"1970-01-02\\\"]\") instance of range<date>", .want = "true" },
+        .{ .src = "range(\"[@\\\"P1D\\\"..@\\\"P2D\\\"]\") instance of range<days and time duration>", .want = "true" },
+        .{ .src = "range(\"[@\\\"P1Y\\\"..@\\\"P2Y\\\"]\") instance of range<years and months duration>", .want = "true" },
+    }, .{});
+}
+
 test "M8-A named timezones" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

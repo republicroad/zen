@@ -1,4 +1,4 @@
-total: 3211  passed: 2853  failed: 358  conformance: 88.9%
+total: 3211  passed: 2893  failed: 318  conformance: 90.1%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -408,12 +408,6 @@ FAIL 0068-feel-equality#fn_002: expr=max = mean
 FAIL 0068-feel-equality#fn_005: expr=fn_bkm_001 = fn_bkm_002
   got: true
   want (feel): false
-FAIL 0068-feel-equality#range_004: expr=(1..10] = ]1..10]
-  got: <error>
-  want (feel): true
-FAIL 0068-feel-equality#range_005: expr=[1..10) = [1..10[
-  got: <error>
-  want (feel): true
 FAIL 0068-feel-equality#range_006: expr=(< 10) = (null..10)
   got: <error>
   want (feel): false
@@ -438,7 +432,7 @@ FAIL 0068-feel-equality#range_011: expr=(=10) = (=10)
 FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
   got: <error>
   want (feel): true
-  0068-feel-equality: 113/128
+  0068-feel-equality: 115/128
 FAIL 0069-feel-list#decision030: expr=[ { x: 1, y: 2 }, { x: 2, y: 3 } ].y
   got: null
   want (feel): [2, 3]
@@ -471,16 +465,16 @@ FAIL 0074-feel-properties#range_001: expr=[1..10].start
   got: null
   want (feel): {"start included": true, start: 1, end: 10, "end included": true}
 FAIL 0074-feel-properties#range_002: expr={"start included": (1..10].start included, start: (1..10].start, end: (1..10].end, "end included": (1..10].end included}
-  got: <error>
+  got: {start included: null, start: null, end: null, end included: null}
   want (feel): {"start included": false, start: 1, end: 10, "end included": true}
 FAIL 0074-feel-properties#range_003: expr={"start included": ]1..10].start included, start: ]1..10].start, end: ]1..10].end, "end included": ]1..10].end included}
-  got: <error>
+  got: {start included: null, start: null, end: null, end included: null}
   want (feel): {"start included": false, start: 1, end: 10, "end included": true}
 FAIL 0074-feel-properties#range_004: expr={"start included": [1..10).start included, start: [1..10).start, end: [1..10).end, "end included": [1..10).end included}
-  got: <error>
+  got: {start included: null, start: null, end: null, end included: null}
   want (feel): {"start included": true, start: 1, end: 10, "end included": false}
 FAIL 0074-feel-properties#range_005: expr={"start included": [1..10[.start included, start: [1..10[.start, end: [1..10[.end, "end included": [1..10[.end included}
-  got: <error>
+  got: {start included: null, start: null, end: null, end included: null}
   want (feel): {"start included": true, start: 1, end: 10, "end included": false}
 FAIL 0074-feel-properties#range_006: expr={"start included": (<10).start included, start: (<10).start, end: (<10).end, "end included": (<10).end included}
   got: <error>
@@ -625,13 +619,7 @@ FAIL 0084-feel-for-loops#decision_017: expr=for i in @"1980-01-01"..@"1980-01-03
 FAIL 0084-feel-for-loops#decision_018: expr=for i in @"1980-01-03"..@"1980-01-01" return i
   got: null
   want (feel): [@"1980-01-03", @"1980-01-02", @"1980-01-01"]
-FAIL 0084-feel-for-loops#decision_023: expr=for i in [1..2] return i
-  got: [[1, 2]]
-  want (feel): null
-FAIL 0084-feel-for-loops#decision_024: expr=for i in [@"1980-01-01"..@"1980-01-03"] return i
-  got: [null]
-  want (feel): null
-  0084-feel-for-loops: 21/26
+  0084-feel-for-loops: 23/26
 FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
   got: <error>
   want (feel): "foo"
@@ -723,34 +711,7 @@ FAIL 0092-feel-lambda#decision_018: expr=sort(["a","z", "a", "z"], bkm_018)
   got: null
   want (feel): ["a", "a", "z", "z"]
   0092-feel-lambda: 1/18
-FAIL 0093-feel-at-literals#date_001: expr=@"2019-03-31" instance of date
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#datetime_001: expr=@"2018-12-08T10:30:11" instance of date and time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#datetime_003: expr=@"2018-12-08T10:30:11@Australia/Melbourne" instance of date and time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#datetime_005: expr=@"2018-12-08T10:30:11+11:00" instance of date and time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#time_001: expr=@"10:30:11" instance of time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#time_003: expr=@"10:30:11+11:00" instance of time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#time_005: expr=@"10:30:11@Australia/Melbourne" instance of time
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#dt_duration_001: expr=@"P10D" instance of days and time duration
-  got: <error>
-  want (feel): true
-FAIL 0093-feel-at-literals#ym_duration_001: expr=@"P10Y" instance of years and months duration
-  got: <error>
-  want (feel): true
-  0093-feel-at-literals: 10/19
+  0093-feel-at-literals: 19/19
   0094-feel-product-function: 13/13
   0095-feel-day-of-year-function: 19/19
 FAIL 0096-feel-day-of-week-function#date_001: expr={"_2021-01-11": day of week(date_input_001), "_2021-01-12": day of week(date_input_001+@"P1D"), "_2021-01-13": day of week(date_input_001+@"P2D"), "_2021-01-14": day of week(date_input_001+@"P3D"), "_2021-01-15": day of week(date_input_001+@"P4D"), "_2021-01-16": day of week(date_input_001+@"P5D"), "_2021-01-17": day of week(date_input_001+@"P6D")}
@@ -1120,94 +1081,7 @@ FAIL 1155-list-replace-function#decision021: expr=list replace ( 1, 1, 5)
   got: null
   want (feel): [5]
   1155-list-replace-function: 18/22
-FAIL 1156-range-function#decision001: expr=2 in range("[1..3]")
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_a: expr=range("[1..3]") instance of range<number>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_b: expr=range(string("[1..3]")) instance of range<number>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_c: expr=range("[\"a\"..\"c\"]") instance of range<string>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_d: expr=range("[@\"1970-01-01\"..@\"1970-01-02\"]") instance of range<date>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_e: expr=range("[@\"1970-01-01T00:00:00\"..@\"1970-01-02T00:00:00\"]") instance of range<date and time>
-            
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_g: expr=range("[@\"00:00:00\"..@\"00:00:00\"]") instance of range<time>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_h: expr=range("[@\"P1D\"..@\"P2D\"]") instance of range<days and time duration>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision001_i: expr=range("[@\"P1Y\"..@\"P2Y\"]") instance of range<years and months duration>
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision002: expr=2 in range(string("[1..3]"))
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision003_a: expr=range("[18..21]") = [18..21]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision003_b: expr=range("(18..21]") = (18..21]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision003_c: expr=range("]18..21]") = ]18..21]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision003_d: expr=range("[18..21)") = [18..21)
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision003_e: expr=range("[18..21[") = [18..21[
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_a: expr=range("[\"a\"..\"c\"]") = ["a".."c"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_b: expr=range("[@\"1970-01-01\"..@\"1970-01-02\"]") = [@"1970-01-01"..@"1970-01-02"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_c: expr=range("[@\"1970-01-01T00:00:00\"..@\"1970-01-02T00:00:00\"]") =
-                [@"1970-01-01T00:00:00"..@"1970-01-02T00:00:00"]
-            
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_d: expr=range("[@\"00:00:00\"..@\"00:00:00\"]") = [@"00:00:00"..@"00:00:00"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_e: expr=range("[@\"P1D\"..@\"P2D\"]") = [@"P1D"..@"P2D"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision005_f: expr=range("[@\"P1Y\"..@\"P2Y\"]") = [@"P1Y"..@"P2Y"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision006: expr=range(" [ 1 .. 3 ] ") = [1..3]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision007_a: expr=range("[date(\"1970-01-01\")..date(\"1970-01-02\")]") = [date("1970-01-01")..date("1970-01-02")]
-            
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision008_a: expr=range("[date and time(\"1970-01-01T00:00:00\")..@\"1970-01-02T00:00:00\"]") =
-                [@"1970-01-01T00:00:00"..@"1970-01-02T00:00:00"]
-            
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision009_a: expr=range("[time(\"00:00:00\")..@\"00:00:00\"]") = [@"00:00:00"..@"00:00:00"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision010_a: expr=range("[duration(\"P1D\")..@\"P2D\"]") = [@"P1D"..@"P2D"]
-  got: <error>
-  want (feel): true
-FAIL 1156-range-function#decision011: expr=range(from: "[1..3]") = [1..3]
-  got: false
-  want (feel): true
-  1156-range-function: 29/56
+  1156-range-function: 56/56
 FAIL 1161-boxed-list-expression#BList: expr=string(A)
   got: "123"
   want (feel): ["123", "true", "abc"]

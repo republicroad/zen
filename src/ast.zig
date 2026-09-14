@@ -143,6 +143,13 @@ pub const NamedArg = struct {
     value: *Node,
 };
 
+/// `x instance of range<number>` — type_name is normalized (lowercase,
+/// whitespace stripped: `dateandtime`, `range<number>`, …).
+pub const InstanceOf = struct {
+    value: *Node,
+    type_name: []const u8,
+};
+
 pub const Kind = union(enum) {
     null_lit,
     true_lit,
@@ -179,6 +186,8 @@ pub const Kind = union(enum) {
     cmp_test: CmpTest,
     /// Call argument with parameter name.
     named_arg: NamedArg,
+    /// `x instance of T` type test.
+    instance_of: InstanceOf,
     /// `@"..."` temporal literal (date / time / date-time / durations).
     temporal: temporal.Value,
 };

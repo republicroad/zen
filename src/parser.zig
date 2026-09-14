@@ -70,6 +70,7 @@ pub const builtin_defs = [_]BuiltinDef{
     .{ .name = "split", .min_args = 2, .max_args = 2 },
     .{ .name = "replace", .min_args = 3, .max_args = 4 },
     .{ .name = "matches", .min_args = 2, .max_args = 3 },
+    .{ .name = "range", .min_args = 1, .max_args = 1 },
     // list
     .{ .name = "listcontains", .min_args = 2, .max_args = 2 },
     .{ .name = "count", .min_args = 1, .max_args = 1 },
@@ -283,13 +284,18 @@ pub const Parser = struct {
         if (self.unary_mode) {
             if (self.atKind(.eq) or self.atKind(.neq) or self.atKind(.lt) or
                 self.atKind(.lte) or self.atKind(.gt) or self.atKind(.gte) or
-                self.atKind(.kw_in) or self.atKind(.kw_between))
+                self.atKind(.kw_in) or self.atKind(.kw_between) or self.isInstanceKw())
             {
                 const start_byte = self.peekTok().span.start;
                 // The implicit-input node spans the operator token, which
                 // has not been consumed yet — build it directly.
                 const inp = try self.alloc.create(Node);
                 inp.* = .{ .span = .{ .start = start_byte, .end = start_byte + 1 }, .kind = .input_ref };
+                if (self.isInstanceKw()) {
+                    self.pos += 2;
+                    const tn = try self.parseTypeName();
+                    return try self.mkNode(start_byte, .{ .instance_of = .{ .value = inp, .type_name = tn } });
+                }
                 if (self.atKind(.kw_in)) {
                     self.pos += 1;
                     const options = (try self.rule(.in_rhs)) orelse {
@@ -502,9 +508,60 @@ pub const Parser = struct {
         return lhs;
     }
 
+    /// Converts a parsed `lo..hi` range expression node into an interval
+    /// (first-class range value) node with the given bracket forms.
+    fn rangeToInterval(self: *Parser, r: *Node, open_start: bool, open_end: bool, start_byte: u32) ParseError!*Node {
+        return self.mkNode(start_byte, .{ .interval = .{
+            .start = r.kind.range.lo,
+            .end = r.kind.range.hi,
+            .open_start = open_start,
+            .open_end = open_end,
+        } });
+    }
+
+    /// Collects the tokens of a type expression (`date and time`,
+    /// `range<number>`, `years and months duration`) and normalizes to a
+    /// lowercase, whitespace-free name.
+    fn parseTypeName(self: *Parser) ParseError![]const u8 {
+        var buf = peg.GrowList(u8).init(self.alloc);
+        while (!self.atKind(.eof)) {
+            const t = self.tokens[self.pos];
+            if (t.kind == .name or t.kind == .kw_and) {
+                try buf.appendSlice(t.text);
+                try buf.append(' ');
+                self.pos += 1;
+            } else if (t.kind == .lt) {
+                try buf.append('<');
+                self.pos += 1;
+            } else if (t.kind == .gt) {
+                try buf.append('>');
+                self.pos += 1;
+            } else break;
+        }
+        var out = peg.GrowList(u8).init(self.alloc);
+        for (buf.slice()) |c| {
+            if (c == ' ') continue;
+            try out.append(std.ascii.toLower(c));
+        }
+        return out.slice();
+    }
+
+    fn isInstanceKw(self: *Parser) bool {
+        return self.atKind(.name) and std.mem.eql(u8, self.peekTok().text, "instance") and
+            self.pos + 1 < self.tokens.len and self.tokens[self.pos + 1].kind == .name and
+            std.mem.eql(u8, self.tokens[self.pos + 1].text, "of");
+    }
+
     fn comparisonRule(self: *Parser) ParseError!?*Node {
         const start_pos = self.pos;
         const lhs = (try self.rule(.additive)) orelse return null;
+
+        // `x instance of T` type test.
+        if (self.isInstanceKw()) {
+            self.pos += 2;
+            const tn = try self.parseTypeName();
+            return try self.mkNode(lhs.span.start, .{ .instance_of = .{ .value = lhs, .type_name = tn } });
+        }
 
         // Range expression `2..4` — an integer list.
         if (self.atKind(.dotdot)) {
@@ -832,12 +889,38 @@ pub const Parser = struct {
                     self.pos = start_pos;
                     return null;
                 };
+                // `(a..b)` / `(a..b]` — bare range literal, open start.
+                if (inner.kind == .range and (self.atKind(.rparen) or self.atKind(.rbracket))) {
+                    const open_end = self.atKind(.rparen);
+                    self.pos += 1;
+                    return self.rangeToInterval(inner, true, open_end, inner.span.start);
+                }
                 if (!self.eatKind(.rparen)) {
                     self.fail("expected ')'");
                     self.pos = start_pos;
                     return null;
                 }
                 return inner;
+            },
+            .rbracket => {
+                // `]a..b]` / `]a..b[` — alt-notation range literal.
+                const start_pos = self.pos;
+                self.pos += 1;
+                const inner = (try self.rule(.expression)) orelse {
+                    self.fail("expected expression");
+                    self.pos = start_pos;
+                    return null;
+                };
+                if (inner.kind != .range) {
+                    self.fail("expected range literal after ']'");
+                    self.pos = start_pos;
+                    return null;
+                }
+                if (self.eatKind(.rbracket)) return self.rangeToInterval(inner, true, false, start_pos);
+                if (self.eatKind(.lbracket) or self.eatKind(.rparen)) return self.rangeToInterval(inner, true, true, start_pos);
+                self.fail("expected range close");
+                self.pos = start_pos;
+                return null;
             },
             .lbracket => return self.rule(.list),
             .lbrace => return self.rule(.context),
@@ -1021,6 +1104,23 @@ pub const Parser = struct {
         const start_pos = self.pos;
         const start_byte = self.peekTok().span.start;
         self.pos += 1; // '['
+        // Bare range literal: `[a..b]` / `[a..b[` / `[a..b)`.
+        if (!self.atKind(.rbracket)) {
+            const save = self.pos;
+            if (try self.rule(.expression)) |first| {
+                if (first.kind == .range) {
+                    if (self.atKind(.rbracket)) {
+                        self.pos += 1;
+                        return self.rangeToInterval(first, false, false, start_byte);
+                    }
+                    if (self.atKind(.lbracket) or self.atKind(.rparen)) {
+                        self.pos += 1;
+                        return self.rangeToInterval(first, false, true, start_byte);
+                    }
+                }
+            }
+            self.pos = save;
+        }
         var items = peg.GrowList(*Node).init(self.alloc);
         if (!self.atKind(.rbracket)) {
             while (true) {

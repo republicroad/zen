@@ -76,9 +76,35 @@ pub const Value = union(enum) {
     datetime: temporal.DateTime,
     duration_ym: temporal.DurYM,
     duration_dt: temporal.DurDT,
+    range: *const RangeValue,
 
     pub const null_value: Value = .null_v;
 };
+
+/// First-class FEEL range (`[18..21]`, `(a..b]`, …) — open flags choose
+/// the bracket forms; `]a..b]` and `[a..b[` are the alt-notation pairs.
+pub const RangeValue = struct {
+    start: Value,
+    end: Value,
+    open_start: bool,
+    open_end: bool,
+};
+
+/// membership of `v` in a range value; null when incomparable.
+pub fn rangeContains(r: *const RangeValue, v: Value) ?bool {
+    if (r.start == .null_v and r.end == .null_v) return true;
+    var lo_ok = true;
+    if (r.start != .null_v) {
+        const c = compare(v, r.start) orelse return null;
+        lo_ok = if (r.open_start) c == .gt else c != .lt;
+    }
+    var hi_ok = true;
+    if (r.end != .null_v) {
+        const c = compare(r.end, v) orelse return null;
+        hi_ok = if (r.open_end) c == .gt else c != .lt;
+    }
+    return lo_ok and hi_ok;
+}
 
 pub fn isTruthyish(v: Value) ?bool {
     return switch (v) {
@@ -102,6 +128,11 @@ pub fn valuesEqual(a: Value, b: Value) bool {
         .string => |x| std.mem.eql(u8, x, b.string),
         .list => |x| listEqual(x, b.list),
         .context => |x| contextEqual(x, b.context),
+        .range => |x| {
+            const r = b.range;
+            return x.open_start == r.open_start and x.open_end == r.open_end and
+                valuesEqual(x.start, r.start) and valuesEqual(x.end, r.end);
+        },
         .function => false,
         .date, .time, .datetime, .duration_ym, .duration_dt => unreachable,
     };
@@ -211,6 +242,14 @@ fn writeValue(out: *peg.GrowList(u8), v: Value, depth: u32) !void {
         .datetime => |dt| try out.appendSlice(try temporal.formatDateTime(out.alloc, dt)),
         .duration_ym => |d| try out.appendSlice(try temporal.formatYM(out.alloc, d)),
         .duration_dt => |d| try out.appendSlice(try temporal.formatDT(out.alloc, d)),
+        .range => |r| {
+            // Canonical rendering: [a..b] / ]a..b] / [a..b) / ]a..b).
+            try out.append(if (r.open_start) ']' else '[');
+            try writeValue(out, r.start, depth + 1);
+            try out.appendSlice("..");
+            try writeValue(out, r.end, depth + 1);
+            try out.append(if (r.open_end) ')' else ']');
+        },
     }
 }
 

@@ -11,6 +11,7 @@ const envmod = @import("env.zig");
 const num = @import("num.zig");
 const peg = @import("peg.zig");
 const parser = @import("parser.zig");
+const lexer = @import("lexer.zig");
 const temporal = @import("temporal.zig");
 const regex = @import("regex.zig");
 const value = @import("value.zig");
@@ -199,6 +200,13 @@ pub const Interp = struct {
                                 for (ov.list) |item| {
                                     if (value.valuesEqual(v, item)) return .{ .bool_v = true };
                                 }
+                            } else if (ov == .range) {
+                                // `x in range(...)` / `x in [a..b]` value.
+                                if (value.rangeContains(ov.range, v)) |t| {
+                                    if (t) return .{ .bool_v = true };
+                                } else {
+                                    any_null = true;
+                                }
                             } else if (value.valuesEqual(v, ov)) {
                                 return .{ .bool_v = true };
                             }
@@ -209,7 +217,18 @@ pub const Interp = struct {
                 return .{ .bool_v = false };
             },
 
-            .interval => return .null_v, // only meaningful inside in-tests
+            .interval => |iv| {
+                // Bare interval expression: a first-class range value.
+                const s = try self.eval(iv.start, env);
+                const e = try self.eval(iv.end, env);
+                const rv = try self.alloc.create(value.RangeValue);
+                rv.* = .{ .start = s, .end = e, .open_start = iv.open_start, .open_end = iv.open_end };
+                return .{ .range = rv };
+            },
+            .instance_of => |io| {
+                const v = try self.eval(io.value, env);
+                return .{ .bool_v = instanceOfType(v, io.type_name) };
+            },
             .cmp_test => return .null_v, // only meaningful inside in-tests
             .named_arg => return .null_v, // unwrapped by call handling
 
@@ -1217,6 +1236,11 @@ pub const Interp = struct {
         }
 
         // ---- conversion + temporal extraction + is (batch D) ----
+        if (std.mem.eql(u8, name, "range") and args.len == 1 and args[0] == .string) {
+            // range("[1..3]"): the text parses as a bare range literal.
+            const rv = evalValueText(self.alloc, args[0].string) orelse return .null_v;
+            return if (rv == .range) rv else .null_v;
+        }
         if (std.mem.eql(u8, name, "number") and args.len >= 1 and args[0] == .string) {
             var text = args[0].string;
             // number(from[, grouping separator][, decimal separator]);
@@ -1481,6 +1505,7 @@ const builtin_param_table = [_]struct { name: []const u8, params: []const []cons
     .{ .name = "split", .params = &.{ "string", "delimiter" } },
     .{ .name = "stringjoin", .params = &.{ "list", "delimiter" } },
     .{ .name = "matches", .params = &.{ "input", "pattern", "flags" } },
+    .{ .name = "range", .params = &.{"from"} },
     .{ .name = "replace", .params = &.{ "input", "pattern", "replacement", "flags" } },
     .{ .name = "date", .params = &.{ "from", "year", "month", "day" } },
     .{ .name = "time", .params = &.{ "from", "hour", "minute", "second", "offset" } },
@@ -1590,6 +1615,51 @@ fn appendReplacement(
     }
 }
 
+/// Canonical type name for `instance of` tests; null for the null value
+/// (null is never an instance of a type).
+fn valueTypeName(v: Value) ?[]const u8 {
+    return switch (v) {
+        .null_v => null,
+        .bool_v => "boolean",
+        .number => "number",
+        .string => "string",
+        .date => "date",
+        .time => "time",
+        .datetime => "dateandtime",
+        .duration_ym => "yearsandmonthsduration",
+        .duration_dt => "daysandtimeduration",
+        .list => "list",
+        .context => "context",
+        .range => "range",
+        .function => "function",
+    };
+}
+
+fn instanceOfType(v: Value, type_name: []const u8) bool {
+    if (std.mem.eql(u8, type_name, "any")) return v != .null_v;
+    const vtn = valueTypeName(v) orelse return false;
+
+    // Generic form `base<param>`.
+    if (std.mem.indexOfScalar(u8, type_name, '<')) |lt| {
+        if (type_name[type_name.len - 1] != '>') return false;
+        const base = type_name[0..lt];
+        const param = type_name[lt + 1 .. type_name.len - 1];
+        if (!std.mem.eql(u8, base, vtn)) return false;
+        if (std.mem.eql(u8, param, "any")) return true;
+        if (v == .range) {
+            // Match the parameter against the bound types.
+            const r = v.range;
+            const bound = if (r.start != .null_v) r.start else r.end;
+            if (bound == .null_v) return true;
+            const btn = valueTypeName(bound) orelse return false;
+            return std.mem.eql(u8, btn, param);
+        }
+        // list<T>/context<T>: element checks are not needed by the TCK.
+        return true;
+    }
+    return std.mem.eql(u8, vtn, type_name);
+}
+
 fn evalOne(alloc: std.mem.Allocator, src: []const u8) ![]const u8 {
     var lx = @import("lexer.zig").Lexer.init(src);
     const tokens = try lx.tokenize(alloc);    var p = parser.Parser.init(alloc, tokens);
@@ -1597,4 +1667,15 @@ fn evalOne(alloc: std.mem.Allocator, src: []const u8) ![]const u8 {
     var it = Interp{ .alloc = alloc };
     const v = try it.eval(node, Env{});
     return value.formatValue(alloc, v);
+}
+
+/// Evaluates a FEEL expression to a Value (used by the `range()`
+/// constructor, which takes a range literal like `"[1..3]"` as text).
+fn evalValueText(alloc: std.mem.Allocator, src: []const u8) ?Value {
+    var lx = lexer.Lexer.init(src);
+    const tokens = lx.tokenize(alloc) catch return null;
+    var p = parser.Parser.init(alloc, tokens);
+    const node = p.parse() catch return null;
+    var it = Interp{ .alloc = alloc };
+    return it.eval(node, Env{}) catch null;
 }

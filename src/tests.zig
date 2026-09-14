@@ -535,6 +535,40 @@ test "M7 membership option forms" {
     }, .{});
 }
 
+test "M8-A named timezones" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Parse + format with zone names (DST-aware offsets internally).
+        .{ .src = "string(@\"2011-12-31T10:15:30@Europe/Paris\")", .want = "\"2011-12-31T10:15:30@Europe/Paris\"" },
+        .{ .src = "string(time(\"00:01:00@Asia/Dhaka\"))", .want = "\"00:01:00@Asia/Dhaka\"" },
+        .{ .src = "date and time(\"2011-12-31T10:15:30.987@Europe/Paris\")", .want = "2011-12-31T10:15:30.987@Europe/Paris" },
+        // Arithmetic carries the zone name.
+        .{ .src = "string(@\"2021-01-01T10:10:10@Australia/Melbourne\" + @\"P1M\")", .want = "\"2021-02-01T10:10:10@Australia/Melbourne\"" },
+        .{ .src = "string(@\"-2021-01-01T10:10:10@Australia/Melbourne\" + @\"P1Y\")", .want = "\"-2020-01-01T10:10:10@Australia/Melbourne\"" },
+        // is(): representation equality — zone names participate.
+        .{ .src = "is(@\"23:00:50@Australia/Melbourne\", @\"23:00:50@Australia/Melbourne\")", .want = "true" },
+        .{ .src = "is(@\"23:00:50@Australia/Melbourne\", @\"23:00:50@Australia/Sydney\")", .want = "false" },
+        .{ .src = "is(@\"23:00:50@Australia/Melbourne\", @\"23:00:50+10:00\")", .want = "false" },
+        .{ .src = "is(@\"23:00:50@Etc/GMT\", @\"23:00:50Z\")", .want = "false" },
+        // Equality is by instant: Melbourne and Sydney share +10 on
+        // 2002-04-02 (historical DST ended 2002-03-31).
+        .{ .src = "@\"2002-04-02T12:00:00@Australia/Melbourne\" = @\"2002-04-02T12:00:00@Australia/Sydney\"", .want = "true" },
+        .{ .src = "time(\"10:30:00@Europe/Paris\") = time(\"10:30:00@Asia/Dhaka\")", .want = "false" },
+        .{ .src = "@\"2002-04-02\" = @\"2002-04-02T00:00:00Z\"", .want = "false" },
+        // Cross-zone subtraction uses resolved offsets.
+        .{ .src = "@\"2021-01-02T10:10:10@Europe/Paris\" - @\"1995-01-01T10:10:10@Asia/Dhaka\"", .want = "P9498DT5H" },
+        // Unknown zones fail to parse → null.
+        .{ .src = "time(\"10:30:00@xyz/abc\")", .want = "null" },
+        // DST resolution: Melbourne summer +11, winter +10; Paris
+        // summer +02, winter +01 (visible via the time offset property).
+        .{ .src = "date and time(\"2021-01-01T10:00:00@Australia/Melbourne\").time offset", .want = "PT11H" },
+        .{ .src = "date and time(\"2017-08-10T10:20:00@Australia/Melbourne\").time offset", .want = "PT10H" },
+        .{ .src = "date and time(\"2011-08-25T10:00:00@Europe/Paris\").time offset", .want = "PT2H" },
+        .{ .src = "date and time(\"2011-12-31T10:00:00@Europe/Paris\").time offset", .want = "PT1H" },
+    }, .{});
+}
+
 test "M7 named arguments, ranges, multi-binding for" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

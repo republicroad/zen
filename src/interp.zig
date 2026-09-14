@@ -804,6 +804,7 @@ pub const Interp = struct {
                     .secs_of_day = args[0].datetime.secs_of_day,
                     .nanos = args[0].datetime.nanos,
                     .offset_min = args[0].datetime.offset_min,
+                    .zone = args[0].datetime.zone,
                 } };
             }
             // time(h, m, s[, offset]) — offset is a days-time duration
@@ -846,12 +847,17 @@ pub const Interp = struct {
             }
             // date and time(datetime, time): replace the time part.
             if (args.len == 2 and args[0] == .datetime and args[1] == .time) {
-                return .{ .datetime = .{
+                var dtv: temporal.DateTime = .{
                     .days = args[0].datetime.days,
                     .secs_of_day = args[1].time.secs_of_day,
                     .nanos = args[1].time.nanos,
                     .offset_min = args[1].time.offset_min,
-                } };
+                    .zone = args[1].time.zone,
+                };
+                if (args[1].time.zone.len > 0) {
+                    dtv.offset_min = temporal.zoneOffsetMinutes(args[1].time.zone, args[0].datetime.days);
+                }
+                return .{ .datetime = dtv };
             }
             return .null_v;
         }

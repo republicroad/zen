@@ -1,4 +1,4 @@
-total: 3211  passed: 2731  failed: 480  conformance: 85.1%
+total: 3211  passed: 2820  failed: 391  conformance: 87.8%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -399,25 +399,6 @@ FAIL 0067-feel-split-function#decision001: expr=split("John Doe", "\s")
   got: <error>
   want (feel): ["John", "Doe"]
   0067-feel-split-function: 9/10
-FAIL 0068-feel-equality#time_008: expr=time("10:30:00@Europe/Paris") = time("10:30:00@Asia/Dhaka")
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#datetime_006: expr=date and time("2018-12-08T00:00:00@Europe/Paris") = date and time("2018-12-08T00:00:00@Asia/Dhaka")
-            
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#datetime_008: expr=date and time("2018-10-08T00:00:00+02:00") = date and time("2018-10-08T00:00:00@Europe/Paris")
-  got: false
-  want (feel): true
-FAIL 0068-feel-equality#datetime_008_a: expr=date and time("2018-02-08T00:00:00+01:00") = date and time("2018-02-08T00:00:00@Europe/Paris")
-  got: false
-  want (feel): true
-FAIL 0068-feel-equality#datetime_008_b: expr=@"2002-04-02T12:00:00@Australia/Melbourne" = @"2002-04-02T12:00:00@Australia/Sydney"
-  got: <error>
-  want (feel): true
-FAIL 0068-feel-equality#datetime_009: expr=date and time("2018-12-08T00:00:00+00:00") = date and time("2018-12-08T00:00:00@Etc/UTC")
-  got: false
-  want (feel): true
 FAIL 0068-feel-equality#datetime_014: expr=@"2002-04-02" = @"2002-04-02T00:00:00Z"
   got: false
   want (feel): true
@@ -463,7 +444,7 @@ FAIL 0068-feel-equality#range_011: expr=(=10) = (=10)
 FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
   got: <error>
   want (feel): true
-  0068-feel-equality: 107/128
+  0068-feel-equality: 113/128
 FAIL 0069-feel-list#decision030: expr=[ { x: 1, y: 2 }, { x: 2, y: 3 } ].y
   got: null
   want (feel): [2, 3]
@@ -757,9 +738,6 @@ FAIL 0093-feel-at-literals#datetime_001: expr=@"2018-12-08T10:30:11" instance of
 FAIL 0093-feel-at-literals#datetime_003: expr=@"2018-12-08T10:30:11@Australia/Melbourne" instance of date and time
   got: <error>
   want (feel): true
-FAIL 0093-feel-at-literals#datetime_004: expr=string(@"2018-12-08T10:30:11@Australia/Melbourne")
-  got: <error>
-  want (feel): "2018-12-08T10:30:11@Australia/Melbourne"
 FAIL 0093-feel-at-literals#datetime_005: expr=@"2018-12-08T10:30:11+11:00" instance of date and time
   got: <error>
   want (feel): true
@@ -772,16 +750,13 @@ FAIL 0093-feel-at-literals#time_003: expr=@"10:30:11+11:00" instance of time
 FAIL 0093-feel-at-literals#time_005: expr=@"10:30:11@Australia/Melbourne" instance of time
   got: <error>
   want (feel): true
-FAIL 0093-feel-at-literals#time_006: expr=string(@"10:30:11@Australia/Melbourne")
-  got: <error>
-  want (feel): "10:30:11@Australia/Melbourne"
 FAIL 0093-feel-at-literals#dt_duration_001: expr=@"P10D" instance of days and time duration
   got: <error>
   want (feel): true
 FAIL 0093-feel-at-literals#ym_duration_001: expr=@"P10Y" instance of years and months duration
   got: <error>
   want (feel): true
-  0093-feel-at-literals: 8/19
+  0093-feel-at-literals: 10/19
   0094-feel-product-function: 13/13
   0095-feel-day-of-year-function: 19/19
 FAIL 0096-feel-day-of-week-function#date_001: expr={"_2021-01-11": day of week(date_input_001), "_2021-01-12": day of week(date_input_001+@"P1D"), "_2021-01-13": day of week(date_input_001+@"P2D"), "_2021-01-14": day of week(date_input_001+@"P3D"), "_2021-01-15": day of week(date_input_001+@"P4D"), "_2021-01-16": day of week(date_input_001+@"P5D"), "_2021-01-17": day of week(date_input_001+@"P6D")}
@@ -824,143 +799,29 @@ FAIL 0098-feel-week-of-year-function#date_008: expr=week of year(date(2005, 1, 1
   want (feel): [53, 1, 1]
   0098-feel-week-of-year-function: 15/19
   0099-arithmetic-negation: 14/14
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_009: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" + @"P1M")
-  got: <error>
-  want (feel): "2021-02-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1M")
-  got: <error>
-  want (feel): "-2021-02-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1Y")
-  got: <error>
-  want (feel): "-2020-01-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1M")
-  got: <error>
-  want (feel): "-2022-12-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_ymDuration_017: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1Y")
-  got: <error>
-  want (feel): "-2022-01-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_009: expr=string(@"P1M" + @"2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "2021-02-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_014: expr=string(@"P1M" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2021-02-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_015: expr=string(@"P1Y" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2020-01-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_016: expr=string(@"-P1M" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2022-12-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_ymDuration_to_rhs_dateAndTime_017: expr=string(@"-P1Y" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2022-01-01T10:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" + @"PT1S"
   got: <error>
   want (feel): @"2021-01-02T00:00:01"
 FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_010: expr=@"2021-01-01T24:00:00" + @"-PT1S"
   got: <error>
   want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_013: expr=string(@"2021-01-12T10:10:10@Australia/Melbourne" + @"P1DT1H")
-  got: <error>
-  want (feel): "2021-01-13T11:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_018: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"PT1H")
-  got: <error>
-  want (feel): "-2021-01-01T11:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_019: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"P1D")
-  got: <error>
-  want (feel): "-2021-01-02T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_020: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-PT1H")
-  got: <error>
-  want (feel): "-2021-01-01T09:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_021: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" + @"-P1D")
-  got: <error>
-  want (feel): "-2022-12-31T10:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_009: expr=@"PT1S" + @"2021-01-01T24:00:00"
   got: <error>
   want (feel): @"2021-01-02T00:00:01"
 FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_010: expr=@"-PT1S" + @"2021-01-01T24:00:00"
   got: <error>
   want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_013: expr=string(@"P1DT1H" + @"2021-01-12T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "2021-01-13T11:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_018: expr=string(@"PT1H" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2021-01-01T11:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_019: expr=string(@"P1D" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2021-01-02T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_020: expr=string(@"-PT1H" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2021-01-01T09:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_021: expr=string(@"-P1D" + @"-2021-01-01T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): "-2022-12-31T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_004: expr=string(@"10:15:00@Australia/Melbourne" + @"P1D")
-  got: <error>
-  want (feel): "10:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_005: expr=string(@"10:15:00@Australia/Melbourne" + @"-P1D")
-  got: <error>
-  want (feel): "10:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_006: expr=string(@"10:15:00@Australia/Melbourne" + @"PT1H")
-  got: <error>
-  want (feel): "11:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_time_to_rhs_dtDuration_007: expr=string(@"10:15:00@Australia/Melbourne" + @"-PT1H")
-  got: <error>
-  want (feel): "09:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_004: expr=string(@"P1D" + @"10:15:00@Australia/Melbourne")
-  got: <error>
-  want (feel): "10:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_005: expr=string(@"-P1D" + @"10:15:00@Australia/Melbourne")
-  got: <error>
-  want (feel): "10:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_006: expr=string(@"PT1H" + @"10:15:00@Australia/Melbourne")
-  got: <error>
-  want (feel): "11:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_time_007: expr=string(@"-PT1H" + @"10:15:00@Australia/Melbourne")
-  got: <error>
-  want (feel): "09:15:00@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_006: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01T10:10:10@Europe/Paris"
-  got: <error>
-  want (feel): @"P1D"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_007: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01T10:10:10@Asia/Dhaka"
-  got: <error>
-  want (feel): @"P1DT5H"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_008: expr=@"2021-01-02T10:10:10+01:00" - @"2021-01-01T10:10:10@Europe/Paris"
-  got: <error>
-  want (feel): @"P1D"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_010: expr=@"2021-01-02T00:00:00Z" - @"2021-01-02"
   got: null
   want (feel): @"P0D"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_011: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01T10:10:10@Europe/Paris"
-  got: <error>
-  want (feel): @"P9498D"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_012: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01T10:10:10@Asia/Dhaka"
-  got: <error>
-  want (feel): @"P9498DT5H"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_008: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" - @"P1Y")
-  got: <error>
-  want (feel): "2020-01-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_013: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1M")
-  got: <error>
-  want (feel): "-2022-12-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1Y")
-  got: <error>
-  want (feel): "-2022-01-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1M")
-  got: <error>
-  want (feel): "-2021-02-01T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_ymDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1Y")
-  got: <error>
-  want (feel): "-2020-01-01T10:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_002: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01"
-  got: <error>
+  got: null
   want (feel): @"P1DT9H10M10S"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_003: expr=@"2021-01-02T10:10:10+01:00" - @"2021-01-01"
   got: null
   want (feel): @"P1DT9H10M10S"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_004: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01"
-  got: <error>
+  got: null
   want (feel): @"P9498DT9H10M10S"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_005: expr=@"2021-01-02T10:10:10+01:00" - @"1995-01-01"
   got: null
@@ -971,51 +832,24 @@ FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_005: expr=@"2
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_006: expr=@"2021-01-01T24:00:00" - @"-PT1S"
   got: <error>
   want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_007: expr=string(@"2021-01-01T10:10:10@Australia/Melbourne" - @"P1D")
-  got: <error>
-  want (feel): "2020-12-31T10:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_008: expr=@"2021-01-01T24:00:00" - @"PT1S"
   got: <error>
   want (feel): @"2021-01-01T23:59:59"
 FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" - @"-PT1S"
   got: <error>
   want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_014: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"PT1H")
-  got: <error>
-  want (feel): "-2021-01-01T09:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_015: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"P1D")
-  got: <error>
-  want (feel): "-2022-12-31T10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_016: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-PT1H")
-  got: <error>
-  want (feel): "-2021-01-01T11:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_017: expr=string(@"-2021-01-01T10:10:10@Australia/Melbourne" - @"-P1D")
-  got: <error>
-  want (feel): "-2021-01-02T10:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_002: expr=@"2021-01-02" - @"2021-01-01T10:10:10+11:00"
   got: null
   want (feel): @"P1DT49M50S"
 FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_003: expr=@"2021-01-02" - @"2021-01-01T10:10:10@Australia/Melbourne"
-  got: <error>
+  got: null
   want (feel): @"P1DT49M50S"
 FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_004: expr=@"2021-01-02" - @"2021-01-02T00:00:00Z"
   got: null
   want (feel): @"P0D"
 FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_005: expr=@"2021-01-02" - @"1995-01-01T10:10:10@Australia/Melbourne"
-  got: <error>
+  got: null
   want (feel): @"P9498DT49M50S"
-FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_time_005: expr=@"10:10:10@Australia/Melbourne" - @"11:10:10@Australia/Melbourne"
-  got: <error>
-  want (feel): @"-PT1H"
-FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_time_006: expr=@"10:10:10@Australia/Melbourne" - @"09:10:10@Australia/Melbourne"
-  got: <error>
-  want (feel): @"PT1H"
-FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_dtDuration_004: expr=string(@"10:10:10@Australia/Melbourne" - @"P1D")
-  got: <error>
-  want (feel): "10:10:10@Australia/Melbourne"
-FAIL 0100-arithmetic#subtract_lhs_time_minus_rhs_dtDuration_006: expr=string(@"10:10:10@Australia/Melbourne" - @"PT1H")
-  got: <error>
-  want (feel): "09:10:10@Australia/Melbourne"
 FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_003: expr=3 ** 4 ** 5
   got: 3.733918487410200435329597541848665e488
   want (feel): 3486784401
@@ -1025,32 +859,8 @@ FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_004: expr=-5 ** 2
 FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_005: expr=5 ** 2.55
   got: 60.58617166606637
   want (feel): 60.58617166606
-  0100-arithmetic: 1020/1087
-FAIL 0103-feel-is-function#time_003: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50@Australia/Melbourne")
-  got: <error>
-  want (feel): true
-FAIL 0103-feel-is-function#time_006: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50+10:00")
-  got: <error>
-  want (feel): false
-FAIL 0103-feel-is-function#time_007: expr=is(@"23:00:50@Etc/GMT", @"23:00:50Z")
-  got: <error>
-  want (feel): false
-FAIL 0103-feel-is-function#time_012: expr=is(@"23:00:50@Australia/Melbourne", @"23:00:50@Australia/Sydney")
-  got: <error>
-  want (feel): false
-FAIL 0103-feel-is-function#datetime_003: expr=is(@"2012-12-25T10:10:10@Australia/Melbourne", @"2012-12-25T10:10:10@Australia/Melbourne")
-  got: <error>
-  want (feel): true
-FAIL 0103-feel-is-function#datetime_014: expr=is(@"2002-04-02T23:00:00@Australia/Melbourne", @"2002-04-02T23:00:00@Australia/Sydney")
-  got: <error>
-  want (feel): false
-FAIL 0103-feel-is-function#datetime_016: expr=is(@"2021-04-02T23:00:00@Australia/Melbourne", @"2021-04-02T23:00:00+11:00")
-  got: <error>
-  want (feel): false
-FAIL 0103-feel-is-function#datetime_017: expr=is(@"2021-10-02T23:00:00@Australia/Melbourne", @"2021-10-02T23:00:00+10:00")
-  got: <error>
-  want (feel): false
-  0103-feel-is-function: 42/50
+  0100-arithmetic: 1067/1087
+  0103-feel-is-function: 50/50
 FAIL 1100-feel-decimal-function#feel-decimal-function_002_f4ed9cd487: expr=decimal(1/3, 2.5)
   got: null
   want (feel): 0.33
@@ -1210,12 +1020,6 @@ FAIL 1111-feel-matches-function#K2-MatchesFunc-17: expr=matches("aA", "(a)\1", "
   got: <error>
   want (feel): true
   1111-feel-matches-function: 26/44
-FAIL 1115-feel-date-function#feel-date-function_020_7d56b7bf63: expr=date(date and time("2017-09-03T09:45:30@Europe/Paris"))
-  got: null
-  want (feel): @"2017-09-03"
-FAIL 1115-feel-date-function#feel-date-function_021_95fb3d9984: expr=date(date and time("2017-09-06T09:45:30@Asia/Dhaka"))
-  got: null
-  want (feel): @"2017-09-06"
 FAIL 1115-feel-date-function#feel-date-function_024_3cb98a2bb8: expr=date(date("2017-10-11"))
   got: null
   want (feel): @"2017-10-11"
@@ -1228,19 +1032,7 @@ FAIL 1115-feel-date-function#feel-date-function_051_ad98079864: expr=date(from:d
 FAIL 1115-feel-date-function#feel-date-function_052_63457d78b7: expr=date(year:2017,month:08,day:30)
   got: null
   want (feel): @"2017-08-30"
-  1115-feel-date-function: 46/52
-FAIL 1116-feel-time-function#feel-time-function_028_eaea7a943c: expr=string(time("00:01:00@Etc/UTC"))
-  got: "null"
-  want (feel): "00:01:00@Etc/UTC"
-FAIL 1116-feel-time-function#feel-time-function_029_f0d5c2c16a: expr=string(time("00:01:00@Europe/Paris"))
-  got: "null"
-  want (feel): "00:01:00@Europe/Paris"
-FAIL 1116-feel-time-function#feel-time-function_036_eb05fabc01: expr=string(time(date and time("2017-08-10T10:20:00@Europe/Paris")))
-  got: "null"
-  want (feel): "10:20:00@Europe/Paris"
-FAIL 1116-feel-time-function#feel-time-function_037_eed195f693: expr=string(time(date and time("2017-09-04T11:20:00@Asia/Dhaka")))
-  got: "null"
-  want (feel): "11:20:00@Asia/Dhaka"
+  1115-feel-date-function: 48/52
 FAIL 1116-feel-time-function#feel-time-function_046_7b80221ec1: expr=string(time(11, 59, 45, duration("PT2H45M55S")))
   got: "11:59:45+02:45"
   want (feel): "11:59:45+02:45:55"
@@ -1262,55 +1054,7 @@ FAIL 1116-feel-time-function#feel-time-function_082_36a78e5396: expr=time(hour:1
 FAIL 1116-feel-time-function#feel-time-function_083_6b608254c7: expr=time(hour:11, minute:59, second:0, offset: duration("-PT2H"))
   got: null
   want (feel): @"11:59:00-02:00"
-  1116-feel-time-function: 72/83
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_023_2e41497673: expr=string(date and time("2011-12-31T10:15:30@Europe/Paris"))
-  got: "null"
-  want (feel): "2011-12-31T10:15:30@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_024_b4d1fb8735: expr=string(date and time("2011-12-31T10:15:30@Etc/UTC"))
-  got: "null"
-  want (feel): "2011-12-31T10:15:30@Etc/UTC"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_025_0cb7f83ec6: expr=string(date and time("2011-12-31T10:15:30.987@Europe/Paris"))
-  got: "null"
-  want (feel): "2011-12-31T10:15:30.987@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_026_5ba081cd5f: expr=string(date and time("2011-12-31T10:15:30.123456789@Europe/Paris"))
-  got: "null"
-  want (feel): "2011-12-31T10:15:30.123456789@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_027_ae365197dd: expr=string(date and time("999999999-12-31T23:59:59.999999999@Europe/Paris"))
-  got: "null"
-  want (feel): "999999999-12-31T23:59:59.999999999@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_032_1e95e8726e: expr=string(date and time(date("2017-01-01"),time("23:59:01@Europe/Paris")))
-  got: "null"
-  want (feel): "2017-01-01T23:59:01@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_033_2fac4d6807: expr=string(date and time(date("2017-01-01"),time("23:59:01.123456789@Europe/Paris")))
-  got: "null"
-  want (feel): "2017-01-01T23:59:01.123456789@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_040_d9116e1daa: expr=string(date and time(date and time("2017-09-05T10:20:00"),time("09:15:30.987654321@Europe/Paris")))
-  got: "null"
-  want (feel): "2017-09-05T09:15:30.987654321@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_047_60ea7838ce: expr=string(date and time(date and time("2017-09-05T10:20:00-01:00"),time("09:15:30.987654321@Europe/Paris")))
-  got: "null"
-  want (feel): "2017-09-05T09:15:30.987654321@Europe/Paris"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_048_e387922273: expr=date and time(date and time("2017-08-10T10:20:00@Europe/Paris"),time("23:59:01"))
-  got: null
-  want (feel): @"2017-08-10T23:59:01"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_049_eb9cd1f777: expr=date and time(date and time("2017-08-10T10:20:00@Europe/Paris"),time("23:59:01.987654321"))
-  got: null
-  want (feel): @"2017-08-10T23:59:01.987654321"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_050_2d960354af: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30+02:00"))
-  got: null
-  want (feel): @"2017-09-05T09:15:30+02:00"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_051_46bdaa00b0: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30Z"))
-  got: null
-  want (feel): @"2017-09-05T09:15:30Z"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_052_911dbd0a24: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.987654321+02:00"))
-  got: null
-  want (feel): @"2017-09-05T09:15:30.987654321+02:00"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_053_283c083df9: expr=date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.123456Z"))
-  got: null
-  want (feel): @"2017-09-05T09:15:30.123456Z"
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_054_2561a406fc: expr=string(date and time(date and time("2017-09-05T10:20:00@Europe/Paris"),time("09:15:30.987654321@Europe/Paris")))
-  got: "null"
-  want (feel): "2017-09-05T09:15:30.987654321@Europe/Paris"
+  1116-feel-time-function: 76/83
 FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_086_12ca8ac1d3: expr=date and time(from:"2012-12-24T23:59:00")
   got: null
   want (feel): @"2012-12-24T23:59:00"
@@ -1320,7 +1064,7 @@ FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_087_e9fd32063a
 FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_088_1db0287718: expr=date and time(date:date and time("2017-01-01T00:00:00"),time:time("23:59:01"))
   got: null
   want (feel): @"2017-01-01T23:59:01"
-  1117-feel-date-and-time-function: 69/88
+  1117-feel-date-and-time-function: 85/88
 FAIL 1120-feel-duration-function#feel-duration-function_011_2169615b94: expr=duration("PT0.S")
   got: null
   want (feel): @"PT0S"
@@ -1337,18 +1081,6 @@ FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration
 FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_019_90c2084588: expr=years and months duration(date and time("2017-09-05T10:20:00-01:00"), date and time("-2019-10-01T12:32:59+02:00"))
   got: -P4036Y
   want (feel): @"-P4035Y11M"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_021_8a7d311ae9: expr=years and months duration(date and time("2016-08-25T15:20:59+02:00"), date and time("2017-08-10T10:20:00@Europe/Paris"))
-  got: null
-  want (feel): @"P11M"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_022_87e369773b: expr=years and months duration(date and time("2011-12-31T10:15:30@Etc/UTC"), date and time("2017-08-10T10:20:00@Europe/Paris"))
-  got: null
-  want (feel): @"P5Y7M"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_023_6385c7a83e: expr=years and months duration(date and time("2017-09-05T10:20:00@Etc/UTC"), date and time("2018-10-01T23:59:59"))
-  got: null
-  want (feel): @"P1Y"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_024_e96d1bd93a: expr=years and months duration(date and time("2011-08-25T15:59:59@Europe/Paris"), date and time("2015-08-25T15:20:59+02:00"))
-  got: null
-  want (feel): @"P4Y"
 FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_033_7333eca866: expr=years and months duration(from:date and time("2016-12-31T00:00:01"),to:date and time("2017-12-31T23:59:59"))
   got: null
   want (feel): @"P1Y"
@@ -1361,7 +1093,7 @@ FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration
 FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_036_f8c8b02ba3: expr=years and months duration(from:date("2016-01-21"),to:date("2015-01-21"))
   got: null
   want (feel): @"-P1Y"
-  1121-feel-years-and-months-duration-function: 24/36
+  1121-feel-years-and-months-duration-function: 28/36
   1131-feel-function-invocation: 8/8
 FAIL 1140-feel-string-join-function#decision015: expr=string join("a", "X")
   got: null

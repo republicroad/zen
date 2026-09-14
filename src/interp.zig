@@ -166,11 +166,35 @@ pub const Interp = struct {
                                 any_null = true;
                             }
                         },
+                        .cmp_test => |ct| {
+                            const rv = try self.eval(ct.rhs, env);
+                            switch (ct.op) {
+                                .eq => if (value.valuesEqual(v, rv)) return .{ .bool_v = true },
+                                .neq => if (!value.valuesEqual(v, rv)) return .{ .bool_v = true },
+                                .lt, .lte, .gt, .gte => {
+                                    if (value.compare(v, rv)) |ord| {
+                                        const ok = switch (ct.op) {
+                                            .lt => ord == .lt,
+                                            .lte => ord != .gt,
+                                            .gt => ord == .gt,
+                                            .gte => ord != .lt,
+                                            else => unreachable,
+                                        };
+                                        if (ok) return .{ .bool_v = true };
+                                    } else {
+                                        any_null = true;
+                                    }
+                                },
+                                else => any_null = true,
+                            }
+                        },
                         else => {
                             const ov = try self.eval(opt, env);
-                            // `x in [a, b, c]`: the parsed option is a list
-                            // literal — membership over its elements.
-                            if (ov == .list) {
+                            // A single option that evaluates to a list is a
+                            // membership test over its elements (`x in xs`).
+                            // Multiple options are unary tests: each option
+                            // value (even a whole list) must equal `x`.
+                            if (ov == .list and it.options.len == 1) {
                                 for (ov.list) |item| {
                                     if (value.valuesEqual(v, item)) return .{ .bool_v = true };
                                 }
@@ -185,13 +209,19 @@ pub const Interp = struct {
             },
 
             .interval => return .null_v, // only meaningful inside in-tests
+            .cmp_test => return .null_v, // only meaningful inside in-tests
 
             .nav => |nv| {
                 const base = try self.eval(nv.base, env);
                 if (base != .context) {
                     // Temporal component attributes: .year .month .day
-                    // .hour .minute .second .years .months .days ...
+                    // .weekday .hour .minute .second .years .months .days
+                    // ... plus .time offset (a days-time duration).
                     if (temporalValueOf(base)) |tv| {
+                        if (std.mem.eql(u8, nv.key, "time offset")) {
+                            const nanos = temporal.timeOffsetNanos(tv) orelse return .null_v;
+                            return .{ .duration_dt = .{ .total_nanos = nanos } };
+                        }
                         const n = temporal.getAttr(tv, nv.key) orelse return .null_v;
                         return .{ .number = num.Impl.fromI64(n) };
                     }
@@ -208,10 +238,25 @@ pub const Interp = struct {
             .index => |ix| {
                 const base = try self.eval(ix.base, env);
                 const idx_v = try self.eval(ix.idx, env);
-                if (base != .list or idx_v != .number) return .null_v;
-                const idx = num.Impl.toIndex(idx_v.number) orelse return .null_v;
-                if (idx > base.list.len) return .null_v;
-                return base.list[idx - 1];
+                if (base == .null_v or base == .function) return .null_v;
+                if (idx_v == .null_v) return .null_v;
+                // DMN: a non-list operand acts as a one-element list
+                // (`true[1] = true`); strings and contexts are not indexable.
+                const one = [1]Value{base};
+                const items: []const Value = if (base == .list) base.list else one[0..];
+                if (items.len == 0) return .null_v;
+                // Boolean index: `true` selects the first, `false` the last.
+                if (idx_v == .bool_v) {
+                    return if (idx_v.bool_v) items[0] else items[items.len - 1];
+                }
+                if (idx_v != .number) return .null_v;
+                const idx = num.Impl.toI64(idx_v.number) orelse return .null_v;
+                if (idx == 0) return .null_v;
+                // Negative indexes count from the end ([1,2,3][-1] = 3):
+                // one-based position = len + idx + 1.
+                const pos: i64 = if (idx < 0) @as(i64, @intCast(items.len)) + idx + 1 else idx;
+                if (pos < 1 or pos > items.len) return .null_v;
+                return items[@intCast(pos - 1)];
             },
 
             .call => |c| {
@@ -322,6 +367,28 @@ pub const Interp = struct {
         if (op == .mul or op == .div) {
             const lt = temporalValueOf(lv);
             const rt = temporalValueOf(rv);
+            // duration / duration (same kind) → numeric ratio.
+            if (op == .div and lt != null and rt != null) {
+                const a: ?i128 = switch (lt.?) {
+                    .ym => |d| d.months,
+                    .dt => |d| d.total_nanos,
+                    else => null,
+                };
+                const b: ?i128 = switch (rt.?) {
+                    .ym => |d| d.months,
+                    .dt => |d| d.total_nanos,
+                    else => null,
+                };
+                const same_kind = (lt.? == .ym) == (rt.? == .ym);
+                if (same_kind) {
+                    if (a == null or b == null or b.? == 0) return .null_v;
+                    const ai = std.math.cast(i64, a.?) orelse return .null_v;
+                    const bi = std.math.cast(i64, b.?) orelse return .null_v;
+                    const q = num.Impl.div(num.Impl.fromI64(ai), num.Impl.fromI64(bi));
+                    return if (q) |n| Value{ .number = n } else .null_v;
+                }
+                return .null_v;
+            }
             // duration op number
             if (lt != null and rt == null and rv == .number) {
                 const n = num.Impl.toF64(rv.number);
@@ -651,11 +718,25 @@ pub const Interp = struct {
                     .offset_min = args[0].datetime.offset_min,
                 } };
             }
-            if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
+            // time(h, m, s[, offset]) — offset is a days-time duration
+            // or null (absent).
+            if (args.len >= 3 and args.len <= 4 and
+                args[0] == .number and args[1] == .number and args[2] == .number)
+            {
                 const h = num.Impl.toI64(args[0].number) orelse return .null_v;
                 const m = num.Impl.toI64(args[1].number) orelse return .null_v;
                 const s = num.Impl.toI64(args[2].number) orelse return .null_v;
-                const t = temporal.timeFromHMS(h, m, s) orelse return .null_v;
+                var t = temporal.timeFromHMS(h, m, s) orelse return .null_v;
+                if (args.len == 4) {
+                    switch (args[3]) {
+                        .null_v => {},
+                        .duration_dt => |d| {
+                            const mins = @divTrunc(d.total_nanos, 60 * 1_000_000_000);
+                            t.offset_min = std.math.cast(i32, mins) orelse return .null_v;
+                        },
+                        else => return .null_v,
+                    }
+                }
                 return .{ .time = t };
             }
             return .null_v;
@@ -663,11 +744,26 @@ pub const Interp = struct {
         if (std.mem.eql(u8, name, "dateandtime")) {
             if (args.len == 1 and args[0] == .datetime) return args[0];
             if (args.len == 1 and args[0] == .string) {
-                const dt = temporal.parseDateTimeOnly(args[0].string) orelse return .null_v;
-                return .{ .datetime = dt };
+                if (temporal.parseDateTimeOnly(args[0].string)) |dt| {
+                    return .{ .datetime = dt };
+                }
+                // Date-only string: midnight, no offset.
+                if (temporal.parseDateOnly(args[0].string)) |d| {
+                    return .{ .datetime = .{ .days = d.days, .secs_of_day = 0, .nanos = 0 } };
+                }
+                return .null_v;
             }
             if (args.len == 2 and args[0] == .date and args[1] == .time) {
                 return .{ .datetime = temporal.dateTimeFromParts(args[0].date, args[1].time) };
+            }
+            // date and time(datetime, time): replace the time part.
+            if (args.len == 2 and args[0] == .datetime and args[1] == .time) {
+                return .{ .datetime = .{
+                    .days = args[0].datetime.days,
+                    .secs_of_day = args[1].time.secs_of_day,
+                    .nanos = args[1].time.nanos,
+                    .offset_min = args[1].time.offset_min,
+                } };
             }
             return .null_v;
         }
@@ -1044,6 +1140,11 @@ pub const Interp = struct {
             return .{ .number = num.Impl.fromI64(n) };
         }
         if (std.mem.eql(u8, name, "is") and args.len == 2) {
+            // Temporal operands: same representation (offset presence
+            // matters), not instant equality.
+            if (temporalValueOf(args[0]) != null and temporalValueOf(args[1]) != null) {
+                return .{ .bool_v = temporal.sameRepresentation(temporalValueOf(args[0]).?, temporalValueOf(args[1]).?) };
+            }
             return .{ .bool_v = std.meta.activeTag(args[0]) == std.meta.activeTag(args[1]) and
                 value.valuesEqual(args[0], args[1]) };
         }

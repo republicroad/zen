@@ -2,6 +2,10 @@
 //! (conformance/tck-cl3.json), evaluates every case through the feel
 //! engine and prints a conformance report (overall + per model group).
 //!
+//! Corpus values (expected + inputs) are FEEL literal expressions
+//! (kind "feel") evaluated through the engine itself, so lists,
+//! contexts and temporal scalars compare structurally via valuesEqual.
+//!
 //! Usage:
 //!   zig run src/tck_report_main.zig -- <corpus.json> [report.txt]
 
@@ -69,21 +73,31 @@ pub fn main(init: std.process.Init) !u8 {
         }
         group_total += 1;
 
-        // Bind the case's input data into the environment.
+        // Bind the case's input data (incl. oracle decision values).
         var env = feel.Env{};
         for (c.inputs) |in| {
-            const iv = ivFor(null, in.kind, in.raw);
+            const iv = bindingValue(alloc, in.kind, in.raw);
             if (iv) |v| {
                 env = env.with(alloc, in.name, v) catch return 1;
             }
         }
 
-        const outcome = switch (feel.evaluate(alloc, c.expr, env)) {
+        // Expected value: a FEEL literal evaluated by the engine itself.
+        const want_val: ?feel.Value = if (std.mem.eql(u8, c.kind, "feel"))
+            switch (feel.evaluate(alloc, c.want_raw, .{})) {
+                .ok => |v| v,
+                else => null,
+            }
+        else
+            ivFor(null, c.kind, c.want_raw);
+
+        const outcome: Outcome = switch (feel.evaluate(alloc, c.expr, env)) {
             .ok => |v| blk: {
-                if (c.expect_error) break :blk @as(Outcome, .pass);
-                const rendered = value.formatValue(alloc, v) catch break :blk @as(Outcome, .fail);
-                const want = renderExpected(alloc, c.kind, c.want_raw) catch break :blk @as(Outcome, .fail);
-                break :blk @as(Outcome, if (std.mem.eql(u8, rendered, want)) .pass else .fail);
+                if (c.expect_error) break :blk Outcome.pass;
+                if (want_val) |w| {
+                    break :blk if (value.valuesEqual(v, w)) Outcome.pass else Outcome.fail;
+                }
+                break :blk Outcome.fail;
             },
             // TCK errorResult cases: engine-level errors surface as parse
             // or eval errors at the expression layer, counted as passing
@@ -100,8 +114,12 @@ pub fn main(init: std.process.Init) !u8 {
             },
             .fail => {
                 failed += 1;
-                const line = try std.fmt.allocPrint(alloc, "FAIL {s}#{s}: expr={s}\n  want ({s}): {s}\n", .{
-                    c.group, c.name, c.expr, c.kind, c.want_raw,
+                const got = switch (feel.evaluate(alloc, c.expr, env)) {
+                    .ok => |v| value.formatValue(alloc, v) catch "?",
+                    else => "<error>",
+                };
+                const line = try std.fmt.allocPrint(alloc, "FAIL {s}#{s}: expr={s}\n  got: {s}\n  want ({s}): {s}\n", .{
+                    c.group, c.name, c.expr, got, c.kind, c.want_raw,
                 });
                 try report.appendSlice(line);
             },
@@ -140,40 +158,43 @@ pub fn main(init: std.process.Init) !u8 {
 
 const Outcome = enum { pass, fail, error_case };
 
-fn renderExpected(alloc: std.mem.Allocator, kind: []const u8, raw: []const u8) ![]const u8 {
-    if (std.mem.eql(u8, kind, "nil")) return "null";
-    if (std.mem.eql(u8, kind, "string")) {
-        var out = peg.GrowList(u8).init(alloc);
-        try out.append('"');
-        try out.appendSlice(raw);
-        try out.append('"');
-        return out.slice();
-    }
-    if (std.mem.eql(u8, kind, "duration")) {
-        if (temporal.parseDuration(raw)) |tv| {
-            return switch (tv) {
-                .ym => |d| temporal.formatYM(alloc, d),
-                .dt => |d| temporal.formatDT(alloc, d),
-                else => raw,
-            };
+/// Index of the `}` closing the object opened at `open`, honoring nested
+/// objects and string literals (escaped quotes included).
+fn balancedObjectEnd(data: []const u8, open: usize) ?usize {
+    var depth: usize = 0;
+    var i = open;
+    var in_string = false;
+    while (i < data.len) : (i += 1) {
+        const c = data[i];
+        if (in_string) {
+            if (c == '\\') {
+                i += 1;
+            } else if (c == '"') {
+                in_string = false;
+            }
+            continue;
         }
-        return raw;
+        switch (c) {
+            '"' => in_string = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if (depth == 0) return i;
+            },
+            else => {},
+        }
     }
-    if (std.mem.eql(u8, kind, "date")) {
-        if (temporal.parseDateStr(raw)) |d| return temporal.formatDate(alloc, d);
-        return raw;
+    return null;
+}
+
+fn bindingValue(alloc: ?std.mem.Allocator, kind: []const u8, raw: []const u8) ?feel.Value {
+    if (std.mem.eql(u8, kind, "feel")) {
+        return switch (feel.evaluate(alloc.?, raw, .{})) {
+            .ok => |v| v,
+            else => null,
+        };
     }
-    if (std.mem.eql(u8, kind, "time")) {
-        if (temporal.parseTimeStr(raw)) |t| return temporal.formatTime(alloc, t);
-        return raw;
-    }
-    if (std.mem.eql(u8, kind, "dateTime")) {
-        if (temporal.parseDateTimeStr(raw)) |dt| return temporal.formatDateTime(alloc, dt);
-        return raw;
-    }
-    // decimal / integer / boolean: raw text compares directly with our
-    // canonical rendering.
-    return raw;
+    return ivFor(alloc, kind, raw);
 }
 
 fn parseCorpus(alloc: std.mem.Allocator, data: []const u8, list: *peg.GrowList(Case)) !void {
@@ -182,7 +203,7 @@ fn parseCorpus(alloc: std.mem.Allocator, data: []const u8, list: *peg.GrowList(C
     pos += 1;
 
     while (std.mem.indexOfScalarPos(u8, data, pos, '{')) |obj_start| {
-        const obj_end = std.mem.indexOfScalarPos(u8, data, obj_start, '}') orelse break;
+        const obj_end = balancedObjectEnd(data, obj_start) orelse break;
         const obj = data[obj_start .. obj_end + 1];
 
         const name = try getStringField(alloc, obj, "name");
@@ -244,6 +265,8 @@ fn getStringField(alloc: std.mem.Allocator, obj: []const u8, field: []const u8) 
     return out.slice();
 }
 
+/// Legacy scalar kinds (pre-"feel" corpora). Numbers parse from raw text
+/// regardless of declared kind.
 fn ivFor(alloc: ?std.mem.Allocator, kind: []const u8, raw: []const u8) ?feel.Value {
     _ = alloc;
         if (num.Impl.parse(raw)) |n| return .{ .number = n };

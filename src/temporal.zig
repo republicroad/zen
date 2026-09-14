@@ -517,12 +517,12 @@ pub fn compare(a: Value, b: Value) ?std.math.Order {
         .date => return std.math.order(a.date.days, b.date.days),
         .time => {
             var c = std.math.order(instantOfTime(a.time), instantOfTime(b.time));
-            if (c == .eq) c = std.math.order(a.time.nanos, b.time.nanos);
+            if (c == .eq) c = std.math.order(msNanos(a.time.nanos), msNanos(b.time.nanos));
             return c;
         },
         .datetime => {
             var c = std.math.order(instantDTSecs(a.datetime), instantDTSecs(b.datetime));
-            if (c == .eq) c = std.math.order(a.datetime.nanos, b.datetime.nanos);
+            if (c == .eq) c = std.math.order(msNanos(a.datetime.nanos), msNanos(b.datetime.nanos));
             return c;
         },
         .ym => return std.math.order(a.ym.months, b.ym.months),
@@ -530,9 +530,56 @@ pub fn compare(a: Value, b: Value) ?std.math.Order {
     }
 }
 
+/// Sub-millisecond precision is ignored for temporal comparison, per the
+/// XML Schema time semantics the TCK asserts against
+/// (`time("10:30:00.0001") = time("10:30:00.0002")` is true).
+fn msNanos(n: i64) i64 {
+    return @divTrunc(n, 1_000_000);
+}
+
 pub fn eql(a: Value, b: Value) bool {
     const c = compare(a, b) orelse return false;
     return c == .eq;
+}
+
+/// DMN `is`: true only when both temporal operands have the identical
+/// representation — same fields AND the same offset as written. A
+/// missing offset differs from an explicit one (`23:00:50` is not
+/// `23:00:50Z`); two explicit offsets must be equal (`+00:00` and `Z`
+/// are the same offset).
+pub fn sameRepresentation(a: Value, b: Value) bool {
+    if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
+    switch (a) {
+        .date => |d| return d.days == b.date.days,
+        .time => |t| {
+            return t.secs_of_day == b.time.secs_of_day and t.nanos == b.time.nanos and
+                optMinEql(t.offset_min, b.time.offset_min);
+        },
+        .datetime => |dt| {
+            return dt.days == b.datetime.days and dt.secs_of_day == b.datetime.secs_of_day and
+                dt.nanos == b.datetime.nanos and optMinEql(dt.offset_min, b.datetime.offset_min);
+        },
+        .ym => |d| return d.months == b.ym.months,
+        .dt => |d| return d.total_nanos == b.dt.total_nanos,
+    }
+}
+
+fn optMinEql(a: ?i32, b: ?i32) bool {
+    if (a == null and b == null) return true;
+    if (a == null or b == null) return false;
+    return a.? == b.?;
+}
+
+/// Nanoseconds of the UTC offset for time / datetime values (`time offset`
+/// property). Null offset → null; non-temporal or date → null.
+pub fn timeOffsetNanos(v: Value) ?i128 {
+    const off_min: ?i32 = switch (v) {
+        .time => |t| t.offset_min,
+        .datetime => |dt| dt.offset_min,
+        else => return null,
+    };
+    const om = off_min orelse return null;
+    return @as(i128, om) * 60 * NANOS_PER_SEC;
 }
 
 // ------------------------------------------------------------ arithmetic
@@ -649,21 +696,21 @@ pub fn sub(a: Value, b: Value) ?Value {
     return null;
 }
 
-/// Scales a duration by a numeric factor. Returns null for non-duration
-/// values or division producing non-integral month counts.
+/// Scales a duration by a numeric factor. Fractional results truncate
+/// toward zero per DMN. Returns null for non-duration values.
 pub fn scaleDuration(v: Value, factor: f64, is_div: bool) ?Value {
     switch (v) {
         .ym => |d| {
             const f = if (is_div) 1.0 / factor else factor;
             const scaled: f64 = @as(f64, @floatFromInt(d.months)) * f;
-            if (scaled != @floor(scaled) or scaled > 1e15 or scaled < -1e15) return null;
-            return .{ .ym = .{ .months = @intFromFloat(scaled) } };
+            if (!std.math.isFinite(scaled) or @abs(scaled) > 1e15) return null;
+            return .{ .ym = .{ .months = @intFromFloat(@trunc(scaled)) } };
         },
         .dt => |d| {
             const f = if (is_div) 1.0 / factor else factor;
             const scaled: f64 = @as(f64, @floatFromInt(d.total_nanos)) * f;
             if (!std.math.isFinite(scaled) or @abs(scaled) > 9e37) return null;
-            return .{ .dt = .{ .total_nanos = @intFromFloat(scaled) } };
+            return .{ .dt = .{ .total_nanos = @intFromFloat(@trunc(scaled)) } };
         },
         else => return null,
     }
@@ -711,6 +758,7 @@ pub fn getAttr(v: Value, name: []const u8) ?i64 {
             if (std.mem.eql(u8, name, "year")) return c.y;
             if (std.mem.eql(u8, name, "month")) return c.m;
             if (std.mem.eql(u8, name, "day")) return c.d;
+            if (std.mem.eql(u8, name, "weekday")) return dayOfWeek(d);
         },
         .time => |t| {
             const h = t.secs_of_day / 3600;
@@ -728,6 +776,7 @@ pub fn getAttr(v: Value, name: []const u8) ?i64 {
             if (std.mem.eql(u8, name, "year")) return c.y;
             if (std.mem.eql(u8, name, "month")) return c.m;
             if (std.mem.eql(u8, name, "day")) return c.d;
+            if (std.mem.eql(u8, name, "weekday")) return dayOfWeek(.{ .days = dt.days });
             if (std.mem.eql(u8, name, "hour")) return h;
             if (std.mem.eql(u8, name, "minute")) return m;
             if (std.mem.eql(u8, name, "second")) return sec;

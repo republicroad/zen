@@ -115,6 +115,13 @@ pub const NotUnary = struct {
     args: []*Node,
 };
 
+/// Membership option with a comparison prefix (`x in < 5`, `x in !=10`):
+/// the tested value compared against `rhs` with `op`.
+pub const CmpTest = struct {
+    op: BinaryOp,
+    rhs: *Node,
+};
+
 pub const Kind = union(enum) {
     null_lit,
     true_lit,
@@ -146,6 +153,8 @@ pub const Kind = union(enum) {
     /// Unary-tests wrapper: the wrapped expression is compared for
     /// equality with the input unless it evaluates to a boolean itself.
     unary_test: *Node,
+    /// Membership option with comparison prefix (`< 5`, `>=10`, `=10`).
+    cmp_test: CmpTest,
     /// `@"..."` temporal literal (date / time / date-time / durations).
     temporal: temporal.Value,
 };

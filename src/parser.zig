@@ -98,8 +98,8 @@ pub const builtin_defs = [_]BuiltinDef{
     .{ .name = "string", .min_args = 1, .max_args = 1 },
     .{ .name = "yearsandmonthsduration", .min_args = 2, .max_args = 2 },
     .{ .name = "date", .min_args = 1, .max_args = 3 },
-    .{ .name = "time", .min_args = 1, .max_args = 3 },
-    .{ .name = "dateandtime", .min_args = 1, .max_args = 2 },
+    .{ .name = "time", .min_args = 1, .max_args = 4 },
+    .{ .name = "dateandtime", .min_args = 1, .max_args = 3 },
     .{ .name = "duration", .min_args = 1, .max_args = 1 },
     // temporal extraction / identity
     .{ .name = "dayofyear", .min_args = 1, .max_args = 1 },
@@ -629,8 +629,19 @@ pub const Parser = struct {
                 const save = self.pos;
                 self.pos += 1;
                 if (self.atKind(.name)) {
-                    const key = self.tokens[self.pos].text;
+                    var key = self.tokens[self.pos].text;
                     self.pos += 1;
+                    // Multi-word property names (`.time offset`): merge a
+                    // name token separated by a small whitespace gap.
+                    if (self.atKind(.name)) {
+                        const prev = self.tokens[self.pos - 1];
+                        const next = self.tokens[self.pos];
+                        const gap = next.span.start - prev.span.end;
+                        if (gap >= 1 and gap <= 4) {
+                            key = std.fmt.allocPrint(self.alloc, "{s} {s}", .{ key, next.text }) catch key;
+                            self.pos += 1;
+                        }
+                    }
                     base = try self.mkNode(base.span.start, .{ .nav = .{ .base = base, .key = key } });
                 } else {
                     self.fail("expected name after '.'");
@@ -1054,12 +1065,48 @@ pub const Parser = struct {
         const start_pos = self.pos;
         const start_byte = self.peekTok().span.start;
 
+        // Direct comparison prefix: `x in =10`, `x in < 5`.
+        if (self.peekTok().kind == .eq or self.peekTok().kind == .neq or
+            self.peekTok().kind == .lt or self.peekTok().kind == .lte or
+            self.peekTok().kind == .gt or self.peekTok().kind == .gte)
+        {
+            if (try self.inPrefixTest()) |ct| {
+                var one = peg.GrowList(*Node).init(self.alloc);
+                try one.append(ct);
+                return try self.mkNode(start_byte, .{ .list = one.slice() });
+            }
+            self.pos = start_pos;
+        }
+
         if (self.atKind(.lparen) or self.atKind(.lbracket)) {
             if (try self.rule(.interval)) |iv| {
                 var one = peg.GrowList(*Node).init(self.alloc);
                 try one.append(iv);
                 return try self.mkNode(start_byte, .{ .list = one.slice() });
             }
+        }
+
+        // Bracketed option list: `x in [[2..4],[1..3]]`, `x in ["a","b"]`.
+        if (self.atKind(.lbracket)) {
+            const save = self.pos;
+            self.pos += 1;
+            var items = peg.GrowList(*Node).init(self.alloc);
+            var matched = true;
+            while (true) {
+                const item = (try self.rule(.in_item)) orelse {
+                    matched = false;
+                    break;
+                };
+                try items.append(item);
+                if (self.eatKind(.comma)) continue;
+                if (self.eatKind(.rbracket)) break;
+                matched = false;
+                break;
+            }
+            if (matched and items.len > 0) {
+                return try self.mkNode(start_byte, .{ .list = items.slice() });
+            }
+            self.pos = save;
         }
 
         if (self.atKind(.lparen)) {
@@ -1098,10 +1145,33 @@ pub const Parser = struct {
         return try self.mkNode(start_byte, .{ .list = one.slice() });
     }
 
+    /// Parses a comparison-prefixed option (`= e`, `!= e`, `< e`, `<= e`,
+    /// `> e`, `>= e`) into a `.cmp_test` node; null when no prefix present.
+    fn inPrefixTest(self: *Parser) ParseError!?*Node {
+        const start_byte = self.peekTok().span.start;
+        const op: ast.BinaryOp = switch (self.peekTok().kind) {
+            .eq => .eq,
+            .neq => .neq,
+            .lt => .lt,
+            .lte => .lte,
+            .gt => .gt,
+            .gte => .gte,
+            else => return null,
+        };
+        self.pos += 1;
+        const rhs = (try self.rule(.additive)) orelse {
+            self.fail("expected expression after comparison prefix");
+            return null;
+        };
+        return try self.mkNode(start_byte, .{ .cmp_test = .{ .op = op, .rhs = rhs } });
+    }
+
     fn inItemRule(self: *Parser) ParseError!?*Node {
         if (self.atKind(.lparen) or self.atKind(.lbracket)) {
             if (try self.rule(.interval)) |iv| return iv;
         }
+        // Comparison-prefixed items: `x in (1, < 5, >=10, =7, !=8)`.
+        if (try self.inPrefixTest()) |ct| return ct;
         // Bare interval item without its own brackets: `x in (1..3, 7..9)`.
         // Boundaries are open, inherited from the wrapping parentheses.
         const item_start = self.pos;

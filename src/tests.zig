@@ -472,6 +472,92 @@ test "M6.3 date and time datetime overload" {
     }, .{});
 }
 
+test "M7 DMN indexing semantics" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Negative indexes count from the end.
+        .{ .src = "[1,2,3][-1]", .want = "3" },
+        .{ .src = "[1,2,3][-3]", .want = "1" },
+        .{ .src = "[1,2,3][0]", .want = "null" },
+        .{ .src = "[1,2,3][-4]", .want = "null" },
+        // Boolean indexes: true = first, false = last.
+        .{ .src = "[1,2,3][true]", .want = "1" },
+        .{ .src = "[1,2,3][false]", .want = "3" },
+        // A non-list operand acts as a one-element list.
+        .{ .src = "true[1]", .want = "true" },
+        .{ .src = "100[1]", .want = "100" },
+        .{ .src = "\"foo\"[1]", .want = "\"foo\"" },
+        .{ .src = "date(\"2018-12-08\")[1]", .want = "2018-12-08" },
+        .{ .src = "100[2]", .want = "null" },
+    }, .{});
+}
+
+test "M7 duration scaling truncation and duration division" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Fractional factors truncate toward zero.
+        .{ .src = "-2.5 * @\"P1Y11M\"", .want = "-P4Y9M" },
+        .{ .src = "@\"P1Y11M\" * -2.5", .want = "-P4Y9M" },
+        .{ .src = "@\"P10Y11M\" / 2.5", .want = "P4Y4M" },
+        .{ .src = "@\"P10Y11M\" / -2.5", .want = "-P4Y4M" },
+        // Duration / duration of the same kind → numeric ratio.
+        .{ .src = "@\"P10Y\" / @\"P5Y\"", .want = "2" },
+        .{ .src = "@\"P10D\" / @\"P5D\"", .want = "2" },
+        .{ .src = "@\"P1Y\" / @\"P1D\"", .want = "null" }, // kind mixing
+        .{ .src = "@\"P1D\" / @\"PT0S\"", .want = "null" }, // div by zero
+    }, .{});
+}
+
+test "M7 membership option forms" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Comparison-prefixed options.
+        .{ .src = "10 in =10", .want = "true" },
+        .{ .src = "10 in =11", .want = "false" },
+        .{ .src = "10 in !=11", .want = "true" },
+        .{ .src = "10 in (!=10)", .want = "false" },
+        .{ .src = "10 in (1, < 5, >=10)", .want = "true" },
+        .{ .src = "4 in (1, < 5, >=10)", .want = "true" },
+        .{ .src = "7 in (1, < 5, >=10)", .want = "false" },
+        // Interval option lists (bracketed and paren-wrapped).
+        .{ .src = "1 in [[2..4], [1..3]]", .want = "true" },
+        .{ .src = "5 in [[2..4], [1..3]]", .want = "false" },
+        // List operands as whole options (not element membership).
+        .{ .src = "[1,2,3] in [[1,2,3,4], [1,2,3]]", .want = "true" },
+        .{ .src = "[1,2,3] in ([1,2,3,4], [1,2,3])", .want = "true" },
+        // Single list-valued option stays element membership.
+        .{ .src = "2 in [1, 2, 3]", .want = "true" },
+    }, .{});
+}
+
+test "M7 temporal properties, is(), datetime overloads" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Properties (weekday: 1 = Monday .. 7 = Sunday).
+        .{ .src = "date(\"2018-12-10\").weekday", .want = "1" },
+        .{ .src = "date(\"2018-12-16\").weekday", .want = "7" },
+        .{ .src = "date and time(\"2018-12-10T10:30:01\").weekday", .want = "1" },
+        .{ .src = "date and time(\"2018-12-10\").hour", .want = "0" },
+        .{ .src = "date and time(\"2018-12-10T10:30:00+05:00\").time offset", .want = "PT5H" },
+        .{ .src = "date and time(\"2018-12-10T10:30:00\").time offset", .want = "null" },
+        // is(): representation equality, not instant equality.
+        .{ .src = "is(@\"23:00:50\", @\"23:00:50Z\")", .want = "false" },
+        .{ .src = "is(@\"23:00:50Z\", @\"23:00:50+00:00\")", .want = "true" },
+        .{ .src = "is(@\"20:00:50+00:00\", @\"21:00:50+01:00\")", .want = "false" },
+        .{ .src = "is(@\"2012-12-25\", @\"2012-12-25\")", .want = "true" },
+        // Constructor overloads.
+        .{ .src = "date and time(\"2012-12-24\")", .want = "2012-12-24T00:00:00" },
+        .{ .src = "time(12, 0, 0, null)", .want = "12:00:00" },
+        .{ .src = "date and time(date and time(\"2017-08-14T14:25:00\"), time(\"10:50:00\"))", .want = "2017-08-14T10:50:00" },
+        // Sub-millisecond precision ignored in equality (XML Schema).
+        .{ .src = "time(\"10:30:00.0001\") = time(\"10:30:00.0002\")", .want = "true" },
+    }, .{});
+}
+
 test "unary tests evaluation" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();

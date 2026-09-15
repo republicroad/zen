@@ -956,3 +956,35 @@ test "M8 unicode escapes, builtins, named args" {
         .{ .src = "max = mean", .want = "false" },
     }, .{});
 }
+
+test "M8-H prefix ranges, offset seconds, backrefs" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // Comparison-prefix range literals: properties and membership.
+        .{ .src = "(>= 10).start included", .want = "true" },
+        .{ .src = "(>= 10).start", .want = "10" },
+        .{ .src = "(>= 10).end", .want = "null" },
+        .{ .src = "(= 10).start", .want = "10" },
+        .{ .src = "(= 10).end included", .want = "true" },
+        .{ .src = "(!= 10).start included", .want = "false" },
+        .{ .src = "5 in (!= 10)", .want = "true" },
+        .{ .src = "10 in (!= 10)", .want = "false" },
+        .{ .src = "12 in (> 10)", .want = "true" },
+        .{ .src = "(< 10) = (null..10)", .want = "false" },
+        .{ .src = "(= 10) = [10..10]", .want = "false" },
+        .{ .src = "(= 10) = (= 10)", .want = "true" },
+        // Offset seconds.
+        .{ .src = "string(time(11, 59, 45, duration(\"PT2H45M55S\")))", .want = "\"11:59:45+02:45:55\"" },
+        .{ .src = "time(date(\"2017-08-10\"))", .want = "00:00:00+00:00" },
+        // Decimal with named args and fractional scale.
+        .{ .src = "decimal(n:15/7,scale:3)", .want = "2.143" },
+        .{ .src = "decimal(1/3, 2.5)", .want = "0.33" },
+        // Date ranges.
+        .{ .src = "for i in @\"1980-01-01\"..@\"1980-01-03\" return i", .want = "[1980-01-01, 1980-01-02, 1980-01-03]" },
+        .{ .src = "count(@\"1980-01-01\"..@\"1980-01-03\")", .want = "3" },
+        // Regex backreferences.
+        .{ .src = "matches(\"aA\", \"(a)\\1\", \"i\")", .want = "true" },
+        .{ .src = "index of([1, 2, 3], 9)", .want = "null" },
+    }, .{});
+}

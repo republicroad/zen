@@ -25,6 +25,8 @@ pub const Time = struct {
     secs_of_day: u32, // 0..86399
     nanos: u32 = 0,
     offset_min: ?i32 = null,
+    // Seconds remainder of a +HH:MM:SS offset (beyond offset_min).
+    offset_sec: i32 = 0,
     /// Named timezone ("Australia/Melbourne") when the literal carried
     /// `@Zone/Name`; empty otherwise. The zone name is part of `is()`
     /// representation equality and of formatted output.
@@ -155,6 +157,7 @@ pub fn parseTimeStr(s: []const u8) ?Time {
         while (i < s.len and std.ascii.isDigit(s[i])) i += 1;
     }
     var offset: ?i32 = null;
+    var offset_sec: i32 = 0;
     var zone: []const u8 = "";
     if (i < s.len) {
         if (s[i] == 'Z' or s[i] == 'z') {
@@ -167,8 +170,16 @@ pub fn parseTimeStr(s: []const u8) ?Time {
             if (i >= s.len or s[i] != ':') return null;
             i += 1;
             const om = readDigits(s, &i, 2, 2) orelse return null;
+            // Optional offset seconds (+HH:MM:SS).
+            var os: i32 = 0;
+            if (i + 1 < s.len and s[i] == ':' and std.ascii.isDigit(s[i + 1])) {
+                i += 1;
+                os = @intCast(readDigits(s, &i, 2, 2) orelse return null);
+                if (os > 59) return null;
+            }
             if (oh > 14 or om > 59 or (oh == 14 and om > 0 and oh * 60 + om > 14 * 60)) return null;
             offset = sign * (@as(i32, @intCast(oh)) * 60 + @as(i32, @intCast(om)));
+            offset_sec = sign * os;
         } else if (s[i] == '@') {
             // Named timezone: `@Zone/Name` (only known zones parse).
             const zs = i + 1;
@@ -186,6 +197,7 @@ pub fn parseTimeStr(s: []const u8) ?Time {
         .secs_of_day = @intCast(h * 3600 + mi * 60 + sec),
         .nanos = nanos,
         .offset_min = offset,
+        .offset_sec = offset_sec,
         .zone = zone,
     };
 }
@@ -579,7 +591,13 @@ pub fn formatTime(alloc: std.mem.Allocator, t: Time) ![]const u8 {
     if (t.zone.len > 0) {
         try out.append('@');
         try out.appendSlice(t.zone);
-    } else if (t.offset_min) |om| try appendOffset(&out, om);
+    } else if (t.offset_min) |om| {
+        try appendOffset(&out, om);
+        if (t.offset_sec != 0) {
+            const abs_s: u32 = @intCast(if (t.offset_sec < 0) -t.offset_sec else t.offset_sec);
+            try out.appendSlice(try std.fmt.allocPrint(out.alloc, ":{d:0>2}", .{abs_s}));
+        }
+    }
     return out.slice();
 }
 
@@ -676,7 +694,7 @@ pub fn format(alloc: std.mem.Allocator, v: Value) ![]const u8 {
 // ---------------------------------------------------- compare / equality
 
 fn offsetSeconds(t: Time) i64 {
-    return offsetMinutesToSecs(t.offset_min);
+    return offsetMinutesToSecs(t.offset_min) + t.offset_sec;
 }
 
 fn offsetMinutesToSecs(om: ?i32) i64 {
@@ -769,7 +787,8 @@ pub fn timeOffsetNanos(v: Value) ?i128 {
         else => return null,
     };
     const om = off_min orelse return null;
-    return @as(i128, om) * 60 * NANOS_PER_SEC;
+    const extra: i128 = if (v == .time) @as(i128, v.time.offset_sec) * NANOS_PER_SEC else 0;
+    return @as(i128, om) * 60 * NANOS_PER_SEC + extra;
 }
 
 // ------------------------------------------------------------ arithmetic

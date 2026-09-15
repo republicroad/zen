@@ -92,7 +92,8 @@ pub const Lexer = struct {
         if (c == '"' or c == '\'') return self.lexString(alloc);
         if (c == '@') return self.lexAtString(alloc);
         if (c == '`') return self.lexQuotedName(alloc);
-        if (std.ascii.isAlphabetic(c) or c == '_') return self.lexName();
+        // Names may begin with any Unicode letter (multi-byte UTF-8).
+        if (std.ascii.isAlphabetic(c) or c == '_' or c >= 0x80) return self.lexName();
 
         // Two-character operators first.
         if (c == '.' and self.peekCharAt(1) == '.') {
@@ -319,7 +320,8 @@ pub const Lexer = struct {
         const start = self.pos;
         while (!self.eof()) {
             const c = self.src[self.pos];
-            if (std.ascii.isAlphanumeric(c) or c == '_') {
+            // Names extend to Unicode letters (FEEL allows e.g. emoji keys).
+            if (std.ascii.isAlphanumeric(c) or c == '_' or c >= 0x80) {
                 self.pos += 1;
             } else break;
         }

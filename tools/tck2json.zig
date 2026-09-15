@@ -88,12 +88,12 @@ pub fn main(init: std.process.Init) !void {
         const sub = std.fs.path.dirname(entry.path) orelse continue;
         const group = try alloc.dupe(u8, sub);
         const base = entry.basename;
-        const xml = try tck_dir.readFileAlloc(io, entry.path, alloc, .limited(8 << 20));
+        const xml = stripComments(alloc, try tck_dir.readFileAlloc(io, entry.path, alloc, .limited(8 << 20)));
 
         const dash = std.mem.lastIndexOf(u8, base, "-test-") orelse continue;
         const stem = base[0..dash];
         const model_path = try std.fmt.allocPrint(alloc, "{s}/{s}.dmn", .{ sub, stem });
-        const model = try tck_dir.readFileAlloc(io, model_path, alloc, .limited(8 << 20));
+        const model = stripComments(alloc, try tck_dir.readFileAlloc(io, model_path, alloc, .limited(8 << 20)));
 
         try extractCases(alloc, &cases, group, xml, model);
         var seen = false;
@@ -144,6 +144,24 @@ pub fn main(init: std.process.Init) !void {
 }
 
 // ---------------------------------------------------------- extraction
+
+/// Removes <!-- ... --> comments: some TCK files carry commented-out
+/// expected values that would otherwise be picked up as wants.
+fn stripComments(alloc: std.mem.Allocator, src: []const u8) []const u8 {
+    if (std.mem.indexOf(u8, src, "<!--") == null) return src;
+    var out = GrowList(u8).init(alloc);
+    var i: usize = 0;
+    while (i < src.len) {
+        if (std.mem.startsWith(u8, src[i..], "<!--")) {
+            const end = std.mem.indexOfPos(u8, src, i, "-->") orelse break;
+            i = end + 3;
+            continue;
+        }
+        out.append(src[i]) catch return src;
+        i += 1;
+    }
+    return out.slice();
+}
 
 /// One `<tag name="X" ...>inner</tag>` block found at the top level of a
 /// region (nested occurrences are consumed by the outer scan).

@@ -102,6 +102,7 @@ const Ast = union(enum) {
     any,
     bol,
     eol,
+    backref: usize,
     group: Group,
     concat: []Ast,
     alt: []Ast,
@@ -175,6 +176,8 @@ pub const Regex = struct {
     }
 
     /// x flag: whitespace and `#` comments are ignored outside classes.
+    /// A whitespace byte right after a backslash is stripped too, so the
+    /// pair `\ s` collapses to the `\s` class escape (TCK K2-MatchesFunc-1).
     fn stripFreeSpace(self: *Regex, s: []const u8) Error![]const u8 {
         var out = peg.GrowList(u8).init(self.alloc);
         var i: usize = 0;
@@ -187,11 +190,6 @@ pub const Regex = struct {
             }
             if (!in_class and c == '#') {
                 while (i < s.len and s[i] != '\n') i += 1;
-                continue;
-            }
-            if (c == '\\' and i + 1 < s.len and !in_class) {
-                try out.appendSlice(&[_]u8{ s[i], s[i + 1] });
-                i += 2;
                 continue;
             }
             if (c == '[' and !in_class) in_class = true;
@@ -333,7 +331,17 @@ pub const Regex = struct {
                 self.pos += 1;
                 return .{ .eol = {} };
             },
-            '\\' => return self.parseEscape(),
+            '\\' => {
+                // Backreferences \1..\9 (the TCK asserts they work).
+                if (self.pos + 1 < self.pat.len and std.ascii.isDigit(self.pat[self.pos + 1]) and
+                    self.pat[self.pos + 1] != '0')
+                {
+                    self.pos += 2;
+                    const g: usize = self.pat[self.pos - 1] - '1' + 1;
+                    return Ast{ .backref = g };
+                }
+                return self.parseEscape();
+            },
             '*', '+', '?' => return Error.InvalidPattern, // nothing to repeat
             else => {
                 self.pos += 1;
@@ -570,6 +578,7 @@ const Inst = union(enum) {
     save: usize, // capture slot (0/1 = overall match)
     bol: void,
     eol: void,
+    backref: usize, // 1-based group index
     m: void, // match
 };
 
@@ -588,6 +597,7 @@ const Compiler = struct {
             .any => try self.prog.append(.{ .any = {} }),
             .bol => try self.prog.append(.{ .bol = {} }),
             .eol => try self.prog.append(.{ .eol = {} }),
+            .backref => |g| try self.prog.append(.{ .backref = g }),
             .group => |gr| {
                 if (gr.capture) |idx| try self.prog.append(.{ .save = idx * 2 });
                 try self.emitNode(gr.child);
@@ -732,6 +742,28 @@ const VmState = struct {
                 const ok = sp == s.len or (self.multi and s[sp] == '\n');
                 return if (ok) self.run(pc + 1, sp) else null;
             },
+            .backref => |g| {
+                // Match the text captured by group `g` (fold-aware under /i).
+                const slot = g * 2;
+                if (slot + 1 >= self.caps.len) return null;
+                const st = self.caps[slot] orelse return null;
+                const en = self.caps[slot + 1] orelse return null;
+                if (en < st) return null;
+                const n: usize = @intCast(en - st);
+                if (sp + n > s.len) return null;
+                if (self.icase) {
+                    var k: usize = 0;
+                    while (k < n) {
+                        const a = decode(s[st + k ..]);
+                        const b = decode(s[sp + k ..]);
+                        if (!(a == b or fold(a) == fold(b))) return null;
+                        k += utf8Len(s[sp + k]);
+                    }
+                } else if (!std.mem.eql(u8, s[st .. st + n], s[sp .. sp + n])) {
+                    return null;
+                }
+                return self.run(pc + 1, sp + n);
+            },
             .any => {
                 if (sp >= s.len) return null;
                 const n = utf8Len(s[sp]);
@@ -832,5 +864,9 @@ test "regex basics" {
     // Invalid flag 'p' → parseFlags null.
     try std.testing.expectEqual(@as(?Flags, null), parseFlags("p"));
     // Backref-style escape → InvalidPattern.
-    try std.testing.expectError(Error.InvalidPattern, Regex.compile(a, "\\3", .{}));
+    // A never-captured backreference fails to match.
+    {
+        var rx3 = try Regex.compile(a, "\\3", .{});
+        try std.testing.expect(search(a, &rx3, "input", 0) == null);
+    }
 }

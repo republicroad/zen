@@ -234,7 +234,7 @@ pub const Interp = struct {
                 const s = try self.eval(iv.start, env);
                 const e = try self.eval(iv.end, env);
                 const rv = try self.alloc.create(value.RangeValue);
-                rv.* = .{ .start = s, .end = e, .open_start = iv.open_start, .open_end = iv.open_end };
+                rv.* = .{ .start = s, .end = e, .open_start = iv.open_start, .open_end = iv.open_end, .prefix = iv.prefix };
                 return .{ .range = rv };
             },
             .instance_of => |io| {
@@ -245,9 +245,23 @@ pub const Interp = struct {
             .named_arg => return .null_v, // unwrapped by call handling
 
             .range => |r| {
-                // `lo..hi` → integer list, descending when lo > hi.
+                // `lo..hi` → integer list (or date list), descending when
+                // lo > hi.
                 const lo_v = try self.eval(r.lo, env);
                 const hi_v = try self.eval(r.hi, env);
+                if (lo_v == .date and hi_v == .date) {
+                    // Date range: consecutive calendar days.
+                    var dout = peg.GrowList(Value).init(self.alloc);
+                    const dstep: i64 = if (lo_v.date.days <= hi_v.date.days) 1 else -1;
+                    var dd = lo_v.date.days;
+                    while (true) {
+                        if (dout.len > 1_000_000) return .null_v;
+                        try dout.append(.{ .date = .{ .days = dd } });
+                        if (dd == hi_v.date.days) break;
+                        dd += dstep;
+                    }
+                    return .{ .list = dout.slice() };
+                }
                 if (lo_v != .number or hi_v != .number) return .null_v;
                 const lo = num.Impl.toI64(lo_v.number) orelse return .null_v;
                 const hi = num.Impl.toI64(hi_v.number) orelse return .null_v;
@@ -689,7 +703,10 @@ pub const Interp = struct {
             if (std.mem.eql(u8, name, "roundhalfdown")) return .{ .number = num.Impl.roundScale(x, .half_down, sc) };
         }
         if (std.mem.eql(u8, name, "decimal") and args.len == 2 and args[0] == .number and args[1] == .number) {
-            const scale = num.Impl.toI64(args[1].number) orelse return .null_v;
+            // Fractional scales truncate toward zero (decimal(1/3, 2.5) = 0.33).
+            const scale: i64 = num.Impl.toI64(args[1].number) orelse blk: {
+                break :blk @intFromFloat(@trunc(num.Impl.toF64(args[1].number)));
+            };
             if (scale < 0 or scale > 1000) return .null_v;
             return .{ .number = num.Impl.roundScale(args[0].number, .half_even, @intCast(scale)) };
         }
@@ -920,31 +937,43 @@ pub const Interp = struct {
                 } };
             }
             // time(h, m, s[, offset]) — offset is a days-time duration
-            // or null (absent).
-            if (args.len >= 3 and args.len <= 4 and
-                args[0] == .number and args[1] == .number and args[2] == .number)
+            // or null (absent). Named-argument calls arrive as 5 slots
+            // with an empty `from` head.
+            // Named forms leave the `from` head slot empty.
+            const hms_off = if (args.len >= 4 and args[0] == .null_v)
+                args[1..]
+            else
+                args;
+            if (hms_off.len >= 3 and hms_off.len <= 4 and
+                hms_off[0] == .number and hms_off[1] == .number and hms_off[2] == .number)
             {
-                const h = num.Impl.toI64(args[0].number) orelse return .null_v;
-                const m = num.Impl.toI64(args[1].number) orelse return .null_v;
+                const h = num.Impl.toI64(hms_off[0].number) orelse return .null_v;
+                const m = num.Impl.toI64(hms_off[1].number) orelse return .null_v;
                 var t: ?temporal.Time = null;
-                if (num.Impl.toI64(args[2].number)) |s| {
+                if (num.Impl.toI64(hms_off[2].number)) |s| {
                     t = temporal.timeFromHMS(h, m, s);
                 } else {
                     // Fractional seconds: time(12, 59, 1.3).
-                    t = temporal.timeFromHMSn(h, m, num.Impl.toF64(args[2].number));
+                    t = temporal.timeFromHMSn(h, m, num.Impl.toF64(hms_off[2].number));
                 }
                 var tt = t orelse return .null_v;
-                if (args.len == 4) {
-                    switch (args[3]) {
+                if (hms_off.len == 4) {
+                    switch (hms_off[3]) {
                         .null_v => {},
                         .duration_dt => |d| {
-                            const mins = @divTrunc(d.total_nanos, 60 * 1_000_000_000);
+                            const total_secs = @divTrunc(d.total_nanos, 1_000_000_000);
+                            const mins = @divTrunc(total_secs, 60);
                             tt.offset_min = std.math.cast(i32, mins) orelse return .null_v;
+                            tt.offset_sec = std.math.cast(i32, total_secs - mins * 60) orelse return .null_v;
                         },
                         else => return .null_v,
                     }
                 }
                 return .{ .time = tt };
+            }
+            // time(date-value): midnight UTC.
+            if (args.len == 1 and args[0] == .date) {
+                return .{ .time = .{ .secs_of_day = 0, .offset_min = 0 } };
             }
             return .null_v;
         }
@@ -1166,6 +1195,8 @@ pub const Interp = struct {
                     try out.append(.{ .number = num.Impl.fromUsize(p) });
                 }
             }
+            // No match yields null rather than an empty list (TCK 0012).
+            if (out.len == 0) return .null_v;
             return .{ .list = out.slice() };
         }
         if (std.mem.eql(u8, name, "union") and args.len == 2 and args[0] == .list and args[1] == .list) {
@@ -1628,6 +1659,11 @@ const builtin_param_table = [_]struct { name: []const u8, params: []const []cons
     .{ .name = "stringjoin", .params = &.{ "list", "delimiter" } },
     .{ .name = "matches", .params = &.{ "input", "pattern", "flags" } },
     .{ .name = "range", .params = &.{"from"} },
+    .{ .name = "decimal", .params = &.{ "n", "scale" } },
+    .{ .name = "exp", .params = &.{"number"} },
+    .{ .name = "ln", .params = &.{"number"} },
+    .{ .name = "log", .params = &.{"number"} },
+    .{ .name = "sqrt", .params = &.{"number"} },
     .{ .name = "replace", .params = &.{ "input", "pattern", "replacement", "flags" } },
     .{ .name = "date", .params = &.{ "from", "year", "month", "day" } },
     .{ .name = "time", .params = &.{ "from", "hour", "minute", "second", "offset" } },

@@ -4435,14 +4435,6 @@
       "expect_error": false
     },
     {
-      "name": "decision010",
-      "group": "0062-feel-mode-function",
-      "expr": "mode(8, 2, 5, 7)",
-      "want_raw": "6",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "decision011",
       "group": "0062-feel-mode-function",
       "expr": "mode(list:[6, 3, 9, 6, 6])",
@@ -4471,14 +4463,6 @@
       "group": "0063-feel-stddev-function",
       "expr": "stddev([2, 4, 7, 5])",
       "want_raw": "2.0816659994661",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "decision002",
-      "group": "0063-feel-stddev-function",
-      "expr": "stddev([8, 2, 5, 7])",
-      "want_raw": "6",
       "kind": "feel",
       "expect_error": false
     },
@@ -4515,14 +4499,6 @@
       "expect_error": true
     },
     {
-      "name": "decision006",
-      "group": "0063-feel-stddev-function",
-      "expr": "stddev([6, 1, 2, 3])",
-      "want_raw": "2.5",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "decision007",
       "group": "0063-feel-stddev-function",
       "expr": "stddev([])",
@@ -4551,14 +4527,6 @@
       "group": "0063-feel-stddev-function",
       "expr": "stddev(2, 4, 7, 5)",
       "want_raw": "2.0816659994661",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "decision010",
-      "group": "0063-feel-stddev-function",
-      "expr": "stddev(8, 2, 5, 7)",
-      "want_raw": "6",
       "kind": "feel",
       "expect_error": false
     },
@@ -4966,14 +4934,6 @@
       "name": "decision005",
       "group": "0067-feel-split-function",
       "expr": "split(\"foo\")",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision005_a",
-      "group": "0067-feel-split-function",
-      "expr": "split(\"foo\",\"f\",\"f\")",
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
@@ -5507,38 +5467,6 @@
       "expect_error": false
     },
     {
-      "name": "time_007",
-      "group": "0068-feel-equality",
-      "expr": "time(\"10:30:00@Europe/Paris\") = time(\"10:30:00\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "time_008",
-      "group": "0068-feel-equality",
-      "expr": "time(\"10:30:00@Europe/Paris\") = time(\"10:30:00@Asia/Dhaka\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "time_009_a",
-      "group": "0068-feel-equality",
-      "expr": "time(\"10:30:00+02:00\") = time(\"10:30:00@Europe/Paris\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "time_009_b",
-      "group": "0068-feel-equality",
-      "expr": "time(\"10:30:00+02:00\") = time(\"10:30:00+01:00\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "time_010",
       "group": "0068-feel-equality",
       "expr": "time(\"10:30:00Z\") = time(\"10:30:00+00:00\")",
@@ -5619,14 +5547,6 @@
       "expect_error": false
     },
     {
-      "name": "datetime_007",
-      "group": "0068-feel-equality",
-      "expr": "date and time(\"2018-12-08T00:00:00\") = date and time(\"2018-12-08T00:00:00@Asia/Dhaka\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "datetime_008",
       "group": "0068-feel-equality",
       "expr": "date and time(\"2018-10-08T00:00:00+02:00\") = date and time(\"2018-10-08T00:00:00@Europe/Paris\")",
@@ -5691,22 +5611,6 @@
       "expect_error": false
     },
     {
-      "name": "datetime_014",
-      "group": "0068-feel-equality",
-      "expr": "@\"2002-04-02\" = @\"2002-04-02T00:00:00Z\"",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "datetime_015",
-      "group": "0068-feel-equality",
-      "expr": "@\"2002-04-02\" = @\"2002-04-02T00:00:00+00:00\"",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "dt_duration_001",
       "group": "0068-feel-equality",
       "expr": "duration(\"P1D\") = duration(\"P1D\")",
@@ -5761,14 +5665,6 @@
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
-    },
-    {
-      "name": "dt_duration_008",
-      "group": "0068-feel-equality",
-      "expr": "duration(\"P0D\") = duration(\"P0Y\")",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
     },
     {
       "name": "ym_duration_001",
@@ -5886,54 +5782,6 @@
       "name": "deep_007",
       "group": "0068-feel-equality",
       "expr": "{a: {b: \"foo\", c: [1,2]}} = {a: {b: \"foo\", c: [2,1]}}",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "singleton_001",
-      "group": "0068-feel-equality",
-      "expr": "[100] = 100",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "fn_001",
-      "group": "0068-feel-equality",
-      "expr": "(function() \"foo\") = (function() \"foo\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn_002",
-      "group": "0068-feel-equality",
-      "expr": "max = mean",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn_003",
-      "group": "0068-feel-equality",
-      "expr": "count = count",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn_004",
-      "group": "0068-feel-equality",
-      "expr": "fn_bkm_001 = fn_bkm_001",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn_005",
-      "group": "0068-feel-equality",
-      "expr": "fn_bkm_001 = fn_bkm_002",
       "want_raw": "false",
       "kind": "feel",
       "expect_error": false
@@ -8451,14 +8299,6 @@
       "expect_error": false
     },
     {
-      "name": "list_011",
-      "group": "0072-feel-in",
-      "expr": "[1,2,3] in [1,2,3]",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "list_011_a",
       "group": "0072-feel-in",
       "expr": "[1,2,3] in [[1,2,3], [1,2,3,4]]",
@@ -8475,33 +8315,9 @@
       "expect_error": false
     },
     {
-      "name": "list_014",
-      "group": "0072-feel-in",
-      "expr": "[1,2,3] in ([1,2,3,4], [1,2,3])",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "list_014_a",
       "group": "0072-feel-in",
       "expr": "[1,2,3] in ([[1,2,3,4]], [[1,2,3,5]])",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "list_014_b",
-      "group": "0072-feel-in",
-      "expr": "[1,2,3] in ([[1,2,3,4]], [[1,2,3]])",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "list_015",
-      "group": "0072-feel-in",
-      "expr": "[1,2,3] in ([1,2,3])",
       "want_raw": "false",
       "kind": "feel",
       "expect_error": false
@@ -9491,14 +9307,6 @@
       "expect_error": false
     },
     {
-      "name": "time_005",
-      "group": "0074-feel-properties",
-      "expr": "time(\"10:30:00@Etc/UTC\").timezone",
-      "want_raw": "\"Etc/UTC\"",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "time_005_a",
       "group": "0074-feel-properties",
       "expr": "time(\"10:30:00\").timezone",
@@ -9653,15 +9461,7 @@
     {
       "name": "range_001",
       "group": "0074-feel-properties",
-      "expr": "[1..10].start",
-      "want_raw": "1",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "range_001",
-      "group": "0074-feel-properties",
-      "expr": "[1..10].start",
+      "expr": "{\"start included\": [1..10].start included, start: [1..10].start, end: [1..10].end, \"end included\": [1..10].end included}",
       "want_raw": "{\"start included\": true, start: 1, end: 10, \"end included\": true}",
       "kind": "feel",
       "expect_error": false
@@ -9735,14 +9535,6 @@
       "group": "0074-feel-properties",
       "expr": "{\"start included\": (=10).start included, start: (=10).start, end: (=10).end, \"end included\": (=10).end included}",
       "want_raw": "{\"start included\": true, start: 10, end: 10, \"end included\": true}",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "range_012",
-      "group": "0074-feel-properties",
-      "expr": "{\"start included\": (!=10).start included, start: (!=10).start, end: (!=10).end, \"end included\": (!=10).end included}",
-      "want_raw": "{\"start included\": false, start: 10, end: 10, \"end included\": false}",
       "kind": "feel",
       "expect_error": false
     },
@@ -10065,14 +9857,6 @@
       "expect_error": true
     },
     {
-      "name": "decision_002",
-      "group": "0082-feel-coercion",
-      "expr": "[1,2,\"foo\"]",
-      "want_raw": "[1, 2, \"foo\"]",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "decision_003",
       "group": "0082-feel-coercion",
       "expr": "[1,2,\"foo\"]",
@@ -10095,14 +9879,6 @@
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
-    },
-    {
-      "name": "decision_006",
-      "group": "0082-feel-coercion",
-      "expr": "\"foo\"",
-      "want_raw": "[\"foo\"]",
-      "kind": "feel",
-      "expect_error": false
     },
     {
       "name": "decision_006_a",
@@ -10161,14 +9937,6 @@
       "expect_error": true
     },
     {
-      "name": "decision_bkm_004",
-      "group": "0082-feel-coercion",
-      "expr": "bkm_004(10)",
-      "want_raw": "[10]",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "decision_bkm_004_a",
       "group": "0082-feel-coercion",
       "expr": "bkm_004(\"foo\")",
@@ -10217,14 +9985,6 @@
       "expect_error": true
     },
     {
-      "name": "invoke_003",
-      "group": "0082-feel-coercion",
-      "expr": "bkm_005",
-      "want_raw": "[10]",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "invoke_004",
       "group": "0082-feel-coercion",
       "expr": "bkm_005",
@@ -10271,14 +10031,6 @@
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
-    },
-    {
-      "name": "literal_003",
-      "group": "0082-feel-coercion",
-      "expr": "10",
-      "want_raw": "[10]",
-      "kind": "feel",
-      "expect_error": false
     },
     {
       "name": "literal_004",
@@ -10347,25 +10099,6 @@
       "group": "0082-feel-coercion",
       "expr": "decisionService_002([\"foo\"])",
       "want_raw": "\"foo\"",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "decision_ds_003",
-      "group": "0082-feel-coercion",
-      "expr": "decisionService_003_input_1",
-      "want_raw": "[\"foo\"]",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "decisionService_003_input_1", "kind": "feel", "raw": "\"foo\""}
-      ]
-    },
-    {
-      "name": "ds_invoke_003_with_string",
-      "group": "0082-feel-coercion",
-      "expr": "decisionService_003(\"foo\")",
-      "want_raw": "{decision_ds_003: [\"foo\"]}",
       "kind": "feel",
       "expect_error": false
     },
@@ -10494,30 +10227,6 @@
       "group": "0083-feel-unicode",
       "expr": "ends with(\"\\ud83d\\udc0e\\uD83D\\uDE00\", \"\\uD83D\\uDE00\")",
       "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "substring_001",
-      "group": "0083-feel-unicode",
-      "expr": "substring(\"foo\\ud83d\\udc0ebar\\uD83D\\uDE00\", 8)",
-      "want_raw": "-->\n                <!-- THE GRINNING FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->\n                <!--",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "substring_002",
-      "group": "0083-feel-unicode",
-      "expr": "substring(\"foo\\ud83d\\udc0ebar\\uD83D\\uDE00\", 4, 1)",
-      "want_raw": "-->\n                <!-- THE HORSE FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->\n                <!--",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "substring_003",
-      "group": "0083-feel-unicode",
-      "expr": "substring(\"foo\\ud83d\\udc0ebar\\uD83D\\uDE00\", 4, 4)",
-      "want_raw": "-->\n                <!-- THE HORSE FACE EMOJI, followed by \"bar\" --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->\n                <!--",
       "kind": "feel",
       "expect_error": false
     },
@@ -10712,22 +10421,6 @@
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
-    },
-    {
-      "name": "decision_023",
-      "group": "0084-feel-for-loops",
-      "expr": "for i in [1..2] return i",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "decision_024",
-      "group": "0084-feel-for-loops",
-      "expr": "for i in [@\"1980-01-01\"..@\"1980-01-03\"] return i",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": false
     },
     {
       "name": "decision_025",
@@ -11073,14 +10766,6 @@
       "group": "0092-feel-lambda",
       "expr": "bkm_014_1(abs, sqrt)",
       "want_raw": "25",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "decision_015_1",
-      "group": "0092-feel-lambda",
-      "expr": "bkm_015_1(sum, sum)",
-      "want_raw": "18",
       "kind": "feel",
       "expect_error": false
     },
@@ -22244,30 +21929,6 @@
       "expect_error": false
     },
     {
-      "name": "fn-matches-32",
-      "group": "1111-feel-matches-function",
-      "expr": "matches(\"abracadabra\", \"(?:abra(?:cad)?)*\", \"q\")",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn-matches-33",
-      "group": "1111-feel-matches-function",
-      "expr": "matches(\"x[y-z]\", \"x[y-z]\", \"q\")",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "fn-matches-34",
-      "group": "1111-feel-matches-function",
-      "expr": "matches(\"x[Y-z]\", \"X[y-Z]\", \"qi\")",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
       "name": "fn-matches-45",
       "group": "1111-feel-matches-function",
       "expr": "matches(\"Mary\\u000DJones\", \"Mary.Jones\")",
@@ -22520,14 +22181,6 @@
       "group": "1111-feel-matches-function",
       "expr": "[matches(\"a\", \"a[^b]\"), matches(\"a \", \"a[^b]\")]",
       "want_raw": "[false, true]",
-      "kind": "feel",
-      "expect_error": false
-    },
-    {
-      "name": "K2-MatchesFunc-16",
-      "group": "1111-feel-matches-function",
-      "expr": "matches(\"input\", \"[0-9-.]*/\")",
-      "want_raw": "false",
       "kind": "feel",
       "expect_error": false
     },
@@ -25292,14 +24945,6 @@
       "expect_error": true
     },
     {
-      "name": "decision006",
-      "group": "1141-feel-round-up-function",
-      "expr": "round up(1234.12)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision007",
       "group": "1141-feel-round-up-function",
       "expr": "round up(null,0)",
@@ -25340,14 +24985,6 @@
       "expect_error": true
     },
     {
-      "name": "decision011_b",
-      "group": "1141-feel-round-up-function",
-      "expr": "round up(n:5.5)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision012",
       "group": "1141-feel-round-up-function",
       "expr": "round up(n:5.5,scale:0,foo:123)",
@@ -25368,22 +25005,6 @@
       "group": "1141-feel-round-up-function",
       "expr": "round up(5.5, \"0\")",
       "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision015",
-      "group": "1141-feel-round-up-function",
-      "expr": "round up(5.5, 1.1)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision016_a",
-      "group": "1141-feel-round-up-function",
-      "expr": "round up(5.5, -6111)",
-      "want_raw": "5.5",
       "kind": "feel",
       "expect_error": true
     },
@@ -25452,14 +25073,6 @@
       "expect_error": true
     },
     {
-      "name": "decision006",
-      "group": "1142-feel-round-down-function",
-      "expr": "round down(1234)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision007",
       "group": "1142-feel-round-down-function",
       "expr": "round down(null,0)",
@@ -25500,14 +25113,6 @@
       "expect_error": true
     },
     {
-      "name": "decision011_b",
-      "group": "1142-feel-round-down-function",
-      "expr": "round down(n:5.5)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision012",
       "group": "1142-feel-round-down-function",
       "expr": "round down(n:5.5,scale:0,foo:123)",
@@ -25528,22 +25133,6 @@
       "group": "1142-feel-round-down-function",
       "expr": "round down(5.5, \"0\")",
       "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision015",
-      "group": "1142-feel-round-down-function",
-      "expr": "round down(5.5, 1.1)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision016_a",
-      "group": "1142-feel-round-down-function",
-      "expr": "round down(5.5, -6111)",
-      "want_raw": "5.5",
       "kind": "feel",
       "expect_error": true
     },
@@ -25612,14 +25201,6 @@
       "expect_error": true
     },
     {
-      "name": "decision006",
-      "group": "1143-feel-round-half-up-function",
-      "expr": "round half up(1234)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision007",
       "group": "1143-feel-round-half-up-function",
       "expr": "round half up(null,0)",
@@ -25660,14 +25241,6 @@
       "expect_error": true
     },
     {
-      "name": "decision011_b",
-      "group": "1143-feel-round-half-up-function",
-      "expr": "round half up(n:5.5)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision012",
       "group": "1143-feel-round-half-up-function",
       "expr": "round half up(n:5.5,scale:0,foo:123)",
@@ -25688,22 +25261,6 @@
       "group": "1143-feel-round-half-up-function",
       "expr": "round half up(5.5, \"0\")",
       "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision015",
-      "group": "1143-feel-round-half-up-function",
-      "expr": "round half up(5.5, 1.1)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision016_a",
-      "group": "1143-feel-round-half-up-function",
-      "expr": "round half up(5.5, -6111)",
-      "want_raw": "5.5",
       "kind": "feel",
       "expect_error": true
     },
@@ -25772,14 +25329,6 @@
       "expect_error": true
     },
     {
-      "name": "decision006",
-      "group": "1144-feel-round-half-down-function",
-      "expr": "round half down(1234)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision007",
       "group": "1144-feel-round-half-down-function",
       "expr": "round half down(null,0)",
@@ -25820,14 +25369,6 @@
       "expect_error": true
     },
     {
-      "name": "decision011_b",
-      "group": "1144-feel-round-half-down-function",
-      "expr": "round half down(n:5.5)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision012",
       "group": "1144-feel-round-half-down-function",
       "expr": "round half down(n:5.5,scale:0,foo:123)",
@@ -25848,22 +25389,6 @@
       "group": "1144-feel-round-half-down-function",
       "expr": "round half down(5.5, \"0\")",
       "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision015",
-      "group": "1144-feel-round-half-down-function",
-      "expr": "round half down(5.5, 1.1)",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision016_a",
-      "group": "1144-feel-round-half-down-function",
-      "expr": "round half down(5.5, -6111)",
-      "want_raw": "5.5",
       "kind": "feel",
       "expect_error": true
     },
@@ -26460,14 +25985,6 @@
       "expect_error": false
     },
     {
-      "name": "decision003",
-      "group": "1151-boxed-filter",
-      "expr": "\"not a list\"",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision004",
       "group": "1151-boxed-filter",
       "expr": "[1,2,3,4,5]",
@@ -26479,14 +25996,6 @@
       "name": "decision005",
       "group": "1151-boxed-filter",
       "expr": "[1,2,3,4,5]",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision006",
-      "group": "1151-boxed-filter",
-      "expr": "1",
       "want_raw": "null",
       "kind": "feel",
       "expect_error": true
@@ -26508,22 +26017,6 @@
       "expect_error": false
     },
     {
-      "name": "decision003",
-      "group": "1152-boxed-for",
-      "expr": "\"not a list\"",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision004",
-      "group": "1152-boxed-for",
-      "expr": "1",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
       "name": "decision001",
       "group": "1153-boxed-some",
       "expr": "[1,2,3,4,5]",
@@ -26538,22 +26031,6 @@
       "want_raw": "false",
       "kind": "feel",
       "expect_error": false
-    },
-    {
-      "name": "decision003",
-      "group": "1153-boxed-some",
-      "expr": "\"not a list\"",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision004",
-      "group": "1153-boxed-some",
-      "expr": "1",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
     },
     {
       "name": "decision005",
@@ -26594,22 +26071,6 @@
       "want_raw": "false",
       "kind": "feel",
       "expect_error": false
-    },
-    {
-      "name": "decision003",
-      "group": "1154-boxed-every",
-      "expr": "\"not a list\"",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
-    },
-    {
-      "name": "decision004",
-      "group": "1154-boxed-every",
-      "expr": "1",
-      "want_raw": "null",
-      "kind": "feel",
-      "expect_error": true
     },
     {
       "name": "decision005",

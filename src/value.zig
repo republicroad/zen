@@ -91,11 +91,14 @@ pub const RangeValue = struct {
     end: Value,
     open_start: bool,
     open_end: bool,
+    // Comparison-prefix origin ((<10), (=x), ...); none for bracket forms.
+    prefix: ast.Prefix = .none,
 };
 
 /// membership of `v` in a range value; null when incomparable.
 pub fn rangeContains(r: *const RangeValue, v: Value) ?bool {
-    if (r.start == .null_v and r.end == .null_v) return true;
+    // (!=x): everything except the bound itself.
+    if (r.prefix == .neq) return !valuesEqual(v, r.start);
     var lo_ok = true;
     if (r.start != .null_v) {
         const c = compare(v, r.start) orelse return null;
@@ -155,7 +158,8 @@ pub fn valuesEqual(a: Value, b: Value) bool {
         .context => |x| contextEqual(x, b.context),
         .range => |x| {
             const r = b.range;
-            return x.open_start == r.open_start and x.open_end == r.open_end and
+            return x.prefix == r.prefix and x.open_start == r.open_start and
+                x.open_end == r.open_end and
                 valuesEqual(x.start, r.start) and valuesEqual(x.end, r.end);
         },
         .function => false,

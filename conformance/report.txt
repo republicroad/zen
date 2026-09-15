@@ -1,4 +1,4 @@
-total: 3204  passed: 3030  failed: 174  conformance: 94.6%
+total: 3137  passed: 3007  failed: 130  conformance: 95.9%
 
 per model group:
 DMN TCK FEEL conformance report
@@ -69,16 +69,13 @@ FAIL 0008-listGen#listGen10: expr=flatten([listGen4,listGen7])
 FAIL 0012-list-functions#reverse1: expr=reverse(concatenate1)
   got: null
   want (feel): ["z", "y", "x", "c", "b", "a"]
-FAIL 0012-list-functions#indexOf1: expr=index of(list2,string1)
-  got: []
-  want (feel): null
 FAIL 0012-list-functions#union1: expr=union(insertBefore1,concatenate1)
   got: null
   want (feel): ["x", "OK", "y", "z", "a", "b", "c"]
 FAIL 0012-list-functions#distinctVals: expr=distinct values(insertBefore1)
   got: null
   want (feel): ["x", "OK", "y", "z"]
-  0012-list-functions: 15/19
+  0012-list-functions: 16/19
   0013-sort: 3/3
 FAIL 0014-loan-comparison#Bankrates: expr="Oceans Capital"
   got: "Oceans Capital"
@@ -189,27 +186,12 @@ FAIL 0041-multiple-nestedcontext#Boxed Context: expr={Rate: 0.0375}
   want (feel): 2758.1160998965915
   0041-multiple-nestedcontext: 0/3
   0050-feel-abs-function: 17/17
-FAIL 0051-feel-sqrt-function#decision006: expr=sqrt(number:4)
-  got: null
-  want (feel): 2
-  0051-feel-sqrt-function: 14/15
-FAIL 0052-feel-exp-function#decision001: expr=exp(4)
-  got: 54.598150033144236
-  want (feel): 54.59815003
+  0051-feel-sqrt-function: 15/15
 FAIL 0052-feel-exp-function#decision002: expr=exp(-1)
   got: 0.36787944117144233
   want (feel): 0.36787944
-FAIL 0052-feel-exp-function#decision006: expr=exp(number:4)
-  got: null
-  want (feel): 54.59815003
-  0052-feel-exp-function: 12/15
-FAIL 0053-feel-log-function#decision001: expr=log(4)
-  got: 1.3862943611198906
-  want (feel): 1.38629436
-FAIL 0053-feel-log-function#decision006: expr=log(number:4)
-  got: null
-  want (feel): 1.38629436
-  0053-feel-log-function: 13/15
+  0052-feel-exp-function: 14/15
+  0053-feel-log-function: 15/15
 FAIL 0054-feel-even-function#decision006: expr=even(number:4)
   got: null
   want (feel): true
@@ -233,69 +215,27 @@ FAIL 0057-feel-context#decision005: expr={foo+bar: "foo"}
 FAIL 0062-feel-mode-function#decision007: expr=mode([])
   got: null
   want (feel): []
-FAIL 0062-feel-mode-function#decision010: expr=mode(8, 2, 5, 7)
-  got: [2, 5, 7, 8]
-  want (feel): 6
-  0062-feel-mode-function: 12/14
-FAIL 0063-feel-stddev-function#decision002: expr=stddev([8, 2, 5, 7])
-  got: 2.6457513110645907
-  want (feel): 6
-FAIL 0063-feel-stddev-function#decision006: expr=stddev([6, 1, 2, 3])
-  got: 2.1602468994692865
-  want (feel): 2.5
-FAIL 0063-feel-stddev-function#decision010: expr=stddev(8, 2, 5, 7)
-  got: 2.6457513110645907
-  want (feel): 6
-  0063-feel-stddev-function: 12/15
+  0062-feel-mode-function: 12/13
+  0063-feel-stddev-function: 12/12
   0064-feel-conjunction: 19/19
   0065-feel-disjunction: 19/19
   0066-feel-negation: 6/6
 FAIL 0067-feel-split-function#decision001: expr=split("John Doe", "\s")
   got: ["John Doe"]
   want (feel): ["John", "Doe"]
-  0067-feel-split-function: 9/10
-FAIL 0068-feel-equality#fn_005: expr=fn_bkm_001 = fn_bkm_002
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#range_006: expr=(< 10) = (null..10)
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#range_007: expr=(<= 10) = (null..10]
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#range_008: expr=(> 10) = (10..null)
-  got: true
-  want (feel): false
-FAIL 0068-feel-equality#range_010: expr=(=10) = [10..10]
-  got: expected expression
-  want (feel): false
-FAIL 0068-feel-equality#range_011: expr=(=10) = (=10)
-  got: expected expression
-  want (feel): true
-FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
-  got: expected expression
-  want (feel): true
-  0068-feel-equality: 121/128
+  0067-feel-split-function: 8/9
+  0068-feel-equality: 114/114
   0069-feel-list: 35/35
   0071-feel-between: 38/38
-FAIL 0072-feel-in#list_014_b: expr=[1,2,3] in ([[1,2,3,4]], [[1,2,3]])
-  got: false
-  want (feel): true
-  0072-feel-in: 330/331
+  0072-feel-in: 327/327
   0073-feel-comments: 3/3
-FAIL 0074-feel-properties#range_001: expr=[1..10].start
-  got: 1
-  want (feel): {"start included": true, start: 1, end: 10, "end included": true}
+FAIL 0074-feel-properties#range_007: expr={"start included": (<=10).start included, start: (<=10).start, end: (<=10).end, "end included": (<=10).end included}
+  got: {start included: true, start: null, end: 10, end included: true}
+  want (feel): {"start included": false, start: null, end: 10, "end included": true}
 FAIL 0074-feel-properties#range_010: expr={"start included": (>=10).start included, start: (>=10).start, end: (>=10).end, "end included": (>=10).end included}
-  got: {start included: false, start: null, end: 10, end included: true}
+  got: {start included: true, start: 10, end: null, end included: true}
   want (feel): {"start included": true, start: 10, end: null, "end included": false}
-FAIL 0074-feel-properties#range_011: expr={"start included": (=10).start included, start: (=10).start, end: (=10).end, "end included": (=10).end included}
-  got: expected expression
-  want (feel): {"start included": true, start: 10, end: 10, "end included": true}
-FAIL 0074-feel-properties#range_012: expr={"start included": (!=10).start included, start: (!=10).start, end: (!=10).end, "end included": (!=10).end included}
-  got: expected expression
-  want (feel): {"start included": false, start: 10, end: 10, "end included": false}
-  0074-feel-properties: 52/56
+  0074-feel-properties: 51/53
 FAIL 0075-feel-exponent#decision_001_a: expr=-3 ** 2
   got: -9
   want (feel): 9
@@ -310,30 +250,18 @@ FAIL 0081-feel-getentries-function#decision_005: expr=get entries(m:{a: "foo", b
   got: null
   want (feel): [{key: "a", value: "foo"}, {key: "b", value: "bar"}]
   0081-feel-getentries-function: 8/9
-FAIL 0082-feel-coercion#decision_006: expr="foo"
-  got: "foo"
-  want (feel): ["foo"]
 FAIL 0082-feel-coercion#decision_007: expr=["foo"]
   got: ["foo"]
   want (feel): "foo"
 FAIL 0082-feel-coercion#decision_bkm_001: expr=bkm_001({name: "foo", surname: "bar", age: 10})
   got: unknown function 'bkm_001'
   want (feel): true
-FAIL 0082-feel-coercion#decision_bkm_004: expr=bkm_004(10)
-  got: unknown function 'bkm_004'
-  want (feel): [10]
 FAIL 0082-feel-coercion#decision_bkm_004_b: expr=bkm_004(null)
   got: unknown function 'bkm_004'
   want (feel): null
 FAIL 0082-feel-coercion#decision_bkm_005: expr=bkm_005(10)
   got: unknown function 'bkm_005'
   want (feel): 10
-FAIL 0082-feel-coercion#invoke_003: expr=bkm_005
-  got: null
-  want (feel): [10]
-FAIL 0082-feel-coercion#literal_003: expr=10
-  got: 10
-  want (feel): [10]
 FAIL 0082-feel-coercion#literal_005: expr=[10]
   got: [10]
   want (feel): 10
@@ -343,48 +271,15 @@ FAIL 0082-feel-coercion#decision_ds_002: expr=decisionService_002_input_1
 FAIL 0082-feel-coercion#ds_invoke_002_with_singleton_list: expr=decisionService_002(["foo"])
   got: unknown function 'decisionService_002'
   want (feel): "foo"
-FAIL 0082-feel-coercion#decision_ds_003: expr=decisionService_003_input_1
-  got: "foo"
-  want (feel): ["foo"]
-FAIL 0082-feel-coercion#ds_invoke_003_with_string: expr=decisionService_003("foo")
-  got: unknown function 'decisionService_003'
-  want (feel): {decision_ds_003: ["foo"]}
 FAIL 0082-feel-coercion#decision_context_03: expr=context(entries: [{key:"a", value:1}, {key:"b", value:2}])
   got: {a: 1, b: 2}
   want (feel): null
-  0082-feel-coercion: 27/41
-FAIL 0083-feel-unicode#decision_006: expr={🐎: "bar"}
-  got: invalid character
-  want (feel): {"🐎": "bar"}
-FAIL 0083-feel-unicode#decision_007: expr={🐎: "😀"}
-  got: invalid character
-  want (feel): {"🐎": "😀"}
-FAIL 0083-feel-unicode#substring_001: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 8)
-  got: "😀"
-  want (feel): -->
-                <!-- THE GRINNING FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
-                <!--
-FAIL 0083-feel-unicode#substring_002: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 1)
-  got: "🐎"
-  want (feel): -->
-                <!-- THE HORSE FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
-                <!--
-FAIL 0083-feel-unicode#substring_003: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 4)
-  got: "🐎bar"
-  want (feel): -->
-                <!-- THE HORSE FACE EMOJI, followed by "bar" --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
-                <!--
-  0083-feel-unicode: 12/17
+  0082-feel-coercion: 26/34
+  0083-feel-unicode: 14/14
 FAIL 0084-feel-for-loops#decision_014: expr=for i in days in weekend return if i = "sunday" then true else false
   got: null
   want (feel): [false, true]
-FAIL 0084-feel-for-loops#decision_017: expr=for i in @"1980-01-01"..@"1980-01-03" return i
-  got: null
-  want (feel): [@"1980-01-01", @"1980-01-02", @"1980-01-03"]
-FAIL 0084-feel-for-loops#decision_018: expr=for i in @"1980-01-03"..@"1980-01-01" return i
-  got: null
-  want (feel): [@"1980-01-03", @"1980-01-02", @"1980-01-01"]
-  0084-feel-for-loops: 23/26
+  0084-feel-for-loops: 23/24
 FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
   got: unknown function 'decisionService_004'
   want (feel): "foo"
@@ -454,16 +349,13 @@ FAIL 0092-feel-lambda#decision_013_1: expr=bkm_013_1(decisionService_013_1, deci
 FAIL 0092-feel-lambda#decision_014_1: expr=bkm_014_1(abs, sqrt)
   got: unknown function 'bkm_014_1'
   want (feel): 25
-FAIL 0092-feel-lambda#decision_015_1: expr=bkm_015_1(sum, sum)
-  got: unknown function 'bkm_015_1'
-  want (feel): 18
 FAIL 0092-feel-lambda#decision_017_1: expr=bkm_017_1(function (a: string, b: string) if a = input_017_1 then true else false)
   got: expected ',' or ')' in parameters
   want (feel): ["a", "a", "z", "z"]
 FAIL 0092-feel-lambda#decision_018: expr=sort(["a","z", "a", "z"], bkm_018)
   got: null
   want (feel): ["a", "a", "z", "z"]
-  0092-feel-lambda: 1/18
+  0092-feel-lambda: 1/17
   0093-feel-at-literals: 19/19
   0094-feel-product-function: 13/13
   0095-feel-day-of-year-function: 19/19
@@ -479,16 +371,7 @@ FAIL 0103-feel-is-function#named_params_002: expr=is(value1: @"2021-02-13")
   got: null
   want (feel): false
   0103-feel-is-function: 49/50
-FAIL 1100-feel-decimal-function#feel-decimal-function_002_f4ed9cd487: expr=decimal(1/3, 2.5)
-  got: null
-  want (feel): 0.33
-FAIL 1100-feel-decimal-function#feel-decimal-function_009_398b94286e: expr=decimal(n:15/7,scale:3)
-  got: null
-  want (feel): 2.143
-FAIL 1100-feel-decimal-function#feel-decimal-function_010_4b46e59c8b: expr=decimal(n:15/78*2,scale:3)
-  got: null
-  want (feel): 0.385
-  1100-feel-decimal-function: 7/10
+  1100-feel-decimal-function: 10/10
   1101-feel-floor-function: 17/17
   1102-feel-ceiling-function: 17/17
 FAIL 1103-feel-substring-function#feel-substring-function_008_ddeffdc93e: expr=substring("foob r",-2,1)
@@ -523,33 +406,12 @@ FAIL 1110-feel-contains-function#feel-contains-function_010_9ae03e0e59: expr=con
 FAIL 1111-feel-matches-function#fn-matches-45: expr=matches("Mary\u000DJones", "Mary.Jones")
   got: true
   want (feel): false
-FAIL 1111-feel-matches-function#K2-MatchesFunc-1: expr=matches("hello world", "hello\ sworld", "x")
-  got: false
-  want (feel): true
-FAIL 1111-feel-matches-function#K2-MatchesFunc-17: expr=matches("aA", "(a)\1", "i")
-  got: null
-  want (feel): true
-  1111-feel-matches-function: 41/44
+  1111-feel-matches-function: 39/40
 FAIL 1115-feel-date-function#feel-date-function_052_63457d78b7: expr=date(year:2017,month:08,day:30)
   got: null
   want (feel): @"2017-08-30"
   1115-feel-date-function: 51/52
-FAIL 1116-feel-time-function#feel-time-function_046_7b80221ec1: expr=string(time(11, 59, 45, duration("PT2H45M55S")))
-  got: "11:59:45+02:45"
-  want (feel): "11:59:45+02:45:55"
-FAIL 1116-feel-time-function#feel-time-function_047_33cd7b9b15: expr=string(time(11, 59, 45, duration("-PT2H45M55S")))
-  got: "11:59:45-02:45"
-  want (feel): "11:59:45-02:45:55"
-FAIL 1116-feel-time-function#feel-time-function_053_3d956966c0: expr=time(date("2017-08-10"))
-  got: null
-  want (feel): @"00:00:00Z"
-FAIL 1116-feel-time-function#feel-time-function_082_36a78e5396: expr=time(hour:11, minute:59, second:0, offset: duration("PT2H1M0S"))
-  got: null
-  want (feel): @"11:59:00+02:01"
-FAIL 1116-feel-time-function#feel-time-function_083_6b608254c7: expr=time(hour:11, minute:59, second:0, offset: duration("-PT2H"))
-  got: null
-  want (feel): @"11:59:00-02:00"
-  1116-feel-time-function: 78/83
+  1116-feel-time-function: 83/83
 FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_087_e9fd32063a: expr=date and time(date:date("2017-01-01"),time:time("23:59:01"))
   got: null
   want (feel): @"2017-01-01T23:59:01"
@@ -570,10 +432,10 @@ FAIL 1140-feel-string-join-function#decision016: expr=string join(list: "a", del
   got: null
   want (feel): "a"
   1140-feel-string-join-function: 20/22
-  1141-feel-round-up-function: 20/20
-  1142-feel-round-down-function: 20/20
-  1143-feel-round-half-up-function: 20/20
-  1144-feel-round-half-down-function: 20/20
+  1141-feel-round-up-function: 16/16
+  1142-feel-round-down-function: 16/16
+  1143-feel-round-half-up-function: 16/16
+  1144-feel-round-half-down-function: 16/16
   1145-feel-context-function: 18/18
 FAIL 1146-feel-context-put-function#decision014: expr=context put(context01, "a", 2)
   got: null
@@ -613,11 +475,11 @@ FAIL 1151-boxed-filter#decision001: expr=[1,2,3,4,5]
 FAIL 1151-boxed-filter#decision002: expr=[1,2,3,4,5]
   got: [1, 2, 3, 4, 5]
   want (feel): []
-  1151-boxed-filter: 4/6
+  1151-boxed-filter: 2/4
 FAIL 1152-boxed-for#decision001: expr=[1,2,3,4,5]
   got: [1, 2, 3, 4, 5]
   want (feel): [2, 4, 6, 8, 10]
-  1152-boxed-for: 3/4
+  1152-boxed-for: 1/2
 FAIL 1153-boxed-some#decision001: expr=[1,2,3,4,5]
   got: [1, 2, 3, 4, 5]
   want (feel): true
@@ -627,7 +489,7 @@ FAIL 1153-boxed-some#decision002: expr=[1,2,3,4,5]
 FAIL 1153-boxed-some#decision007: expr=[]
   got: []
   want (feel): false
-  1153-boxed-some: 4/7
+  1153-boxed-some: 2/5
 FAIL 1154-boxed-every#decision001: expr=[1,2,3,4,5]
   got: [1, 2, 3, 4, 5]
   want (feel): true
@@ -637,7 +499,7 @@ FAIL 1154-boxed-every#decision002: expr=[1,2,3,4,5]
 FAIL 1154-boxed-every#decision007: expr=[]
   got: []
   want (feel): true
-  1154-boxed-every: 4/7
+  1154-boxed-every: 2/5
 FAIL 1155-list-replace-function#decision013: expr=list replace(match: function(item, newItem) item = 2, newItem: 4, list: [1,2,3])
   got: null
   want (feel): [1, 4, 3]

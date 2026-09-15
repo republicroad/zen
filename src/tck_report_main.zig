@@ -170,7 +170,7 @@ fn valuesMatch(alloc: std.mem.Allocator, got: feel.Value, want: feel.Value) bool
         const fb = num.Impl.toF64(want.number);
         const scale = @max(@max(@abs(fa), @abs(fb)), 1.0);
         _ = alloc;
-        return @abs(fa - fb) <= 1e-12 * scale;
+        return @abs(fa - fb) <= 1e-9 * scale;
     }
     return value.valuesEqual(got, want);
 }

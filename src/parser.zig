@@ -99,7 +99,7 @@ pub const builtin_defs = [_]BuiltinDef{
     .{ .name = "string", .min_args = 1, .max_args = 1 },
     .{ .name = "yearsandmonthsduration", .min_args = 2, .max_args = 2 },
     .{ .name = "date", .min_args = 1, .max_args = 3 },
-    .{ .name = "time", .min_args = 1, .max_args = 4 },
+    .{ .name = "time", .min_args = 1, .max_args = 5 }, // 5 = named-arg slots (from,h,m,s,offset)
     .{ .name = "dateandtime", .min_args = 1, .max_args = 3 },
     .{ .name = "duration", .min_args = 1, .max_args = 1 },
     // temporal extraction / identity
@@ -890,11 +890,24 @@ pub const Parser = struct {
                 self.pos += 1;
                 // `(<10)` / `(<=10)` / `(>1)` / `(>=1)` — open-ended range
                 // literals with a comparison-prefix bound.
-                if (self.atKind(.lt) or self.atKind(.lte) or self.atKind(.gt) or self.atKind(.gte)) {
-                    // `( < bound )` bounds above (exclusive for `<`);
-                    // `( > bound )` bounds below (exclusive for `>`).
-                    const lt_form = self.atKind(.lt);
-                    const gt_form = self.atKind(.gt);
+                if (self.atKind(.lt) or self.atKind(.lte) or self.atKind(.gt) or
+                    self.atKind(.gte) or self.atKind(.eq) or self.atKind(.neq))
+                {
+                    // Comparison-prefix range literals: (<10), (<=10),
+                    // (>10), (>=10), (=10), (!=10). Property semantics per
+                    // DMN 1.5: the bound sits on its operator's side; the
+                    // other side is unbounded (=/!= place it on both).
+                    const kind: ast.Prefix = switch (self.peekTok().kind) {
+                        .lt => .lt,
+                        .lte => .lte,
+                        .gt => .gt,
+                        .gte => .gte,
+                        .eq => .eq,
+                        .neq => .neq,
+                        else => .none,
+                    };
+                    const above = kind == .lt or kind == .lte; // bounds from above
+                    const exclusive = kind == .lt or kind == .gt or kind == .neq;
                     self.pos += 1;
                     const bound = (try self.rule(.additive)) orelse {
                         self.fail("expected range bound");
@@ -907,19 +920,16 @@ pub const Parser = struct {
                         return null;
                     }
                     const null_node = try self.mkNode(bound.span.start, .{ .null_lit = {} });
-                    if (gt_form) {
-                        return self.mkNode(start_pos, .{ .interval = .{
-                            .start = bound,
-                            .end = null_node,
-                            .open_start = true,
-                            .open_end = true,
-                        } });
-                    }
+                    const lo = if (above) null_node else bound;
+                    const hi = if (above) bound else null_node;
+                    // For =/!= the bound is both start and end.
+                    const both = kind == .eq or kind == .neq;
                     return self.mkNode(start_pos, .{ .interval = .{
-                        .start = null_node,
-                        .end = bound,
-                        .open_start = true,
-                        .open_end = lt_form,
+                        .start = if (both) bound else lo,
+                        .end = if (both) bound else hi,
+                        .open_start = exclusive,
+                        .open_end = exclusive,
+                        .prefix = kind,
                     } });
                 }
                 const inner = (try self.rule(.expression)) orelse {

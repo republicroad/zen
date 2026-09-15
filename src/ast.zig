@@ -57,12 +57,16 @@ pub const Between = struct {
     hi: *Node,
 };
 
+pub const Prefix = enum { none, lt, lte, gt, gte, eq, neq };
+
 pub const Interval = struct {
     start: *Node,
     end: *Node,
     /// true = exclusive boundary ('(' / ')'), false = inclusive ('[' / ']').
     open_start: bool,
     open_end: bool,
+    /// Set for comparison-prefix range literals ((<10), (=x), ...).
+    prefix: Prefix = .none,
 };
 
 /// Range expression `lo..hi`: evaluates to the list of integers from lo

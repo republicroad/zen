@@ -201,6 +201,70 @@ pub const Lexer = struct {
                     '\\' => try buf.append('\\'),
                     '"' => try buf.append('"'),
                     '\'' => try buf.append('\''),
+                    'u', 'U' => {
+                        // FEEL Unicode escapes: \uXXXX (4 hex) and
+                        // \UXXXXXX (6 hex). A \u high surrogate followed
+                        // by a \u low surrogate combines (TCK 0083).
+                        var v: u21 = 0;
+                        if (esc == 'u') {
+                            if (self.pos + 4 > self.src.len) return self.fail("invalid unicode escape");
+                            var k: usize = 0;
+                            while (k < 4) : (k += 1) {
+                                const h = self.src[self.pos + k];
+                                const d: u21 = switch (h) {
+                                    '0'...'9' => h - '0',
+                                    'a'...'f' => h - 'a' + 10,
+                                    'A'...'F' => h - 'A' + 10,
+                                    else => return self.fail("invalid unicode escape"),
+                                };
+                                v = v * 16 + d;
+                            }
+                            self.pos += 4;
+                            if (v >= 0xD800 and v <= 0xDBFF and
+                                self.pos + 6 <= self.src.len and
+                                self.src[self.pos] == '\\' and self.src[self.pos + 1] == 'u')
+                            {
+                                var lo: u21 = 0;
+                                var ok = true;
+                                var k2: usize = 0;
+                                while (k2 < 4) : (k2 += 1) {
+                                    const h = self.src[self.pos + 2 + k2];
+                                    const d: u21 = switch (h) {
+                                        '0'...'9' => h - '0',
+                                        'a'...'f' => h - 'a' + 10,
+                                        'A'...'F' => h - 'A' + 10,
+                                        else => {
+                                            ok = false;
+                                            break;
+                                        },
+                                    };
+                                    lo = lo * 16 + d;
+                                }
+                                if (ok and lo >= 0xDC00 and lo <= 0xDFFF) {
+                                    self.pos += 6;
+                                    v = 0x10000 + ((v - 0xD800) << 10) + (lo - 0xDC00);
+                                }
+                            }
+                        } else {
+                            if (self.pos + 6 > self.src.len) return self.fail("invalid unicode escape");
+                            var k: usize = 0;
+                            while (k < 6) : (k += 1) {
+                                const h = self.src[self.pos + k];
+                                const d: u21 = switch (h) {
+                                    '0'...'9' => h - '0',
+                                    'a'...'f' => h - 'a' + 10,
+                                    'A'...'F' => h - 'A' + 10,
+                                    else => return self.fail("invalid unicode escape"),
+                                };
+                                v = v * 16 + d;
+                            }
+                            self.pos += 6;
+                        }
+                        var utf8_buf: [4]u8 = undefined;
+                        const n = std.unicode.utf8Encode(v, &utf8_buf) catch
+                            return self.fail("invalid unicode escape");
+                        try buf.appendSlice(utf8_buf[0..n]);
+                    },
                     else => {
                         // Unknown escapes pass through verbatim: the TCK
                         // carries regex patterns like "\\d{3}" in FEEL

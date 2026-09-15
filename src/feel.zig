@@ -34,6 +34,18 @@ pub const Result = union(enum) {
 };
 
 pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Result {
+    return evaluateWithNames(alloc, source, base_env, &[_][]const u8{});
+}
+
+/// Like `evaluate`, with a hint of DMN variable names that may contain
+/// spaces or hyphens; the parser merges name token runs that match one
+/// of them ("decision A 1", "Pre-bureauRiskCategory").
+pub fn evaluateWithNames(
+    alloc: std.mem.Allocator,
+    source: []const u8,
+    base_env: Env,
+    known_names: []const []const u8,
+) Result {
     var lx = lexer.Lexer.init(source);
     const tokens = lx.tokenize(alloc) catch |e| switch (e) {
         error.OutOfMemory => return oom(),
@@ -45,6 +57,7 @@ pub fn evaluate(alloc: std.mem.Allocator, source: []const u8, base_env: Env) Res
     };
 
     var p = parser.Parser.init(alloc, tokens);
+    p.known_names = known_names;
     const node = p.parse() catch |e| switch (e) {
         error.OutOfMemory => return oom(),
         error.SyntaxError => return .{ .parse_error = .{

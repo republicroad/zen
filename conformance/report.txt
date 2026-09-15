@@ -1,13 +1,10 @@
-total: 3211  passed: 2921  failed: 290  conformance: 91.0%
+total: 3204  passed: 3030  failed: 174  conformance: 94.6%
 
 per model group:
 DMN TCK FEEL conformance report
 ================================
 
-FAIL 0001-filter#filter01: expr=Employees[dept=20].name
-  got: null
-  want (feel): ["Adams", "Ford"]
-  0001-filter: 0/1
+  0001-filter: 1/1
 FAIL 0002-string-functions#Basic: expr={startsWithX: starts with(A,"x"), startsWithB: starts with(A,B), endsWithX: ends with(A,"x"), endsWithB: ends with(A,B), containsX: contains(A,"x"), containsB: contains(A,B), substringC1: substring(A,NumC,1), stringlength: string length(A), uppercase: upper case(A), lowercase: lower case(B), substringBeforeB: substring before(A,B), substringAfterB: substring after(A,B)}
   got: {startsWithX: false, startsWithB: false, endsWithX: false, endsWithB: true, containsX: false, containsB: true, substringC1: "a", stringlength: null, uppercase: null, lowercase: null, substringBeforeB: "b", substringAfterB: "nana"}
   want (feel): {startsWithX: false, startsWithB: false, endsWithX: false, endsWithB: true, containsX: false, containsB: true, substringC1: "a", stringlength: 6, uppercase: "BANANA", lowercase: "a", substringBeforeB: "b", substringAfterB: "nana"}
@@ -17,84 +14,45 @@ FAIL 0003-iteration#MonthlyPayment: expr=for i in Loans return PMT2(i)
   want (feel): [966.396742204988, 376.509070632494]
   0003-iteration: 0/1
 FAIL 0004-lending#ApplicationRiskScore: expr=ApplicationRiskScoreModel(ApplicantData.Age, ApplicantData.MaritalStatus, ApplicantData.EmploymentStatus)
-  got: <error>
+  got: unknown function 'ApplicationRiskScoreModel'
   want (feel): 130
 FAIL 0004-lending#Pre-bureauRiskCategory: expr=Pre-bureauRiskCategoryTable(ApplicantData.ExistingCustomer, ApplicationRiskScore)
-  got: <error>
+  got: unknown function 'bureauRiskCategoryTable'
   want (feel): "LOW"
 FAIL 0004-lending#BureauCallType: expr=BureauCallTypeTable(Pre-bureauRiskCategory)
-  got: <error>
+  got: unknown function 'BureauCallTypeTable'
   want (feel): "MINI"
 FAIL 0004-lending#Post-bureauRiskCategory: expr=Post-bureauRiskCategoryTable(ApplicantData.ExistingCustomer, BureauData.CreditScore, ApplicationRiskScore)
-  got: <error>
+  got: unknown function 'bureauRiskCategoryTable'
   want (feel): "LOW"
 FAIL 0004-lending#RequiredMonthlyInstallment: expr=InstallmentCalculation(RequestedProduct.ProductType, RequestedProduct.Rate, RequestedProduct.Term, RequestedProduct.Amount)
-  got: <error>
+  got: unknown function 'InstallmentCalculation'
   want (feel): 1680.880325608555
 FAIL 0004-lending#Pre-bureauAffordability: expr=AffordabilityCalculation(ApplicantData.Monthly.Income, ApplicantData.Monthly.Repayments, ApplicantData.Monthly.Expenses, Pre-bureauRiskCategory, RequiredMonthlyInstallment)
-  got: <error>
+  got: unknown function 'AffordabilityCalculation'
   want (feel): true
 FAIL 0004-lending#Eligibility: expr=EligibilityRules(Pre-bureauAffordability, Pre-bureauRiskCategory, ApplicantData.Age)
-  got: <error>
+  got: unknown function 'EligibilityRules'
   want (feel): "ELIGIBLE"
-FAIL 0004-lending#Strategy: expr=Eligibility
-  got: "ELIGIBLE"
-  want (feel): "BUREAU"
 FAIL 0004-lending#Post-bureauAffordability: expr=AffordabilityCalculation(ApplicantData.Monthly.Income, ApplicantData.Monthly.Repayments, ApplicantData.Monthly.Expenses, Post-bureauRiskCategory, RequiredMonthlyInstallment)
-  got: <error>
+  got: unknown function 'AffordabilityCalculation'
   want (feel): true
 FAIL 0004-lending#Routing: expr=RoutingRules(BureauData.Bankrupt, BureauData.CreditScore, Post-bureauRiskCategory, Post-bureauAffordability)
-  got: <error>
+  got: unknown function 'RoutingRules'
   want (feel): "ACCEPT"
-  0004-lending: 1/11
+  0004-lending: 1/10
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
-  got: <error>
+  got: unknown function 'PMT'
   want (feel): 2878.69354943277
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
-  got: <error>
+  got: unknown function 'PMT'
   want (feel): 662.707359373292
 FAIL 0005-literal-invocation#MonthlyPayment: expr=PMT(Loan.amount, Loan.rate, Loan.term)+fee
-  got: <error>
+  got: unknown function 'PMT'
   want (feel): 2961.03377700389
   0005-literal-invocation: 0/3
-FAIL 0006-join#Join: expr=DeptTable[number = EmployeeTable[name=LastName].deptNum[1]].manager[1]
-  got: null
-  want (feel): "Smith"
-  0006-join: 0/1
-FAIL 0007-date-time#Date: expr={fromString: date(dateString), fromDateTime: date(Date-Time), fromYearMonthDay: date(Year,Month,Day)}
-  got: {fromString: 2015-12-24, fromDateTime: null, fromYearMonthDay: 1999-11-22}
-  want (feel): {fromString: @"2015-12-24", fromDateTime: @"2016-12-24", fromYearMonthDay: @"1999-11-22"}
-FAIL 0007-date-time#Time2: expr=time(Date-Time2)
-  got: null
-  want (feel): @"00:00:01-01:00"
-FAIL 0007-date-time#Time3: expr=time(Hours,Minutes,Seconds,Timezone)
-  got: null
-  want (feel): @"12:59:01.3-01:00"
-FAIL 0007-date-time#dtDuration2: expr=Date-Time - Date-Time2
-  got: null
-  want (feel): @"P367DT6H58M59S"
-FAIL 0007-date-time#ymDuration2: expr=years and months duration(Date-Time2,Date-Time)
-  got: null
-  want (feel): @"P1Y0M"
-FAIL 0007-date-time#cHour: expr=Date-Time2.hour
-  got: null
-  want (feel): 0
-FAIL 0007-date-time#cMinute: expr=Date-Time2.minute
-  got: null
-  want (feel): 0
-FAIL 0007-date-time#cSecond: expr=Date-Time2.second
-  got: null
-  want (feel): 1
-FAIL 0007-date-time#cOffset: expr=Date-Time2.time offset
-  got: null
-  want (feel): @"-PT1H"
-  0007-date-time: 10/19
-FAIL 0008-listGen#listGen4: expr=c
-  got: "c"
-  want (feel): ["a", "b", "c"]
-FAIL 0008-listGen#listGen5: expr=a
-  got: "a"
-  want (feel): ["a", "b", "c"]
+  0006-join: 1/1
+  0007-date-time: 19/19
 FAIL 0008-listGen#listGen8: expr=flatten([a,b,listGen6])
   got: ["a", "b", null]
   want (feel): ["a", "b", "w", "x", "y", "z"]
@@ -104,16 +62,10 @@ FAIL 0008-listGen#listGen9: expr=flatten([a,b,listGen7])
 FAIL 0008-listGen#listGen10: expr=flatten([listGen4,listGen7])
   got: [null, null]
   want (feel): ["a", "b", "c", "w", "x", "y", "z"]
-  0008-listGen: 5/10
+  0008-listGen: 5/8
   0009-append-flatten: 10/10
   0010-concatenate: 6/6
   0011-insert-remove: 6/6
-FAIL 0012-list-functions#mean1: expr=mean(numList)
-  got: 5.666666666666666666666666666666667
-  want (feel): 5.66666666666667
-FAIL 0012-list-functions#mean2: expr=mean(num1,num2,num3)
-  got: 7.666666666666666666666666666666667
-  want (feel): 7.66666666666667
 FAIL 0012-list-functions#reverse1: expr=reverse(concatenate1)
   got: null
   want (feel): ["z", "y", "x", "c", "b", "a"]
@@ -126,11 +78,8 @@ FAIL 0012-list-functions#union1: expr=union(insertBefore1,concatenate1)
 FAIL 0012-list-functions#distinctVals: expr=distinct values(insertBefore1)
   got: null
   want (feel): ["x", "OK", "y", "z"]
-  0012-list-functions: 13/19
-FAIL 0013-sort#sort2: expr=sort(tableB, function(x,y) x.col2<y.col2)
-  got: null
-  want (feel): [{col1: 1, col2: 0, col3: 1, col4: 1}, {col1: 16, col2: 4, col3: 25, col4: 1}, {col1: 16, col2: 43, col3: 2, col4: 10}]
-  0013-sort: 2/3
+  0012-list-functions: 15/19
+  0013-sort: 3/3
 FAIL 0014-loan-comparison#Bankrates: expr="Oceans Capital"
   got: "Oceans Capital"
   want (feel): [{lenderName: "Oceans Capital", rate: .03500, points: 0, fee: 0}, {lenderName: "eClick Lending", rate: .03200, points: 1.1, fee: 2700}, {lenderName: "eClickLending", rate: .03375, points: 0.1, fee: 1200}, {lenderName: "AimLoan", rate: .03000, points: 1.1, fee: 3966}, {lenderName: "Home Loans Today", rate: .03125, points: 1.1, fee: 285}, {lenderName: "Sebonic", rate: .03125, points: 0.1, fee: 4028}, {lenderName: "AimLoan", rate: .03125, points: 0.1, fee: 4317}, {lenderName: "eRates Mortgage", rate: .03125, points: 1.1, fee: 2518}, {lenderName: "Home Loans Today", rate: .03250, points: 0.1, fee: 822}, {lenderName: "AimLoan", rate: .03250, points: 0, fee: 1995}]
@@ -141,75 +90,50 @@ FAIL 0014-loan-comparison#RankedProducts: expr={metricsTable: for i in Bankrates
 FAIL 0016-some-every#priceTable1: expr="widget"
   got: "widget"
   want (feel): [{itemName: "widget", price: 25}, {itemName: "sprocket", price: 15}, {itemName: "trinket", price: 1.5}]
-FAIL 0016-some-every#everyGtTen1: expr=every i in priceTable1 satisfies i.price > 10
-  got: null
-  want (feel): false
-FAIL 0016-some-every#everyGtTen2: expr=every i in priceTable2 satisfies i.price > 10
-  got: null
-  want (feel): false
-FAIL 0016-some-every#someGtTen1: expr=some i in priceTable1 satisfies i.price > 10
-  got: null
-  want (feel): true
-FAIL 0016-some-every#someGtTen2: expr=some i in priceTable2 satisfies i.price > 10
-  got: null
-  want (feel): true
 FAIL 0016-some-every#everyGtTen3: expr=every i in priceTable1 satisfies gtTen(i.price)=true
-  got: null
+  got: unknown function 'gtTen'
   want (feel): false
 FAIL 0016-some-every#decision_014: expr=every i in values in a list satisfies even(i)
-  got: <error>
+  got: expected 'satisfies' in quantified expression
   want (feel): false
 FAIL 0016-some-every#decision_014a: expr=some i in values in a list satisfies even(i)
-  got: <error>
+  got: expected 'satisfies' in quantified expression
   want (feel): true
-  0016-some-every: 0/8
-FAIL 0017-tableTests#priceGt10: expr=structA.price
-  got: 20
-  want (feel): true
-FAIL 0017-tableTests#priceInRange: expr=structA.price
-  got: 20
-  want (feel): "Not in range"
-FAIL 0017-tableTests#dateCompare1: expr=dateD
-  got: 2016-11-01
-  want (feel): true
-FAIL 0017-tableTests#dateCompare2: expr=dateD
-  got: 2016-11-01
-  want (feel): false
-  0017-tableTests: 0/4
+  0016-some-every: 4/8
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 27
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 22
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 24
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 30
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 24
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 30
 FAIL 0020-vacation-days#Total Vacation Days: expr=Base Vacation Days +
 	              max( Extra days case 1, Extra days case 3 ) +
 	              Extra days case 2
-  got: <error>
+  got: unexpected input after expression
   want (feel): 30
   0020-vacation-days: 0/7
 FAIL 0021-singleton-list#decision2: expr=sublist(Employees, 2, 1)
@@ -223,51 +147,27 @@ FAIL 0021-singleton-list#decision5: expr=upper case( Employees[item = "Bob"] )
   want (feel): "BOB"
   0021-singleton-list: 2/5
 FAIL 0031-user-defined-functions#fn invocation positional parameters: expr={sumResult: fn library.sumFn(inputA,inputB), multiplicationResultPositional: fn library.multiplyFn(inputA,inputB), divisionResultPositional: fn library.divideFn(inputA, inputB)}
-  got: <error>
+  got: expected ',' or '}' in context
   want (feel): {sumResult: 15, divisionResultPositional: 2, multiplicationResultPositional: 50}
 FAIL 0031-user-defined-functions#fn invocation named parameters: expr={subResult: fn library.subFn(a:inputA,b:inputB), multiplicationResultNamed: fn library.multiplyFn(a:inputA,b:inputB), subResultMixed: fn library.subFn(a:inputB, b:inputA), divisionResultNamed: fn library.divideFn(a:inputA, b:inputB)}
-  got: <error>
+  got: expected ',' or '}' in context
   want (feel): {subResult: 5, subResultMixed: -5, divisionResultNamed: 2, multiplicationResultNamed: 50}
 FAIL 0031-user-defined-functions#fn invocation complex parameters: expr={functionInvocationInParameter: fn library.multiplyFn(fn library.sumFn(inputA,inputA), fn library.sumFn(a:inputB, b:inputB)), functionInvocationLiteralExpressionInParameter: fn library.multiplyFn(inputA * inputA, if fn library.subFn(inputA,inputB)  in [0..10] then 5 else 10 ), circumference: Circumference(inputA+inputB)}
-  got: <error>
+  got: expected ',' or '}' in context
   want (feel): {functionInvocationLiteralExpressionInParameter: 500, functionInvocationInParameter: 200, circumference: 94.247760}
   0031-user-defined-functions: 0/3
   0032-conditionals: 6/6
 FAIL 0033-for-loops#check factors: expr=for f in factors return is factor( value, f )
-  got: <error>
+  got: unexpected input after expression
   want (feel): [false, false, true, true, false]
   0033-for-loops: 3/4
-FAIL 0034-drg-scopes#decision A 2.1: expr={"resolve A 1": decision A 1}
-  got: <error>
-  want (feel): {"resolve A 1": {"resolve A": "A"}}
-FAIL 0034-drg-scopes#decision A 2.2: expr={"resolve A 1": decision A 1}
-  got: <error>
-  want (feel): {"resolve A 1": {"resolve A": "A"}}
-FAIL 0034-drg-scopes#decision A 3: expr={"resolve A 2.1": decision A 2.1, "resolve A 2.2": decision A 2.2}
-  got: <error>
-  want (feel): {"resolve A 2.1": {"resolve A 1": {"resolve A": "A"}}, "resolve A 2.2": {"resolve A 1": {"resolve A": "A"}}}
-FAIL 0034-drg-scopes#decision B 2.1: expr={"resolve B 1": decision B 1}
-  got: <error>
-  want (feel): {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}
-FAIL 0034-drg-scopes#decision B 2.2: expr={"resolve B 1": decision B 1}
-  got: <error>
-  want (feel): {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}
-FAIL 0034-drg-scopes#decision B 3: expr={"resolve B 2.1": decision B 2.1, "resolve B 2.2": decision B 2.2, "resolve A 3": decision A 3}
-  got: <error>
-  want (feel): {"resolve B 2.1": {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}, "resolve B 2.2": {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}, "resolve A 3": {"resolve A 2.1": {"resolve A 1": {"resolve A": "A"}}, "resolve A 2.2": {"resolve A 1": {"resolve A": "A"}}}}
-FAIL 0034-drg-scopes#decision C 1: expr={"resolve C": C, "resolve A 3": decision A 3, "resolve B 3": decision B 3}
-  got: <error>
-  want (feel): {"resolve C": "C", "resolve A 3": {"resolve A 2.1": {"resolve A 1": {"resolve A": "A"}}, "resolve A 2.2": {"resolve A 1": {"resolve A": "A"}}}, "resolve B 3": {"resolve B 2.1": {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}, "resolve B 2.2": {"resolve B 1": {"resolve B": "B", "resolve A": "A"}}, "resolve A 3": {"resolve A 2.1": {"resolve A 1": {"resolve A": "A"}}, "resolve A 2.2": {"resolve A 1": {"resolve A": "A"}}}}}
 FAIL 0034-drg-scopes#decision C 2: expr=BKM I
-  got: <error>
+  got: unexpected input after expression
   want (feel): "BKM I # BKM II # BKM III # decision C 2 # BKM IV # BKM III # decision C 2"
 FAIL 0034-drg-scopes#decision C 3: expr=BKM II
-  got: <error>
+  got: unexpected input after expression
   want (feel): "BKM II # BKM III # decision C 3 # BKM IV # BKM III # decision C 3"
-FAIL 0034-drg-scopes#decision C 4: expr={"resolve C 3": decision C 3}
-  got: <error>
-  want (feel): {"resolve C 3": "BKM II # BKM III # decision C 3 # BKM IV # BKM III # decision C 3"}
-  0034-drg-scopes: 2/12
+  0034-drg-scopes: 10/12
 FAIL 0040-singlenestedcontext#Boxed Context: expr={Rate: 0.0375}
   got: {Rate: 0.0375}
   want (feel): 2878.6935494327668
@@ -288,19 +188,7 @@ FAIL 0041-multiple-nestedcontext#Boxed Context: expr={Rate: 0.0375}
   got: {Rate: 0.0375}
   want (feel): 2758.1160998965915
   0041-multiple-nestedcontext: 0/3
-FAIL 0050-feel-abs-function#decision011: expr=abs(duration("-P1D"))
-  got: null
-  want (feel): @"P1D"
-FAIL 0050-feel-abs-function#decision011_a: expr=abs(duration("P1D"))
-  got: null
-  want (feel): @"P1D"
-FAIL 0050-feel-abs-function#decision012: expr=abs(duration("-P1Y"))
-  got: null
-  want (feel): @"P1Y"
-FAIL 0050-feel-abs-function#decision012_a: expr=abs(duration("P1Y"))
-  got: null
-  want (feel): @"P1Y"
-  0050-feel-abs-function: 13/17
+  0050-feel-abs-function: 17/17
 FAIL 0051-feel-sqrt-function#decision006: expr=sqrt(number:4)
   got: null
   want (feel): 2
@@ -332,60 +220,33 @@ FAIL 0055-feel-odd-function#decision006: expr=odd(number:4)
   0055-feel-odd-function: 16/17
   0056-feel-modulo-function: 28/28
 FAIL 0057-feel-context#decision004: expr={foo bar: "foo"}
-  got: <error>
+  got: expected ':' after context key
   want (feel): {"foo bar": "foo"}
 FAIL 0057-feel-context#decision005: expr={foo+bar: "foo"}
-  got: <error>
+  got: expected ':' after context key
   want (feel): {"foo+bar": "foo"}
   0057-feel-context: 9/11
   0058-feel-number-function: 21/21
   0059-feel-all-function: 19/19
   0060-feel-any-function: 17/17
   0061-feel-median-function: 14/14
-FAIL 0062-feel-mode-function#decision001: expr=mode([6, 3, 9, 6, 6])
-  got: 9
-  want (feel): [6]
-FAIL 0062-feel-mode-function#decision002: expr=mode([3, 6, 1, 9, 6, 1, 3])
-  got: 9
-  want (feel): [1, 3, 6]
-FAIL 0062-feel-mode-function#decision006: expr=mode([2.5, 1, 2.5, 3])
-  got: 3
-  want (feel): [2.5]
 FAIL 0062-feel-mode-function#decision007: expr=mode([])
   got: null
   want (feel): []
-FAIL 0062-feel-mode-function#decision008: expr=mode(6)
-  got: 6
-  want (feel): [6]
-FAIL 0062-feel-mode-function#decision009: expr=mode(6, 3, 9, 6, 6)
-  got: 9
-  want (feel): [6]
 FAIL 0062-feel-mode-function#decision010: expr=mode(8, 2, 5, 7)
-  got: 8
+  got: [2, 5, 7, 8]
   want (feel): 6
-FAIL 0062-feel-mode-function#decision011: expr=mode(list:[6, 3, 9, 6, 6])
-  got: 9
-  want (feel): [6]
-  0062-feel-mode-function: 6/14
-FAIL 0063-feel-stddev-function#decision001: expr=stddev([2, 4, 7, 5])
-  got: 1.8027756377319946
-  want (feel): 2.0816659994661
+  0062-feel-mode-function: 12/14
 FAIL 0063-feel-stddev-function#decision002: expr=stddev([8, 2, 5, 7])
-  got: 2.29128784747792
+  got: 2.6457513110645907
   want (feel): 6
 FAIL 0063-feel-stddev-function#decision006: expr=stddev([6, 1, 2, 3])
-  got: 1.8708286933869707
+  got: 2.1602468994692865
   want (feel): 2.5
-FAIL 0063-feel-stddev-function#decision009: expr=stddev(2, 4, 7, 5)
-  got: 1.8027756377319946
-  want (feel): 2.0816659994661
 FAIL 0063-feel-stddev-function#decision010: expr=stddev(8, 2, 5, 7)
-  got: 2.29128784747792
+  got: 2.6457513110645907
   want (feel): 6
-FAIL 0063-feel-stddev-function#decision011: expr=stddev(list:[2, 4, 7, 5])
-  got: 1.8027756377319946
-  want (feel): 2.0816659994661
-  0063-feel-stddev-function: 9/15
+  0063-feel-stddev-function: 12/15
   0064-feel-conjunction: 19/19
   0065-feel-disjunction: 19/19
   0066-feel-negation: 6/6
@@ -393,18 +254,6 @@ FAIL 0067-feel-split-function#decision001: expr=split("John Doe", "\s")
   got: ["John Doe"]
   want (feel): ["John", "Doe"]
   0067-feel-split-function: 9/10
-FAIL 0068-feel-equality#datetime_014: expr=@"2002-04-02" = @"2002-04-02T00:00:00Z"
-  got: false
-  want (feel): true
-FAIL 0068-feel-equality#datetime_015: expr=@"2002-04-02" = @"2002-04-02T00:00:00+00:00"
-  got: false
-  want (feel): true
-FAIL 0068-feel-equality#dt_duration_008: expr=duration("P0D") = duration("P0Y")
-  got: false
-  want (feel): true
-FAIL 0068-feel-equality#fn_002: expr=max = mean
-  got: true
-  want (feel): false
 FAIL 0068-feel-equality#fn_005: expr=fn_bkm_001 = fn_bkm_002
   got: true
   want (feel): false
@@ -414,16 +263,19 @@ FAIL 0068-feel-equality#range_006: expr=(< 10) = (null..10)
 FAIL 0068-feel-equality#range_007: expr=(<= 10) = (null..10]
   got: true
   want (feel): false
+FAIL 0068-feel-equality#range_008: expr=(> 10) = (10..null)
+  got: true
+  want (feel): false
 FAIL 0068-feel-equality#range_010: expr=(=10) = [10..10]
-  got: <error>
+  got: expected expression
   want (feel): false
 FAIL 0068-feel-equality#range_011: expr=(=10) = (=10)
-  got: <error>
+  got: expected expression
   want (feel): true
 FAIL 0068-feel-equality#range_012: expr=(!=10) = (!=10)
-  got: <error>
+  got: expected expression
   want (feel): true
-  0068-feel-equality: 118/128
+  0068-feel-equality: 121/128
   0069-feel-list: 35/35
   0071-feel-between: 38/38
 FAIL 0072-feel-in#list_014_b: expr=[1,2,3] in ([[1,2,3,4]], [[1,2,3]])
@@ -434,26 +286,20 @@ FAIL 0072-feel-in#list_014_b: expr=[1,2,3] in ([[1,2,3,4]], [[1,2,3]])
 FAIL 0074-feel-properties#range_001: expr=[1..10].start
   got: 1
   want (feel): {"start included": true, start: 1, end: 10, "end included": true}
-FAIL 0074-feel-properties#range_009: expr={"start included": (>10).start included, start: (>10).start, end: (>10).end, "end included": (>10).end included}
-  got: {start included: false, start: null, end: 10, end included: true}
-  want (feel): {"start included": false, start: 10, end: null, "end included": false}
 FAIL 0074-feel-properties#range_010: expr={"start included": (>=10).start included, start: (>=10).start, end: (>=10).end, "end included": (>=10).end included}
   got: {start included: false, start: null, end: 10, end included: true}
   want (feel): {"start included": true, start: 10, end: null, "end included": false}
 FAIL 0074-feel-properties#range_011: expr={"start included": (=10).start included, start: (=10).start, end: (=10).end, "end included": (=10).end included}
-  got: <error>
+  got: expected expression
   want (feel): {"start included": true, start: 10, end: 10, "end included": true}
 FAIL 0074-feel-properties#range_012: expr={"start included": (!=10).start included, start: (!=10).start, end: (!=10).end, "end included": (!=10).end included}
-  got: <error>
+  got: expected expression
   want (feel): {"start included": false, start: 10, end: 10, "end included": false}
-  0074-feel-properties: 51/56
-FAIL 0075-feel-exponent#decision_001: expr=3 ** 4 ** 5
-  got: 3.733918487410200435329597541848665e488
-  want (feel): 3486784401
+  0074-feel-properties: 52/56
 FAIL 0075-feel-exponent#decision_001_a: expr=-3 ** 2
   got: -9
   want (feel): 9
-  0075-feel-exponent: 10/12
+  0075-feel-exponent: 11/12
   0077-feel-nan: 1/1
   0078-feel-infinity: 2/2
 FAIL 0080-feel-getvalue-function#decision_007: expr=get value(key:"a", m:{a: "foo"})
@@ -471,16 +317,16 @@ FAIL 0082-feel-coercion#decision_007: expr=["foo"]
   got: ["foo"]
   want (feel): "foo"
 FAIL 0082-feel-coercion#decision_bkm_001: expr=bkm_001({name: "foo", surname: "bar", age: 10})
-  got: <error>
+  got: unknown function 'bkm_001'
   want (feel): true
 FAIL 0082-feel-coercion#decision_bkm_004: expr=bkm_004(10)
-  got: <error>
+  got: unknown function 'bkm_004'
   want (feel): [10]
 FAIL 0082-feel-coercion#decision_bkm_004_b: expr=bkm_004(null)
-  got: <error>
+  got: unknown function 'bkm_004'
   want (feel): null
 FAIL 0082-feel-coercion#decision_bkm_005: expr=bkm_005(10)
-  got: <error>
+  got: unknown function 'bkm_005'
   want (feel): 10
 FAIL 0082-feel-coercion#invoke_003: expr=bkm_005
   got: null
@@ -495,67 +341,40 @@ FAIL 0082-feel-coercion#decision_ds_002: expr=decisionService_002_input_1
   got: ["foo"]
   want (feel): "foo"
 FAIL 0082-feel-coercion#ds_invoke_002_with_singleton_list: expr=decisionService_002(["foo"])
-  got: <error>
+  got: unknown function 'decisionService_002'
   want (feel): "foo"
 FAIL 0082-feel-coercion#decision_ds_003: expr=decisionService_003_input_1
   got: "foo"
   want (feel): ["foo"]
 FAIL 0082-feel-coercion#ds_invoke_003_with_string: expr=decisionService_003("foo")
-  got: <error>
+  got: unknown function 'decisionService_003'
   want (feel): {decision_ds_003: ["foo"]}
-FAIL 0082-feel-coercion#decision_context_01: expr=context(entries: [{key:"a", value:1}, {key:"b", value:2}])
-  got: null
-  want (feel): {a: 1, b: 2}
-FAIL 0082-feel-coercion#decision_context_02: expr=context(entries: [{key:"a", value:1}, {key:"b", value:2}])
-  got: null
-  want (feel): {a: 1, b: 2}
-  0082-feel-coercion: 26/41
-FAIL 0083-feel-unicode#decision_001: expr=string length("\u0009")
-  got: 6
-  want (feel): 1
-FAIL 0083-feel-unicode#decision_001_a: expr=string length("\U01F40E")
-  got: 8
-  want (feel): 1
-FAIL 0083-feel-unicode#decision_001_b: expr="\U01F40E" = "🐎"
-  got: false
-  want (feel): true
-FAIL 0083-feel-unicode#decision_003: expr=string length("\uD83D\uDCA9")
-  got: 12
-  want (feel): 1
-FAIL 0083-feel-unicode#decision_003_a: expr=string length("\ud83d\udca9")
-  got: 12
-  want (feel): 1
-FAIL 0083-feel-unicode#decision_004: expr=string length("\ud83d\udc0e\uD83D\uDE00")
-  got: 24
-  want (feel): 2
-FAIL 0083-feel-unicode#decision_005_a: expr=contains("\ud83d\udc0e\uD83D\uDE00", "😀")
-  got: false
-  want (feel): true
+FAIL 0082-feel-coercion#decision_context_03: expr=context(entries: [{key:"a", value:1}, {key:"b", value:2}])
+  got: {a: 1, b: 2}
+  want (feel): null
+  0082-feel-coercion: 27/41
 FAIL 0083-feel-unicode#decision_006: expr={🐎: "bar"}
-  got: <error>
+  got: invalid character
   want (feel): {"🐎": "bar"}
 FAIL 0083-feel-unicode#decision_007: expr={🐎: "😀"}
-  got: <error>
+  got: invalid character
   want (feel): {"🐎": "😀"}
 FAIL 0083-feel-unicode#substring_001: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 8)
-  got: "3d\\udc0ebar\\uD83D\\uDE00"
+  got: "😀"
   want (feel): -->
                 <!-- THE GRINNING FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
                 <!--
 FAIL 0083-feel-unicode#substring_002: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 1)
-  got: "\\"
+  got: "🐎"
   want (feel): -->
                 <!-- THE HORSE FACE EMOJI --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
                 <!--
 FAIL 0083-feel-unicode#substring_003: expr=substring("foo\ud83d\udc0ebar\uD83D\uDE00", 4, 4)
-  got: "\\ud8"
+  got: "🐎bar"
   want (feel): -->
                 <!-- THE HORSE FACE EMOJI, followed by "bar" --> <!-- ref: https://github.com/dmn-tck/tck/issues/299 why emoji was not preserved in the comment, if uncommenting please do restore original emojis -->
                 <!--
-FAIL 0083-feel-unicode#substring_004: expr=substring("\U01F40Efoo", 2) = "foo"
-  got: false
-  want (feel): true
-  0083-feel-unicode: 4/17
+  0083-feel-unicode: 12/17
 FAIL 0084-feel-for-loops#decision_014: expr=for i in days in weekend return if i = "sunday" then true else false
   got: null
   want (feel): [false, true]
@@ -567,16 +386,16 @@ FAIL 0084-feel-for-loops#decision_018: expr=for i in @"1980-01-03"..@"1980-01-01
   want (feel): [@"1980-01-03", @"1980-01-02", @"1980-01-01"]
   0084-feel-for-loops: 23/26
 FAIL 0085-decision-services#decision_004_1: expr=decisionService_004()
-  got: <error>
+  got: unknown function 'decisionService_004'
   want (feel): "foo"
 FAIL 0085-decision-services#decision_006_1: expr=decisionService_006("bar")
-  got: <error>
+  got: unknown function 'decisionService_006'
   want (feel): "foo bar"
 FAIL 0085-decision-services#decision_009_1: expr=decisionService_009(decision_009_3: "bar")
   got: null
   want (feel): "foo bar"
 FAIL 0085-decision-services#decision_011_1: expr=decisionService_011("A", "B", "C", "D")
-  got: <error>
+  got: unknown function 'decisionService_011'
   want (feel): "A B C D"
 FAIL 0085-decision-services#decision_012_1: expr=decisionService_012(decision_012_3: "C", inputData_012_1: "A", decision_012_4: "D", inputData_012_2: "B")
   got: null
@@ -590,56 +409,56 @@ FAIL 0085-decision-services#decision_014_1: expr={inputData_014_1: inputData_014
   0085-decision-services: 12/19
   0090-feel-paths: 4/4
 FAIL 0091-local-hrefs#decision_002: expr=decision_001 + " " + input_001 + " " + bkm_001()
-  got: <error>
+  got: unknown function 'bkm_001'
   want (feel): "decision_001 input_001 bkm_001"
   0091-local-hrefs: 0/1
 FAIL 0092-feel-lambda#decision_001_1: expr=decision_001_2(2)
-  got: <error>
+  got: unknown function 'decision_001_2'
   want (feel): 3
 FAIL 0092-feel-lambda#decision_002_1: expr=decision_002_2(3)
-  got: <error>
+  got: unknown function 'decision_002_2'
   want (feel): 4
 FAIL 0092-feel-lambda#decision_003_1: expr=bkm_003_1()(4)
-  got: <error>
+  got: unknown function 'bkm_003_1'
   want (feel): 5
 FAIL 0092-feel-lambda#decision_004_1: expr=bkm_004_1()(5)
-  got: <error>
+  got: unknown function 'bkm_004_1'
   want (feel): 6
 FAIL 0092-feel-lambda#decision_005_1: expr=bkm_005_1(10)(2)
-  got: <error>
+  got: unknown function 'bkm_005_1'
   want (feel): 20
 FAIL 0092-feel-lambda#decision_006_1: expr=bkm_006_1(10)(3)
-  got: <error>
+  got: unknown function 'bkm_006_1'
   want (feel): 30
 FAIL 0092-feel-lambda#decision_007_1: expr=decision_007_2(5)
-  got: <error>
+  got: unknown function 'decision_007_2'
   want (feel): 100
 FAIL 0092-feel-lambda#decision_008_1: expr=bkm_008_1(10)(2, 3)
-  got: <error>
+  got: unknown function 'bkm_008_1'
   want (feel): 6
 FAIL 0092-feel-lambda#decision_010_1: expr=decision_010_2(5)
-  got: <error>
+  got: unknown function 'decision_010_2'
   want (feel): 120
 FAIL 0092-feel-lambda#decision_010_1_a: expr=decision_010_2_a(5)
-  got: <error>
+  got: unknown function 'decision_010_2_a'
   want (feel): 120
 FAIL 0092-feel-lambda#decision_011_1: expr=bkm_011_1(function (a: number) input_011_1 * a, function (b: number) input_011_1 * b)
-  got: <error>
+  got: expected ',' or ')' in parameters
   want (feel): 5000
 FAIL 0092-feel-lambda#decision_012_1: expr=bkm_012_1(bkm_012_2, bkm_012_2)
-  got: <error>
+  got: unknown function 'bkm_012_1'
   want (feel): 5000
 FAIL 0092-feel-lambda#decision_013_1: expr=bkm_013_1(decisionService_013_1, decisionService_013_1)
-  got: <error>
+  got: unknown function 'bkm_013_1'
   want (feel): 5000
 FAIL 0092-feel-lambda#decision_014_1: expr=bkm_014_1(abs, sqrt)
-  got: <error>
+  got: unknown function 'bkm_014_1'
   want (feel): 25
 FAIL 0092-feel-lambda#decision_015_1: expr=bkm_015_1(sum, sum)
-  got: <error>
+  got: unknown function 'bkm_015_1'
   want (feel): 18
 FAIL 0092-feel-lambda#decision_017_1: expr=bkm_017_1(function (a: string, b: string) if a = input_017_1 then true else false)
-  got: <error>
+  got: expected ',' or ')' in parameters
   want (feel): ["a", "a", "z", "z"]
 FAIL 0092-feel-lambda#decision_018: expr=sort(["a","z", "a", "z"], bkm_018)
   got: null
@@ -648,108 +467,18 @@ FAIL 0092-feel-lambda#decision_018: expr=sort(["a","z", "a", "z"], bkm_018)
   0093-feel-at-literals: 19/19
   0094-feel-product-function: 13/13
   0095-feel-day-of-year-function: 19/19
-FAIL 0096-feel-day-of-week-function#date_001: expr={"_2021-01-11": day of week(date_input_001), "_2021-01-12": day of week(date_input_001+@"P1D"), "_2021-01-13": day of week(date_input_001+@"P2D"), "_2021-01-14": day of week(date_input_001+@"P3D"), "_2021-01-15": day of week(date_input_001+@"P4D"), "_2021-01-16": day of week(date_input_001+@"P5D"), "_2021-01-17": day of week(date_input_001+@"P6D")}
-  got: {_2021-01-11: 1, _2021-01-12: 2, _2021-01-13: 3, _2021-01-14: 4, _2021-01-15: 5, _2021-01-16: 6, _2021-01-17: 7}
-  want (feel): {"_2021-01-11": "Monday", "_2021-01-12": "Tuesday", "_2021-01-13": "Wednesday", "_2021-01-14": "Thursday", "_2021-01-15": "Friday", "_2021-01-16": "Saturday", "_2021-01-17": "Sunday"}
-FAIL 0096-feel-day-of-week-function#date_002: expr=day of week(date: @"2019-09-17")
-  got: 2
-  want (feel): "Tuesday"
-FAIL 0096-feel-day-of-week-function#date_001: expr={"_2021-01-11": day of week(date_input_001), "_2021-01-12": day of week(date_input_001+@"P1D"), "_2021-01-13": day of week(date_input_001+@"P2D"), "_2021-01-14": day of week(date_input_001+@"P3D"), "_2021-01-15": day of week(date_input_001+@"P4D"), "_2021-01-16": day of week(date_input_001+@"P5D"), "_2021-01-17": day of week(date_input_001+@"P6D")}
-  got: {_2021-01-11: 1, _2021-01-12: 2, _2021-01-13: 3, _2021-01-14: 4, _2021-01-15: 5, _2021-01-16: 6, _2021-01-17: 7}
-  want (feel): {"_2021-01-11": "Monday", "_2021-01-12": "Tuesday", "_2021-01-13": "Wednesday", "_2021-01-14": "Thursday", "_2021-01-15": "Friday", "_2021-01-16": "Saturday", "_2021-01-17": "Sunday"}
-FAIL 0096-feel-day-of-week-function#datetime_002: expr=day of week(date: @"2019-09-17T10:10:10")
-  got: 2
-  want (feel): "Tuesday"
-  0096-feel-day-of-week-function: 8/12
-FAIL 0097-feel-month-of-year-function#date_001: expr={"_2021-01-01": month of year(date_input_001), "_2021-02-01": month of year(date_input_001+@"P1M"), "_2021-03-01": month of year(date_input_001+@"P2M"), "_2021-04-01": month of year(date_input_001+@"P3M"), "_2021-05-01": month of year(date_input_001+@"P4M"), "_2021-06-01": month of year(date_input_001+@"P5M"), "_2021-07-01": month of year(date_input_001+@"P6M"), "_2021-08-01": month of year(date_input_001+@"P7M"), "_2021-09-01": month of year(date_input_001+@"P8M"), "_2021-10-01": month of year(date_input_001+@"P9M"), "_2021-11-01": month of year(date_input_001+@"P10M"), "_2021-12-01": month of year(date_input_001+@"P11M")}
-  got: {_2021-01-01: 1, _2021-02-01: 2, _2021-03-01: 3, _2021-04-01: 4, _2021-05-01: 5, _2021-06-01: 6, _2021-07-01: 7, _2021-08-01: 8, _2021-09-01: 9, _2021-10-01: 10, _2021-11-01: 11, _2021-12-01: 12}
-  want (feel): {"_2021-01-01": "January", "_2021-02-01": "February", "_2021-03-01": "March", "_2021-04-01": "April", "_2021-05-01": "May", "_2021-06-01": "June", "_2021-07-01": "July", "_2021-08-01": "August", "_2021-09-01": "September", "_2021-10-01": "October", "_2021-11-01": "November", "_2021-12-01": "December"}
-FAIL 0097-feel-month-of-year-function#date_002: expr=month of year(date: @"2019-09-17")
-  got: 9
-  want (feel): "September"
-FAIL 0097-feel-month-of-year-function#date_001: expr={"_2021-01-01": month of year(date_input_001), "_2021-02-01": month of year(date_input_001+@"P1M"), "_2021-03-01": month of year(date_input_001+@"P2M"), "_2021-04-01": month of year(date_input_001+@"P3M"), "_2021-05-01": month of year(date_input_001+@"P4M"), "_2021-06-01": month of year(date_input_001+@"P5M"), "_2021-07-01": month of year(date_input_001+@"P6M"), "_2021-08-01": month of year(date_input_001+@"P7M"), "_2021-09-01": month of year(date_input_001+@"P8M"), "_2021-10-01": month of year(date_input_001+@"P9M"), "_2021-11-01": month of year(date_input_001+@"P10M"), "_2021-12-01": month of year(date_input_001+@"P11M")}
-  got: {_2021-01-01: 1, _2021-02-01: 2, _2021-03-01: 3, _2021-04-01: 4, _2021-05-01: 5, _2021-06-01: 6, _2021-07-01: 7, _2021-08-01: 8, _2021-09-01: 9, _2021-10-01: 10, _2021-11-01: 11, _2021-12-01: 12}
-  want (feel): {"_2021-01-01": "January", "_2021-02-01": "February", "_2021-03-01": "March", "_2021-04-01": "April", "_2021-05-01": "May", "_2021-06-01": "June", "_2021-07-01": "July", "_2021-08-01": "August", "_2021-09-01": "September", "_2021-10-01": "October", "_2021-11-01": "November", "_2021-12-01": "December"}
-FAIL 0097-feel-month-of-year-function#datetime_002: expr=month of year(date: @"2019-09-17T10:10:10")
-  got: 9
-  want (feel): "September"
-  0097-feel-month-of-year-function: 8/12
-FAIL 0098-feel-week-of-year-function#date_002: expr=week of year(@"2003-12-29")
-  got: 53
-  want (feel): 1
-FAIL 0098-feel-week-of-year-function#date_003: expr=week of year(@"2003-12-31")
-  got: 53
-  want (feel): 1
-FAIL 0098-feel-week-of-year-function#date_005: expr=week of year(@"2010-01-01")
-  got: 1
-  want (feel): 53
-FAIL 0098-feel-week-of-year-function#date_008: expr=week of year(date(2005, 1, 1))
-  got: 52
-  want (feel): [53, 1, 1]
-  0098-feel-week-of-year-function: 15/19
+  0096-feel-day-of-week-function: 12/12
+  0097-feel-month-of-year-function: 12/12
+  0098-feel-week-of-year-function: 19/19
   0099-arithmetic-negation: 14/14
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" + @"PT1S"
-  got: <error>
-  want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#add_lhs_dateAndTime_to_rhs_dtDuration_010: expr=@"2021-01-01T24:00:00" + @"-PT1S"
-  got: <error>
-  want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_009: expr=@"PT1S" + @"2021-01-01T24:00:00"
-  got: <error>
-  want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#add_lhs_dtDuration_to_rhs_dateAndTime_010: expr=@"-PT1S" + @"2021-01-01T24:00:00"
-  got: <error>
-  want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dateAndTime_010: expr=@"2021-01-02T00:00:00Z" - @"2021-01-02"
-  got: null
-  want (feel): @"P0D"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_002: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"2021-01-01"
-  got: null
-  want (feel): @"P1DT9H10M10S"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_003: expr=@"2021-01-02T10:10:10+01:00" - @"2021-01-01"
-  got: null
-  want (feel): @"P1DT9H10M10S"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_004: expr=@"2021-01-02T10:10:10@Europe/Paris" - @"1995-01-01"
-  got: null
-  want (feel): @"P9498DT9H10M10S"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_date_005: expr=@"2021-01-02T10:10:10+01:00" - @"1995-01-01"
-  got: null
-  want (feel): @"P9498DT9H10M10S"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_005: expr=@"2021-01-01T24:00:00" - @"PT1S"
-  got: <error>
-  want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_006: expr=@"2021-01-01T24:00:00" - @"-PT1S"
-  got: <error>
-  want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_008: expr=@"2021-01-01T24:00:00" - @"PT1S"
-  got: <error>
-  want (feel): @"2021-01-01T23:59:59"
-FAIL 0100-arithmetic#subtract_lhs_dateAndTime_minus_rhs_dtDuration_009: expr=@"2021-01-01T24:00:00" - @"-PT1S"
-  got: <error>
-  want (feel): @"2021-01-02T00:00:01"
-FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_002: expr=@"2021-01-02" - @"2021-01-01T10:10:10+11:00"
-  got: null
-  want (feel): @"P1DT49M50S"
-FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_003: expr=@"2021-01-02" - @"2021-01-01T10:10:10@Australia/Melbourne"
-  got: null
-  want (feel): @"P1DT49M50S"
-FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_004: expr=@"2021-01-02" - @"2021-01-02T00:00:00Z"
-  got: null
-  want (feel): @"P0D"
-FAIL 0100-arithmetic#subtract_lhs_date_minus_rhs_dateAndTime_005: expr=@"2021-01-02" - @"1995-01-01T10:10:10@Australia/Melbourne"
-  got: null
-  want (feel): @"P9498DT49M50S"
-FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_003: expr=3 ** 4 ** 5
-  got: 3.733918487410200435329597541848665e488
-  want (feel): 3486784401
 FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_004: expr=-5 ** 2
   got: -25
   want (feel): 25
-FAIL 0100-arithmetic#exponent_lhs_number_exp_rhs_number_005: expr=5 ** 2.55
-  got: 60.58617166606637
-  want (feel): 60.58617166606
-  0100-arithmetic: 1067/1087
-  0103-feel-is-function: 50/50
+  0100-arithmetic: 1086/1087
+FAIL 0103-feel-is-function#named_params_002: expr=is(value1: @"2021-02-13")
+  got: null
+  want (feel): false
+  0103-feel-is-function: 49/50
 FAIL 1100-feel-decimal-function#feel-decimal-function_002_f4ed9cd487: expr=decimal(1/3, 2.5)
   got: null
   want (feel): 0.33
@@ -768,10 +497,7 @@ FAIL 1103-feel-substring-function#feel-substring-function_008_ddeffdc93e: expr=s
 FAIL 1103-feel-substring-function#feel-substring-function_010_fbf9a89fde: expr=substring("foobar",3,3.8)
   got: null
   want (feel): "oba"
-FAIL 1103-feel-substring-function#feel-substring-function_011_a559ce6410: expr=substring(string:"foobar",start position :3)
-  got: null
-  want (feel): "obar"
-  1103-feel-substring-function: 8/11
+  1103-feel-substring-function: 9/11
   1104-feel-string-length-function: 6/6
 FAIL 1105-feel-upper-case-function#feel-upper-case-function_007_31fc6c1967: expr=upper case(string:"xyZ ")
   got: "XYZ "
@@ -794,9 +520,9 @@ FAIL 1110-feel-contains-function#feel-contains-function_010_9ae03e0e59: expr=con
   got: null
   want (feel): true
   1110-feel-contains-function: 8/10
-FAIL 1111-feel-matches-function#caselessmatch07: expr=matches("\u212A", "k", "i")
-  got: false
-  want (feel): true
+FAIL 1111-feel-matches-function#fn-matches-45: expr=matches("Mary\u000DJones", "Mary.Jones")
+  got: true
+  want (feel): false
 FAIL 1111-feel-matches-function#K2-MatchesFunc-1: expr=matches("hello world", "hello\ sworld", "x")
   got: false
   want (feel): true
@@ -804,19 +530,10 @@ FAIL 1111-feel-matches-function#K2-MatchesFunc-17: expr=matches("aA", "(a)\1", "
   got: null
   want (feel): true
   1111-feel-matches-function: 41/44
-FAIL 1115-feel-date-function#feel-date-function_024_3cb98a2bb8: expr=date(date("2017-10-11"))
-  got: null
-  want (feel): @"2017-10-11"
-FAIL 1115-feel-date-function#feel-date-function_050_8f1e299951: expr=date(from:"2012-12-25")
-  got: null
-  want (feel): @"2012-12-25"
-FAIL 1115-feel-date-function#feel-date-function_051_ad98079864: expr=date(from:date and time("2017-08-30T10:25:00"))
-  got: null
-  want (feel): @"2017-08-30"
 FAIL 1115-feel-date-function#feel-date-function_052_63457d78b7: expr=date(year:2017,month:08,day:30)
   got: null
   want (feel): @"2017-08-30"
-  1115-feel-date-function: 48/52
+  1115-feel-date-function: 51/52
 FAIL 1116-feel-time-function#feel-time-function_046_7b80221ec1: expr=string(time(11, 59, 45, duration("PT2H45M55S")))
   got: "11:59:45+02:45"
   want (feel): "11:59:45+02:45:55"
@@ -826,46 +543,25 @@ FAIL 1116-feel-time-function#feel-time-function_047_33cd7b9b15: expr=string(time
 FAIL 1116-feel-time-function#feel-time-function_053_3d956966c0: expr=time(date("2017-08-10"))
   got: null
   want (feel): @"00:00:00Z"
-FAIL 1116-feel-time-function#feel-time-function_080_2bbb8c86af: expr=time(from:date and time("2012-12-24T23:59:00"))
-  got: null
-  want (feel): @"23:59:00"
-FAIL 1116-feel-time-function#feel-time-function_081_69f4e0231e: expr=time(from: "12:45:00")
-  got: null
-  want (feel): @"12:45:00"
 FAIL 1116-feel-time-function#feel-time-function_082_36a78e5396: expr=time(hour:11, minute:59, second:0, offset: duration("PT2H1M0S"))
   got: null
   want (feel): @"11:59:00+02:01"
 FAIL 1116-feel-time-function#feel-time-function_083_6b608254c7: expr=time(hour:11, minute:59, second:0, offset: duration("-PT2H"))
   got: null
   want (feel): @"11:59:00-02:00"
-  1116-feel-time-function: 76/83
-FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_086_12ca8ac1d3: expr=date and time(from:"2012-12-24T23:59:00")
-  got: null
-  want (feel): @"2012-12-24T23:59:00"
+  1116-feel-time-function: 78/83
 FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_087_e9fd32063a: expr=date and time(date:date("2017-01-01"),time:time("23:59:01"))
   got: null
   want (feel): @"2017-01-01T23:59:01"
 FAIL 1117-feel-date-and-time-function#feel-date-and-time-function_088_1db0287718: expr=date and time(date:date and time("2017-01-01T00:00:00"),time:time("23:59:01"))
   got: null
   want (feel): @"2017-01-01T23:59:01"
-  1117-feel-date-and-time-function: 85/88
+  1117-feel-date-and-time-function: 86/88
 FAIL 1120-feel-duration-function#feel-duration-function_011_2169615b94: expr=duration("PT0.S")
   got: null
   want (feel): @"PT0S"
   1120-feel-duration-function: 49/50
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_033_7333eca866: expr=years and months duration(from:date and time("2016-12-31T00:00:01"),to:date and time("2017-12-31T23:59:59"))
-  got: null
-  want (feel): @"P1Y"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_034_c2cc06724c: expr=years and months duration(from:date and time("2014-12-31T23:59:59"),to:date and time("2016-12-31T00:00:01"))
-  got: null
-  want (feel): @"P2Y"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_035_dc05f9555d: expr=years and months duration(from:date("2011-12-22"),to:date("2013-08-24"))
-  got: null
-  want (feel): @"P1Y8M"
-FAIL 1121-feel-years-and-months-duration-function#feel-years-and-months-duration-function_036_f8c8b02ba3: expr=years and months duration(from:date("2016-01-21"),to:date("2015-01-21"))
-  got: null
-  want (feel): @"-P1Y"
-  1121-feel-years-and-months-duration-function: 32/36
+  1121-feel-years-and-months-duration-function: 36/36
   1131-feel-function-invocation: 8/8
 FAIL 1140-feel-string-join-function#decision015: expr=string join("a", "X")
   got: null
@@ -878,25 +574,7 @@ FAIL 1140-feel-string-join-function#decision016: expr=string join(list: "a", del
   1142-feel-round-down-function: 20/20
   1143-feel-round-half-up-function: 20/20
   1144-feel-round-half-down-function: 20/20
-FAIL 1145-feel-context-function#decision005: expr=context({key:"a", value:1})
-  got: {key: "a", value: 1}
-  want (feel): {a: 1}
-FAIL 1145-feel-context-function#decision009: expr=context({key: "a", value: null})
-  got: {key: "a", value: null}
-  want (feel): {a: null}
-FAIL 1145-feel-context-function#decision010: expr=context({key: "", value: 1})
-  got: {key: "", value: 1}
-  want (feel): {"": 1}
-FAIL 1145-feel-context-function#decision014_a: expr=context(entries: [{key:"a", value:1}])
-  got: null
-  want (feel): {a: 1}
-FAIL 1145-feel-context-function#decision014_b: expr=context(entries: {key:"a", value:1})
-  got: null
-  want (feel): {a: 1}
-FAIL 1145-feel-context-function#decision017: expr=context(entries: [{key:"a", value:1, ignored: "foo"}])
-  got: null
-  want (feel): {a: 1}
-  1145-feel-context-function: 12/18
+  1145-feel-context-function: 18/18
 FAIL 1146-feel-context-put-function#decision014: expr=context put(context01, "a", 2)
   got: null
   want (feel): {a: 2}
@@ -913,31 +591,13 @@ FAIL 1146-feel-context-put-function#nested011: expr={nestedContext01: nestedCont
   got: {nestedContext01: null, copied: null}
   want (feel): {nestedContext01: {a: {b: 1}}, copied: {a: {b: 2}}}
   1146-feel-context-put-function: 25/30
-FAIL 1147-feel-context-merge-function#decision001: expr=context merge([{"a": 1}])
-  got: null
-  want (feel): {a: 1}
-FAIL 1147-feel-context-merge-function#decision001_a: expr=context merge([{}]) = {}
-  got: false
-  want (feel): true
-FAIL 1147-feel-context-merge-function#decision002: expr=context merge([{"a": 1}, {"b": 2}])
-  got: null
-  want (feel): {a: 1, b: 2}
-FAIL 1147-feel-context-merge-function#decision003: expr=context merge([{"a": 1}, {"a": 2}])
-  got: null
-  want (feel): {a: 2}
-FAIL 1147-feel-context-merge-function#decision004: expr=context merge([{"a": {"aa": 1}}, {"a": {"bb": 2}}])
-  got: null
-  want (feel): {a: {bb: 2}}
-FAIL 1147-feel-context-merge-function#decision008: expr=context merge(contexts: [{"a": 1}])
-  got: null
-  want (feel): {a: 1}
-  1147-feel-context-merge-function: 8/14
+  1147-feel-context-merge-function: 14/14
 FAIL 1148-feel-now-function#decision001: expr=now() instance of date and time
-  got: <error>
+  got: unknown function 'now'
   want (feel): true
   1148-feel-now-function: 1/2
 FAIL 1149-feel-today-function#decision001: expr=today() instance of date
-  got: <error>
+  got: unknown function 'today'
   want (feel): true
   1149-feel-today-function: 1/2
 FAIL 1150-boxed-conditional#decision001: expr=true
@@ -978,25 +638,16 @@ FAIL 1154-boxed-every#decision007: expr=[]
   got: []
   want (feel): true
   1154-boxed-every: 4/7
-FAIL 1155-list-replace-function#decision011: expr=list replace([1,2,3], 2.5, 4)
-  got: null
-  want (feel): [1, 4, 3]
-FAIL 1155-list-replace-function#decision011_a: expr=list replace([1,2,3], -1.5, 4)
-  got: null
-  want (feel): [1, 2, 4]
 FAIL 1155-list-replace-function#decision013: expr=list replace(match: function(item, newItem) item = 2, newItem: 4, list: [1,2,3])
   got: null
   want (feel): [1, 4, 3]
 FAIL 1155-list-replace-function#decision021: expr=list replace ( 1, 1, 5)
   got: null
   want (feel): [5]
-  1155-list-replace-function: 18/22
+  1155-list-replace-function: 20/22
   1156-range-function: 56/56
-FAIL 1161-boxed-list-expression#BList: expr=string(A)
-  got: "123"
-  want (feel): ["123", "true", "abc"]
-FAIL 1161-boxed-list-expression#BList: expr=string(A)
-  got: "null"
+FAIL 1161-boxed-list-expression#BList: expr=[string(A), string(B), C]
+  got: ["null", "null", null]
   want (feel): [null, null, null]
-  1161-boxed-list-expression: 0/2
+  1161-boxed-list-expression: 1/2
 

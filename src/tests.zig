@@ -432,8 +432,8 @@ test "M5 conversion and temporal extraction" {
         .{ .src = "date(@\"2024-01-15T10:00:00\")", .want = "2024-01-15" },
         .{ .src = "time(@\"2024-01-15T10:30:45\")", .want = "10:30:45" },
         .{ .src = "day of year(@\"2024-03-01\")", .want = "61" }, // leap year
-        .{ .src = "day of week(@\"2024-01-15\")", .want = "1" }, // Monday
-        .{ .src = "month of year(@\"2024-01-15\")", .want = "1" },
+        .{ .src = "day of week(@\"2024-01-15\")", .want = "\"Monday\"" }, // Monday
+        .{ .src = "month of year(@\"2024-01-15\")", .want = "\"January\"" },
         .{ .src = "week of year(@\"2024-01-04\")", .want = "1" }, // ISO week 1
         .{ .src = "is(@\"2024-01-15\", @\"2024-01-15\")", .want = "true" },
         .{ .src = "is(1, 1.0)", .want = "true" },
@@ -618,7 +618,8 @@ test "M8-A named timezones" {
         // 2002-04-02 (historical DST ended 2002-03-31).
         .{ .src = "@\"2002-04-02T12:00:00@Australia/Melbourne\" = @\"2002-04-02T12:00:00@Australia/Sydney\"", .want = "true" },
         .{ .src = "time(\"10:30:00@Europe/Paris\") = time(\"10:30:00@Asia/Dhaka\")", .want = "false" },
-        .{ .src = "@\"2002-04-02\" = @\"2002-04-02T00:00:00Z\"", .want = "false" },
+        .{ .src = "@\"2002-04-02\" = @\"2002-04-02T00:00:00Z\"", .want = "true" }, // TCK: date = midnight datetime
+        .{ .src = "@\"2002-04-02\" = @\"2002-04-02T00:00:00+05:00\"", .want = "false" },
         // Cross-zone subtraction uses resolved offsets.
         .{ .src = "@\"2021-01-02T10:10:10@Europe/Paris\" - @\"1995-01-01T10:10:10@Asia/Dhaka\"", .want = "P9498DT5H" },
         // Unknown zones fail to parse → null.
@@ -912,5 +913,46 @@ test "diagnostics render source line with caret" {
             try std.testing.expect(std.mem.indexOf(u8, rendered, "          ^") != null);
         },
         else => return error.TestUnexpectedResult,
-    }
+}
+}
+
+test "M8 unicode escapes, builtins, named args" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try checkCases(arena.allocator(), &[_]Case{
+        // FEEL Unicode escapes: \uXXXX, \UXXXXXX, surrogate pairs.
+        .{ .src = "string length(\"\\u0009\")", .want = "1" },
+        .{ .src = "string length(\"\\U01F40E\")", .want = "1" },
+        .{ .src = "\"\\U01F40E\" = \"\u{1F40E}\"", .want = "true" },
+        .{ .src = "string length(\"\\uD83D\\uDCA9\")", .want = "1" },
+        // Aggregate functions.
+        .{ .src = "mode([6, 3, 9, 6, 6])", .want = "[6]" },
+        .{ .src = "mode([3, 6, 1, 9, 6, 1, 3])", .want = "[1, 3, 6]" },
+        .{ .src = "stddev([2, 4, 7, 5]) > 2.08 and stddev([2, 4, 7, 5]) < 2.09", .want = "true" },
+        // context() conversions and merge of a single list.
+        .{ .src = "context({key:\"a\", value:1})", .want = "{a: 1}" },
+        .{ .src = "context(entries: [{key:\"a\", value:1, ignored: \"foo\"}])", .want = "{a: 1}" },
+        .{ .src = "context merge([{\"a\": 1}])", .want = "{a: 1}" },
+        // Day / month names.
+        .{ .src = "day of week(@\"2019-09-17\")", .want = "\"Tuesday\"" },
+        .{ .src = "month of year(@\"2019-09-17\")", .want = "\"September\"" },
+        // ISO week number: year-boundary weeks.
+        .{ .src = "week of year(@\"2003-12-29\")", .want = "1" },
+        .{ .src = "week of year(@\"2019-09-17\")", .want = "38" },
+        // Fractional seconds and 24:00:00.
+        .{ .src = "time(12, 59, 1.3)", .want = "12:59:01.3" },
+        .{ .src = "@\"2021-01-01T24:00:00\" + @\"PT1S\"", .want = "2021-01-02T00:00:01" },
+        // date - date-time (date as midnight UTC) and duration abs.
+        .{ .src = "@\"2021-01-02T10:10:10+01:00\" - @\"2021-01-01\"", .want = "P1DT9H10M10S" },
+        .{ .src = "abs(duration(\"-P1D\"))", .want = "P1D" },
+        // List path projection, filter exclusion, replace fractional pos.
+        .{ .src = "[ { x: 1, y: 2 }, { x: 2, y: 3 } ].y", .want = "[2, 3]" },
+        .{ .src = "[ { x: 1 } ][ y > 1 ]", .want = "[]" },
+        .{ .src = "list replace([1,2,3], 2.5, 4)", .want = "[1, 4, 3]" },
+        // Cross-type equality.
+        .{ .src = "@\"2002-04-02\" = @\"2002-04-02T00:00:00Z\"", .want = "true" },
+        .{ .src = "duration(\"P0D\") = duration(\"P0Y\")", .want = "true" },
+        .{ .src = "count = count", .want = "true" },
+        .{ .src = "max = mean", .want = "false" },
+    }, .{});
 }

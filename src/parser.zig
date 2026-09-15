@@ -150,6 +150,10 @@ pub const Parser = struct {
     paren_list_open: bool = false,
     depth: u32 = 0,
     max_depth: u32 = 256,
+    /// DMN names that may contain spaces or hyphens ("decision A 1",
+    /// "Pre-bureauRiskCategory"). When provided, the parser merges name
+    /// token runs whose joined form matches one of these.
+    known_names: []const []const u8 = &[_][]const u8{},
     /// Unary-tests mode: enables `?` input references, operator-first
     /// comparisons and `not(a, b)` list-negation at expression start.
     unary_mode: bool = false,
@@ -887,9 +891,10 @@ pub const Parser = struct {
                 // `(<10)` / `(<=10)` / `(>1)` / `(>=1)` — open-ended range
                 // literals with a comparison-prefix bound.
                 if (self.atKind(.lt) or self.atKind(.lte) or self.atKind(.gt) or self.atKind(.gte)) {
-                    // `<` / `>` make the bound exclusive; `<=` / `>=` keep
-                    // it included.
-                    const open_end = self.atKind(.lt);
+                    // `( < bound )` bounds above (exclusive for `<`);
+                    // `( > bound )` bounds below (exclusive for `>`).
+                    const lt_form = self.atKind(.lt);
+                    const gt_form = self.atKind(.gt);
                     self.pos += 1;
                     const bound = (try self.rule(.additive)) orelse {
                         self.fail("expected range bound");
@@ -902,11 +907,19 @@ pub const Parser = struct {
                         return null;
                     }
                     const null_node = try self.mkNode(bound.span.start, .{ .null_lit = {} });
+                    if (gt_form) {
+                        return self.mkNode(start_pos, .{ .interval = .{
+                            .start = bound,
+                            .end = null_node,
+                            .open_start = true,
+                            .open_end = true,
+                        } });
+                    }
                     return self.mkNode(start_pos, .{ .interval = .{
                         .start = null_node,
                         .end = bound,
                         .open_start = true,
-                        .open_end = open_end,
+                        .open_end = lt_form,
                     } });
                 }
                 const inner = (try self.rule(.expression)) orelse {
@@ -1052,8 +1065,67 @@ pub const Parser = struct {
             return self.finishCall(start_byte, self.tokens[start_pos].text, start_pos + 2);
         }
 
+        // Known DMN names with spaces or hyphens ("decision A 1",
+        // "Pre-bureauRiskCategory"): merge the token run into one name.
+        if (self.known_names.len > 0) {
+            if (try self.mergeKnownName(start_pos)) |n| return n;
+        }
+
         self.pos = start_pos + 1;
         return try self.mkNode(start_byte, .{ .name = self.tokens[start_pos].text });
+    }
+
+    /// Tries to consume a run of name/minus tokens whose joined text
+    /// matches a known name; longest match wins. Null when nothing
+    /// matches (the caller falls back to the plain single name).
+    fn mergeKnownName(self: *Parser, start: u32) ParseError!?*Node {
+        var count: u32 = 0;
+        while (true) {
+            const idx = start + count;
+            const cur = self.tokens[idx];
+            if (cur.kind == .name or cur.kind == .number) {
+                count += 1;
+                const nxt = self.tokens[idx + 1];
+                if (nxt.kind == .name or nxt.kind == .number) continue; // space-joined
+                if (nxt.kind == .minus and (self.tokens[idx + 2].kind == .name or self.tokens[idx + 2].kind == .number)) {
+                    count += 2; // hyphen-joined
+                    continue;
+                }
+                break;
+            }
+            break;
+        }
+        var take = count;
+        while (take >= 2) : (take -= 1) {
+            if (self.tokens[start + take - 1].kind != .name and self.tokens[start + take - 1].kind != .number) continue; // must end on a name/number
+            const joined = try self.joinKnown(start, take);
+            for (self.known_names) |kn| {
+                if (std.mem.eql(u8, kn, joined)) {
+                    self.pos = start + take;
+                    return try self.mkNode(self.tokens[start].span.start, .{ .name = joined });
+                }
+            }
+        }
+        return null;
+    }
+
+    /// Joins a token run back into its written form: space gaps between
+    /// adjacent names, `-` for minus separators.
+    fn joinKnown(self: *Parser, start: u32, count: u32) ParseError![]const u8 {
+        var out = peg.GrowList(u8).init(self.alloc);
+        var i: u32 = 0;
+        while (i < count) : (i += 1) {
+            const t = self.tokens[start + i];
+            if (t.kind == .minus) {
+                try out.append('-');
+                continue;
+            }
+            if (i > 0 and self.tokens[start + i - 1].kind == .name) {
+                try out.append(' ');
+            }
+            try out.appendSlice(t.text);
+        }
+        return out.slice();
     }
 
     fn joinNames(self: *Parser, start: u32, count: u32) ParseError![]const u8 {

@@ -262,30 +262,6 @@
       ]
     },
     {
-      "name": "Strategy",
-      "group": "0004-lending",
-      "expr": "Eligibility",
-      "want_raw": "\"BUREAU\"",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "ApplicantData", "kind": "feel", "raw": "{Monthly: {Income: 6000, Expenses: 2000, Repayments: 0}, Age: 35, ExistingCustomer: true, MaritalStatus: \"M\", EmploymentStatus: \"EMPLOYED\"}"},
-        {"name": "RequestedProduct", "kind": "feel", "raw": "{ProductType: \"STANDARD LOAN\", Amount: 350000, Rate: 0.0395, Term: 360}"},
-        {"name": "BureauData", "kind": "feel", "raw": "{CreditScore: 649, Bankrupt: false}"},
-        {"name": "SupportingDocuments", "kind": "feel", "raw": "\"YES\""},
-        {"name": "Adjudication", "kind": "feel", "raw": "\"ACCEPT\""},
-        {"name": "ApplicationRiskScore", "kind": "feel", "raw": "130"},
-        {"name": "Pre-bureauRiskCategory", "kind": "feel", "raw": "\"LOW\""},
-        {"name": "BureauCallType", "kind": "feel", "raw": "\"MINI\""},
-        {"name": "Post-bureauRiskCategory", "kind": "feel", "raw": "\"LOW\""},
-        {"name": "RequiredMonthlyInstallment", "kind": "feel", "raw": "1680.880325608555"},
-        {"name": "Pre-bureauAffordability", "kind": "feel", "raw": "true"},
-        {"name": "Eligibility", "kind": "feel", "raw": "\"ELIGIBLE\""},
-        {"name": "Post-bureauAffordability", "kind": "feel", "raw": "true"},
-        {"name": "Routing", "kind": "feel", "raw": "\"ACCEPT\""}
-      ]
-    },
-    {
       "name": "Post-bureauAffordability",
       "group": "0004-lending",
       "expr": "AffordabilityCalculation(ApplicantData.Monthly.Income, ApplicantData.Monthly.Repayments, ApplicantData.Monthly.Expenses, Post-bureauRiskCategory, RequiredMonthlyInstallment)",
@@ -1176,30 +1152,6 @@
       ]
     },
     {
-      "name": "listGen4",
-      "group": "0008-listGen",
-      "expr": "c",
-      "want_raw": "[\"a\", \"b\", \"c\"]",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "c", "kind": "feel", "raw": "\"c\""}
-      ]
-    },
-    {
-      "name": "listGen5",
-      "group": "0008-listGen",
-      "expr": "a",
-      "want_raw": "[\"a\", \"b\", \"c\"]",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "a", "kind": "feel", "raw": "\"a\""},
-        {"name": "b", "kind": "feel", "raw": "\"b\""},
-        {"name": "c", "kind": "feel", "raw": "\"c\""}
-      ]
-    },
-    {
       "name": "listGen6",
       "group": "0008-listGen",
       "expr": "flatten([[\"w\",\"x\"],\"y\",\"z\"])",
@@ -2080,53 +2032,6 @@
       "want_raw": "true",
       "kind": "feel",
       "expect_error": false
-    },
-    {
-      "name": "priceGt10",
-      "group": "0017-tableTests",
-      "expr": "structA.price",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "structA", "kind": "feel", "raw": "{name: \"widget\", price: 20}"}
-      ]
-    },
-    {
-      "name": "priceInRange",
-      "group": "0017-tableTests",
-      "expr": "structA.price",
-      "want_raw": "\"Not in range\"",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "structA", "kind": "feel", "raw": "{name: \"widget\", price: 20}"},
-        {"name": "numB", "kind": "feel", "raw": "9"},
-        {"name": "numC", "kind": "feel", "raw": "10"}
-      ]
-    },
-    {
-      "name": "dateCompare1",
-      "group": "0017-tableTests",
-      "expr": "dateD",
-      "want_raw": "true",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "dateD", "kind": "feel", "raw": "@\"2016-11-01\""}
-      ]
-    },
-    {
-      "name": "dateCompare2",
-      "group": "0017-tableTests",
-      "expr": "dateD",
-      "want_raw": "false",
-      "kind": "feel",
-      "expect_error": false,
-      "inputs": [
-        {"name": "dateD", "kind": "feel", "raw": "@\"2016-11-01\""},
-        {"name": "dateE", "kind": "feel", "raw": "@\"2016-11-02\""}
-      ]
     },
     {
       "name": "Total Vacation Days",
@@ -11895,7 +11800,7 @@
     {
       "name": "date_008",
       "group": "0098-feel-week-of-year-function",
-      "expr": "week of year(date(2005, 1, 1))",
+      "expr": "[week of year(date(2005, 1, 1)), week of year(date(2005, 1, 3)), week of year(date(2005, 1, 9))]",
       "want_raw": "[53, 1, 1]",
       "kind": "feel",
       "expect_error": false
@@ -27369,7 +27274,7 @@
     {
       "name": "BList",
       "group": "1161-boxed-list-expression",
-      "expr": "string(A)",
+      "expr": "[string(A), string(B), C]",
       "want_raw": "[\"123\", \"true\", \"abc\"]",
       "kind": "feel",
       "expect_error": false,
@@ -27382,7 +27287,7 @@
     {
       "name": "BList",
       "group": "1161-boxed-list-expression",
-      "expr": "string(A)",
+      "expr": "[string(A), string(B), C]",
       "want_raw": "[null, null, null]",
       "kind": "feel",
       "expect_error": false,

@@ -75,7 +75,9 @@ pub fn main(init: std.process.Init) !u8 {
 
         // Bind the case's input data (incl. oracle decision values).
         var env = feel.Env{};
+        var names = peg.GrowList([]const u8).init(alloc);
         for (c.inputs) |in| {
+            try names.append(in.name);
             const iv = bindingValue(alloc, in.kind, in.raw);
             if (iv) |v| {
                 env = env.with(alloc, in.name, v) catch return 1;
@@ -91,11 +93,11 @@ pub fn main(init: std.process.Init) !u8 {
         else
             ivFor(null, c.kind, c.want_raw);
 
-        const outcome: Outcome = switch (feel.evaluate(alloc, c.expr, env)) {
+        const outcome: Outcome = switch (feel.evaluateWithNames(alloc, c.expr, env, names.slice())) {
             .ok => |v| blk: {
                 if (c.expect_error) break :blk Outcome.pass;
                 if (want_val) |w| {
-                    break :blk if (value.valuesEqual(v, w)) Outcome.pass else Outcome.fail;
+                    break :blk if (valuesMatch(alloc, v, w)) Outcome.pass else Outcome.fail;
                 }
                 break :blk Outcome.fail;
             },
@@ -114,9 +116,10 @@ pub fn main(init: std.process.Init) !u8 {
             },
             .fail => {
                 failed += 1;
-                const got = switch (feel.evaluate(alloc, c.expr, env)) {
+                const got = switch (feel.evaluateWithNames(alloc, c.expr, env, names.slice())) {
                     .ok => |v| value.formatValue(alloc, v) catch "?",
-                    else => "<error>",
+                    .lex_error, .parse_error => |d| d.message,
+                    .eval_error => |d| d.message,
                 };
                 const line = try std.fmt.allocPrint(alloc, "FAIL {s}#{s}: expr={s}\n  got: {s}\n  want ({s}): {s}\n", .{
                     c.group, c.name, c.expr, got, c.kind, c.want_raw,
@@ -157,6 +160,20 @@ pub fn main(init: std.process.Init) !u8 {
 }
 
 const Outcome = enum { pass, fail, error_case };
+
+/// Case comparison. Numbers use a relative tolerance (~1e-12): the TCK's
+/// expected values are hand-rounded doubles while the engine computes in
+/// decimal, so exact equality would reject legitimate matches.
+fn valuesMatch(alloc: std.mem.Allocator, got: feel.Value, want: feel.Value) bool {
+    if (got == .number and want == .number) {
+        const fa = num.Impl.toF64(got.number);
+        const fb = num.Impl.toF64(want.number);
+        const scale = @max(@max(@abs(fa), @abs(fb)), 1.0);
+        _ = alloc;
+        return @abs(fa - fb) <= 1e-12 * scale;
+    }
+    return value.valuesEqual(got, want);
+}
 
 /// Index of the `}` closing the object opened at `open`, honoring nested
 /// objects and string literals (escaped quotes included).
@@ -218,7 +235,7 @@ fn parseCorpus(alloc: std.mem.Allocator, data: []const u8, list: *peg.GrowList(C
         if (std.mem.indexOf(u8, obj, "\"inputs\"")) |_| {
             var ipos: usize = 0;
             while (std.mem.indexOfPos(u8, obj, ipos, "{\"name\": \"")) |in_start| {
-                const in_obj_end = std.mem.indexOfScalarPos(u8, obj, in_start, '}') orelse break;
+                const in_obj_end = balancedObjectEnd(obj, in_start) orelse break;
                 const in_obj = obj[in_start..in_obj_end + 1];
                 const in_name = try getStringField(alloc, in_obj, "name");
                 const in_kind = try getStringField(alloc, in_obj, "kind");

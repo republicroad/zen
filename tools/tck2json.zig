@@ -500,6 +500,24 @@ fn decisionExpr(alloc: std.mem.Allocator, model: []const u8, decision: []const u
         const inv_end = std.mem.indexOfPos(u8, block, i, "</invocation>") orelse return null;
         return try synthesizeInvocation(alloc, block[i..inv_end]);
     }
+    // Decision tables are model-level semantics (COLLECT etc.):
+    // single-expression evaluation cannot reproduce them - skip.
+    if (std.mem.indexOf(u8, block, "<decisionTable") != null) return null;
+    // DMN list expression -> `[text1, text2, ...]`.
+    const list_pos = std.mem.indexOf(u8, block, "<list>") orelse std.mem.indexOf(u8, block, "<list ");
+    if (list_pos) |lp| {
+        const le = std.mem.indexOfPos(u8, block, lp, "</list>") orelse return null;
+        const exprs = try scanBlocks(alloc, block[lp..le], "literalExpression");
+        var out = GrowList(u8).init(alloc);
+        try out.appendSlice("[");
+        for (exprs, 0..) |e, i| {
+            const text = firstText(e.inner) orelse return null;
+            if (i > 0) try out.appendSlice(", ");
+            try out.appendSlice(try xmlDecode(alloc, text));
+        }
+        try out.appendSlice("]");
+        return out.slice();
+    }
 
     const t = std.mem.indexOf(u8, block, "<text>") orelse return null;
     const close = std.mem.indexOf(u8, block, "</text>") orelse return null;

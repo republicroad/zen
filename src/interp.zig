@@ -72,7 +72,19 @@ pub const Interp = struct {
             .false_lit => return .{ .bool_v = false },
             .number => |n| return .{ .number = n },
             .string => |s| return .{ .string = s },
-            .name => |n| return env.lookup(n) orelse .null_v,
+            .name => |n| {
+                if (env.lookup(n)) |v| return v;
+                // Builtins are first-class values: `max = mean` compares
+                // two distinct functions (never equal), while calls keep
+                // their builtin dispatch path.
+                const norm = parser.normalizeName(self.alloc, n) catch return .null_v;
+                if (parser.isBuiltinName(norm)) {
+                    const body = try self.alloc.create(ast.Node);
+                    body.* = .{ .span = .{ .start = 0, .end = 0 }, .kind = .null_lit };
+                    return .{ .function = .{ .params = &[_][]const u8{}, .body = body, .env = env, .builtin = norm } };
+                }
+                return .null_v;
+            },
             .temporal => |t| return temporalToValue(t),
             .input_ref => return self.input orelse .null_v,
             .any_true => return .{ .bool_v = true },
@@ -462,6 +474,13 @@ pub const Interp = struct {
 
         // Temporal arithmetic: date/time/datetime +/- durations, duration
         // + duration (same kind), date - date etc. as days-time-duration.
+        // Mixed date - date-time treats the date as midnight UTC (TCK).
+        if (op == .sub and ((lv == .datetime and rv == .date) or (lv == .date and rv == .datetime))) {
+            const l2: Value = if (lv == .date) .{ .datetime = .{ .days = lv.date.days, .secs_of_day = 0, .nanos = 0 } } else lv;
+            const r2: Value = if (rv == .date) .{ .datetime = .{ .days = rv.date.days, .secs_of_day = 0, .nanos = 0 } } else rv;
+            if (temporal.sub(temporalValueOf(l2).?, temporalValueOf(r2).?)) |tv| return temporalToValue(tv);
+            return .null_v;
+        }
         if (op == .add or op == .sub) {
             if (temporalValueOf(lv)) |lt| {
                 if (temporalValueOf(rv)) |rt| {
@@ -634,6 +653,15 @@ pub const Interp = struct {
             if (std.mem.eql(u8, name, "floor")) return .{ .number = num.Impl.floor(x) };
             if (std.mem.eql(u8, name, "ceiling")) return .{ .number = num.Impl.ceiling(x) };
             if (std.mem.eql(u8, name, "round")) return .{ .number = num.Impl.round(x) };
+        }
+        // abs() on durations.
+        if (args.len == 1 and args[0] == .duration_ym and std.mem.eql(u8, name, "abs")) {
+            const m = args[0].duration_ym.months;
+            return .{ .duration_ym = .{ .months = if (m < 0) -m else m } };
+        }
+        if (args.len == 1 and args[0] == .duration_dt and std.mem.eql(u8, name, "abs")) {
+            const n = args[0].duration_dt.total_nanos;
+            return .{ .duration_dt = .{ .total_nanos = if (n < 0) -n else n } };
         }
         // Rounding family with an explicit scale argument (name-guarded:
         // a generic 2-number call like min(2, 1.5) must not enter here).
@@ -865,6 +893,10 @@ pub const Interp = struct {
             if (args.len == 1 and args[0] == .datetime) {
                 return .{ .date = .{ .days = args[0].datetime.days } };
             }
+            // date(date-value): identity.
+            if (args.len == 1 and args[0] == .date) {
+                return args[0];
+            }
             if (args.len == 3 and args[0] == .number and args[1] == .number and args[2] == .number) {
                 const y = num.Impl.toI64(args[0].number) orelse return .null_v;
                 const m = num.Impl.toI64(args[1].number) orelse return .null_v;
@@ -894,19 +926,25 @@ pub const Interp = struct {
             {
                 const h = num.Impl.toI64(args[0].number) orelse return .null_v;
                 const m = num.Impl.toI64(args[1].number) orelse return .null_v;
-                const s = num.Impl.toI64(args[2].number) orelse return .null_v;
-                var t = temporal.timeFromHMS(h, m, s) orelse return .null_v;
+                var t: ?temporal.Time = null;
+                if (num.Impl.toI64(args[2].number)) |s| {
+                    t = temporal.timeFromHMS(h, m, s);
+                } else {
+                    // Fractional seconds: time(12, 59, 1.3).
+                    t = temporal.timeFromHMSn(h, m, num.Impl.toF64(args[2].number));
+                }
+                var tt = t orelse return .null_v;
                 if (args.len == 4) {
                     switch (args[3]) {
                         .null_v => {},
                         .duration_dt => |d| {
                             const mins = @divTrunc(d.total_nanos, 60 * 1_000_000_000);
-                            t.offset_min = std.math.cast(i32, mins) orelse return .null_v;
+                            tt.offset_min = std.math.cast(i32, mins) orelse return .null_v;
                         },
                         else => return .null_v,
                     }
                 }
-                return .{ .time = t };
+                return .{ .time = tt };
             }
             return .null_v;
         }
@@ -1000,6 +1038,7 @@ pub const Interp = struct {
                 return numResult(num.Impl.div(m, num.Impl.fromUsize(2)));
             }
             if (is_stddev) {
+                // FEEL stddev is the SAMPLE standard deviation (n-1).
                 const m = meanOf(sorted);
                 var acc = num.Impl.zero;
                 for (sorted) |x| {
@@ -1007,8 +1046,28 @@ pub const Interp = struct {
                     const sq = num.Impl.mul(d, d) orelse return .null_v;
                     acc = num.Impl.add(acc, sq) orelse return .null_v;
                 }
-                const variance = num.Impl.div(acc, num.Impl.fromUsize(sorted.len)) orelse return .null_v;
+                if (sorted.len < 2) return .null_v;
+                const variance = num.Impl.div(acc, num.Impl.fromUsize(sorted.len - 1)) orelse return .null_v;
                 return numResult(num.Impl.sqrt(self.alloc, variance));
+            }
+            if (is_mode) {
+                // Most frequent values, ascending; ties all included.
+                var best: usize = 1;
+                var out = peg.GrowList(Value).init(self.alloc);
+                for (sorted) |x| {
+                    var count: usize = 0;
+                    for (sorted) |y| {
+                        if (num.Impl.eql(x, y)) count += 1;
+                    }
+                    if (count > best) {
+                        best = count;
+                        out = peg.GrowList(Value).init(self.alloc);
+                        try out.append(.{ .number = x });
+                    } else if (count == best and (out.len == 0 or !num.Impl.eql(out.items[out.len - 1].number, x))) {
+                        try out.append(.{ .number = x });
+                    }
+                }
+                return .{ .list = out.slice() };
             }
             if (is_min) return .{ .number = sorted[0] };
             return .{ .number = sorted[sorted.len - 1] };
@@ -1147,7 +1206,11 @@ pub const Interp = struct {
         if (std.mem.eql(u8, name, "listreplace") and args.len == 3 and args[0] == .list) {
             // (list, position, newItem) or (list, match-fn(item, newItem), newItem).
             if (args[1] == .number) {
-                const pos = num.Impl.toI64(args[1].number) orelse return .null_v;
+                // Fractional positions truncate toward zero (TCK: 2.5 -> 2).
+                const pos: i64 = num.Impl.toI64(args[1].number) orelse blk: {
+                    const f = num.Impl.toF64(args[1].number);
+                    break :blk @intFromFloat(@trunc(f));
+                };
                 // Negative positions count from the end (like indexing).
                 const n: i64 = @intCast(args[0].list.len);
                 const target: i64 = if (pos < 0) n + pos + 1 else pos;
@@ -1217,16 +1280,32 @@ pub const Interp = struct {
             return .{ .list = out.slice() };
         }
         if (std.mem.eql(u8, name, "context") and args.len == 1) {
-            if (args[0] == .context) return args[0];
+            if (args[0] == .context) {
+                // A single {key: "a", value: v} pair converts to {a: v}.
+                const c = args[0].context;
+                if (c.len == 2 and c[0].value == .string and
+                    std.mem.eql(u8, c[0].key, "key") and std.mem.eql(u8, c[1].key, "value"))
+                {
+                    const out = try self.alloc.alloc(value.Entry, 1);
+                    out[0] = .{ .key = c[0].value.string, .value = c[1].value };
+                    return .{ .context = out };
+                }
+                return args[0];
+            }
             if (args[0] == .list) {
                 var out = peg.GrowList(value.Entry).init(self.alloc);
                 for (args[0].list) |item| {
-                    if (item != .context or item.context.len != 2) return .null_v;
-                    const k = item.context[0];
-                    const v = item.context[1];
-                    if (k.value != .string) return .null_v;
-                    if (!std.mem.eql(u8, k.key, "key") or !std.mem.eql(u8, v.key, "value")) return .null_v;
-                    try out.append(.{ .key = k.value.string, .value = v.value });
+                    if (item != .context) return .null_v;
+                    // Entries may carry extra keys; key/value pair required.
+                    var key: ?[]const u8 = null;
+                    var val: ?Value = null;
+                    for (item.context) |e| {
+                        if (std.mem.eql(u8, e.key, "key") and e.value == .string) key = e.value.string;
+                        if (std.mem.eql(u8, e.key, "value")) val = e.value;
+                    }
+                    const k2 = key orelse return .null_v;
+                    const v2 = val orelse .null_v;
+                    try out.append(.{ .key = k2, .value = v2 });
                 }
                 return .{ .context = out.slice() };
             }
@@ -1251,19 +1330,17 @@ pub const Interp = struct {
         }
         if (std.mem.eql(u8, name, "contextmerge") and args.len >= 1) {
             var out = peg.GrowList(value.Entry).init(self.alloc);
+            // A single list argument merges the contexts it contains.
             for (args) |a| {
-                if (a != .context) return .null_v;
-                for (a.context) |e| {
-                    var replaced = false;
-                    for (out.slice(), 0..) |oe, oi| {
-                        if (std.mem.eql(u8, oe.key, e.key)) {
-                            out.items[oi] = e;
-                            replaced = true;
-                            break;
-                        }
+                if (args.len == 1 and a == .list) {
+                    for (a.list) |c| {
+                        if (c != .context) return .null_v;
+                        mergeEntry(&out, c.context) catch return .null_v;
                     }
-                    if (!replaced) try out.append(e);
+                    continue;
                 }
+                if (a != .context) return .null_v;
+                mergeEntry(&out, a.context) catch return .null_v;
             }
             return .{ .context = out.slice() };
         }
@@ -1323,12 +1400,17 @@ pub const Interp = struct {
             args.len == 1 and (args[0] == .date or args[0] == .datetime))
         {
             const d = temporal.Date{ .days = if (args[0] == .date) args[0].date.days else args[0].datetime.days };
+            // day of week / month of year return names per the DMN spec.
+            if (std.mem.eql(u8, name, "dayofweek")) {
+                const names = [_][]const u8{ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+                return .{ .string = names[@intCast(temporal.dayOfWeek(d) - 1)] };
+            }
+            if (std.mem.eql(u8, name, "monthofyear")) {
+                const names = [_][]const u8{ "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
+                return .{ .string = names[@intCast(temporal.monthOfYear(d) - 1)] };
+            }
             const n: i64 = if (std.mem.eql(u8, name, "dayofyear"))
                 temporal.dayOfYear(d)
-            else if (std.mem.eql(u8, name, "dayofweek"))
-                temporal.dayOfWeek(d)
-            else if (std.mem.eql(u8, name, "monthofyear"))
-                temporal.monthOfYear(d)
             else
                 temporal.weekOfYear(d);
             return .{ .number = num.Impl.fromI64(n) };
@@ -1551,6 +1633,7 @@ const builtin_param_table = [_]struct { name: []const u8, params: []const []cons
     .{ .name = "time", .params = &.{ "from", "hour", "minute", "second", "offset" } },
     .{ .name = "dateandtime", .params = &.{ "from", "date", "time" } },
     .{ .name = "duration", .params = &.{"from"} },
+    .{ .name = "yearsandmonthsduration", .params = &.{ "from", "to" } },
     .{ .name = "dayofyear", .params = &.{"date"} },
     .{ .name = "dayofweek", .params = &.{"date"} },
     .{ .name = "monthofyear", .params = &.{"date"} },
@@ -1569,6 +1652,7 @@ const builtin_param_table = [_]struct { name: []const u8, params: []const []cons
     .{ .name = "any", .params = &.{"list"} },
     .{ .name = "indexof", .params = &.{ "list", "match" } },
     .{ .name = "listreplace", .params = &.{ "list", "position", "newItem" } },
+    .{ .name = "context", .params = &.{"entries"} },
     .{ .name = "contextput", .params = &.{ "context", "key", "value" } },
     .{ .name = "contextmerge", .params = &.{"contexts"} },
     .{ .name = "getvalue", .params = &.{ "context", "key" } },
@@ -1618,14 +1702,20 @@ fn mapNamedToSlots(
 
     var pos_idx: usize = 0;
     var vi: usize = 0;
+    var highest: usize = 0;
     while (vi < arg_values.len) : (vi += 1) {
         if (arg_nodes[vi].kind == .named_arg) continue;
         while (pos_idx < claimed.len and claimed[pos_idx]) pos_idx += 1;
         if (pos_idx >= claimed.len) return null;
         claimed[pos_idx] = true;
         slots[pos_idx] = arg_values[vi];
+        if (pos_idx > highest) highest = pos_idx;
     }
-    return slots;
+    for (claimed, 0..) |c, ci| {
+        if (c and ci > highest) highest = ci;
+    }
+    // Trailing unclaimed slots are absent arguments, not null arguments.
+    return slots[0 .. highest + 1];
 }
 
 /// Expands `$0..$9` capture references in a `replace` replacement string.
@@ -1698,6 +1788,21 @@ fn instanceOfType(v: Value, type_name: []const u8) bool {
         return true;
     }
     return std.mem.eql(u8, vtn, type_name);
+}
+
+/// Last-wins merge of context entries into an accumulating list.
+fn mergeEntry(out: *peg.GrowList(value.Entry), entries: []const value.Entry) !void {
+    for (entries) |e| {
+        var replaced = false;
+        for (out.slice(), 0..) |oe, oi| {
+            if (std.mem.eql(u8, oe.key, e.key)) {
+                out.items[oi] = e;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) try out.append(e);
+    }
 }
 
 fn evalOne(alloc: std.mem.Allocator, src: []const u8) ![]const u8 {

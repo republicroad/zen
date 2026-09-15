@@ -61,6 +61,9 @@ pub const Function = struct {
     params: []const []const u8,
     body: *const ast.Node,
     env: Env,
+    // Set for references to builtin functions; equality compares the
+    // name so `count = count` holds while `max = mean` does not.
+    builtin: []const u8 = "",
 };
 
 pub const Value = union(enum) {
@@ -115,10 +118,32 @@ pub fn isTruthyish(v: Value) ?bool {
 
 /// FEEL equality: total, never null. `null = null` is true; values of
 /// different types are unequal. Function values never compare equal.
+/// Midnight (no nanos) with absent or zero offset.
+fn dateEqDatetimeMidnight(d: temporal.Date, dt: temporal.DateTime) bool {
+    return dt.days == d.days and dt.secs_of_day == 0 and dt.nanos == 0 and
+        (dt.offset_min == null or dt.offset_min.? == 0);
+}
+
 pub fn valuesEqual(a: Value, b: Value) bool {
+    if (a == .function and b == .function) {
+        // Builtin references compare by name; user functions never equal.
+        const ba = a.function.builtin;
+        const bb = b.function.builtin;
+        if (ba.len > 0 and bb.len > 0) return std.mem.eql(u8, ba, bb);
+        return false;
+    }
     if (a == .function or b == .function) return false;
     if (a == .null_v and b == .null_v) return true;
     if (a == .null_v or b == .null_v) return false;
+    // date == date-time at midnight with no/zero offset (TCK 0068).
+    if (a == .date and b == .datetime) return dateEqDatetimeMidnight(a.date, b.datetime);
+    if (a == .datetime and b == .date) return dateEqDatetimeMidnight(b.date, a.datetime);
+    // Zero durations are equal across kinds (P0D = P0Y).
+    if ((a == .duration_ym and b == .duration_dt) or (a == .duration_dt and b == .duration_ym)) {
+        const az = if (a == .duration_ym) a.duration_ym.months == 0 else a.duration_dt.total_nanos == 0;
+        const bz = if (b == .duration_ym) b.duration_ym.months == 0 else b.duration_dt.total_nanos == 0;
+        return az and bz;
+    }
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
     if (temporalValueOf(a) != null) return temporal.eql(temporalValueOf(a).?, temporalValueOf(b).?);
     return switch (a) {

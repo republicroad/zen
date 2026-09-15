@@ -193,19 +193,59 @@ pub fn parseTimeStr(s: []const u8) ?Time {
 pub fn parseDateTimeStr(s: []const u8) ?DateTime {
     const t_pos = std.mem.indexOfAnyPos(u8, s, 0, "Tt") orelse return null;
     const d = parseDateStr(s[0..t_pos]) orelse return null;
-    const t = parseTimeStr(s[t_pos + 1 ..]) orelse return null;
+    const time_str = s[t_pos + 1 ..];
+    var t = parseTimeStr(time_str);
+    var next_day = false;
+    if (t == null) {
+        // XML Schema 24:00:00[.0+]: end of day — midnight of the next
+        // day. Re-parse as 00:00:00 with the same offset part.
+        if (!midnight24Rest(time_str)) return null;
+        var i: usize = 8;
+        if (i < time_str.len and time_str[i] == '.') {
+            i += 1;
+            while (i < time_str.len and std.ascii.isDigit(time_str[i])) : (i += 1) {}
+        }
+        // Re-parse "00:00:00" + the offset part via a stack buffer.
+        var buf: [80]u8 = undefined;
+        const rest = time_str[i..];
+        if (rest.len > buf.len - 8) return null;
+        @memcpy(buf[0..8], "00:00:00");
+        @memcpy(buf[8 .. 8 + rest.len], rest);
+        t = parseTimeStr(buf[0 .. 8 + rest.len]);
+        if (t == null) return null;
+        next_day = true;
+    }
     var dt = DateTime{
         .days = d.days,
-        .secs_of_day = t.secs_of_day,
-        .nanos = t.nanos,
-        .offset_min = t.offset_min,
-        .zone = t.zone,
+        .secs_of_day = t.?.secs_of_day,
+        .nanos = t.?.nanos,
+        .offset_min = t.?.offset_min,
+        .zone = t.?.zone,
     };
+    if (next_day) dt.days += 1;
     // A named zone resolves its DST-aware offset against the date.
-    if (t.zone.len > 0) {
-        dt.offset_min = zoneOffsetMinutes(t.zone, d.days);
+    if (t.?.zone.len > 0) {
+        dt.offset_min = zoneOffsetMinutes(t.?.zone, dt.days);
     }
     return dt;
+}
+
+/// `s` starts with 24:00:00 (optionally followed by an all-zero fraction
+/// and an offset part) — the XML Schema end-of-day spelling.
+fn midnight24Rest(s: []const u8) bool {
+    if (!std.mem.startsWith(u8, s, "24:00:00")) return false;
+    var i: usize = 8;
+    if (i < s.len and s[i] == '.') {
+        i += 1;
+        var digits: usize = 0;
+        while (i < s.len and std.ascii.isDigit(s[i])) : (i += 1) {
+            digits += 1;
+            if (s[i] != '0') return false;
+        }
+        if (digits == 0) return false;
+    }
+    // Remaining must be empty or an offset/zone part (not more time digits).
+    return i >= s.len or s[i] == 'Z' or s[i] == '+' or s[i] == '-' or s[i] == '@';
 }
 
 pub fn parseDuration(s: []const u8) ?Value {
@@ -479,6 +519,18 @@ pub fn dateFromYMD(y: i64, m: i64, d: i64) ?Date {
 pub fn timeFromHMS(h: i64, m: i64, s: i64) ?Time {
     if (h < 0 or h > 23 or m < 0 or m > 59 or s < 0 or s > 59) return null;
     return .{ .secs_of_day = @intCast(h * 3600 + m * 60 + s) };
+}
+
+/// time(h, m, s) with a fractional seconds value (DMN `time(12, 59, 1.3)`).
+pub fn timeFromHMSn(h: i64, m: i64, secs: f64) ?Time {
+    if (h < 0 or h > 23 or m < 0 or m > 59 or secs < 0 or secs >= 60) return null;
+    const total: f64 = @as(f64, @floatFromInt(h * 3600 + m * 60)) + secs;
+    const whole: i64 = @intFromFloat(@floor(total));
+    const frac = total - @as(f64, @floatFromInt(whole));
+    return .{
+        .secs_of_day = @intCast(whole),
+        .nanos = @intFromFloat(frac * 1_000_000_000.0),
+    };
 }
 
 pub fn dateTimeFromParts(d: Date, t: Time) DateTime {
@@ -880,14 +932,14 @@ fn weeksInYear(y: i64) i64 {
 }
 
 /// ISO 8601 week number: 1..53.
+/// ISO-8601 week number: the Thursday of the containing week picks
+/// the week-numbering year (2003-12-29 is 2004-W01).
 pub fn weekOfYear(d: Date) i64 {
-    const c = civilFromDays(d.days);
-    const doy = d.days - daysFromCivil(c.y, 1, 1) + 1;
     const dow = dayOfWeek(d);
-    var week = @divTrunc(doy - dow + 10, 7);
-    if (week < 1) week = weeksInYear(c.y - 1);
-    if (week > weeksInYear(c.y)) week = 1;
-    return week;
+    const thursday = d.days - dow + 4;
+    const ty = civilFromDays(thursday);
+    const jan1 = daysFromCivil(ty.y, 1, 1);
+    return @divTrunc(thursday - jan1, 7) + 1;
 }
 
 // ------------------------------------------------- component attributes

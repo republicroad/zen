@@ -1,5 +1,8 @@
 # Node.js Rules Engine
 
+> [!IMPORTANT]
+> **This is the `+enriched` fork** of [`@gorules/zen-engine`](https://www.npmjs.com/package/@gorules/zen-engine), maintained by RepublicRoad. It adds host-side capabilities the upstream does not ship: request-scoped execution context (`tenantId`/`userId`/`requestId` threaded into every customNode handler), UDF operator dispatch, and host TSFN callbacks. **Versions track the upstream baseline with an `+enriched` identity** (e.g. `2.1.9` of this package ≙ upstream `2.1.9` + enrichments). Generic improvements are selectively contributed upstream; this fork is maintained long-term.
+
 **Business logic humans can read and machines can run.** One copy of your rules: the owner reads it, every system runs it.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)

@@ -107,6 +107,14 @@ impl ZenEngineHandlerRequest {
         self.input.clone()
     }
 
+    /// 执行期上下文 getter——内核经 CustomNodeRequest 携带到 TSFN 边界，
+    /// 无此 getter 时 JS 侧 handler 永远读不到（字段存在但不可见）。
+    /// 批次 166（verdict/zen-udf 原生 execution_context 通道）实证补齐。
+    #[napi(getter, ts_return_type = "Record<string, unknown> | undefined")]
+    pub fn execution_context(&self) -> Option<Value> {
+        self.execution_context.clone()
+    }
+
     #[napi(ts_return_type = "unknown")]
     pub fn get_field(&self, path: String) -> napi::Result<Value> {
         let node_config = &self.node.config;

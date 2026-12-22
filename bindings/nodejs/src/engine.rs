@@ -204,7 +204,7 @@ impl ZenEngine {
                     _ => Arc::new(CachedLoader::from(dynamic)),
                 };
                 cached_loader_opt = Some(cached.clone());
-                Arc::new(cached)
+                cached
             }
             Some(Either::B(config_obj)) => {
                 let loader_type: Option<String> = config_obj.get("type")?;

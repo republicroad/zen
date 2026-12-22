@@ -182,7 +182,7 @@ impl PyZenEngine {
                     };
                     let cached = Arc::new(inner);
                     cached_loader_opt = Some(cached.clone());
-                    Arc::new(cached)
+                    cached
                 }
             },
             None => Arc::new(PyDecisionLoader::default()),

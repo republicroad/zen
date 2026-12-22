@@ -33,7 +33,7 @@ impl CustomNodeAdapter for NoopCustomNode {
 pub struct CustomNodeRequest {
     pub input: Variable,
     pub node: CustomDecisionNode,
-    /// Request-scoped execution context (injected by the host; invisible to graph expressions)
+    /// 请求级执行上下文（宿主经 evaluate 注入；对图表达式不可见）
     pub execution_context: Option<Variable>,
 }
 

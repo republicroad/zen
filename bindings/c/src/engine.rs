@@ -43,7 +43,10 @@ impl Default for ZenEngine {
 
 impl ZenEngine {
     pub fn new(loader: DynamicDecisionLoader, custom_node: DynamicCustomNode) -> Self {
-        Self(DecisionEngine::new(Arc::new(loader), Arc::new(custom_node)))
+        Self(DecisionEngine::new(
+            loader.into_dynamic_loader(),
+            Arc::new(custom_node),
+        ))
     }
 }
 

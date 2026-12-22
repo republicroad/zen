@@ -44,8 +44,11 @@ pub struct DecisionGraphConfig {
     pub iteration: u8,
     pub max_depth: u8,
     pub extensions: NodeHandlerExtensions,
-    /// Request-scoped execution context: injected into every custom node handler request; invisible to graph expressions
+    /// 请求级执行上下文：注入每个自定义节点 handler request，对图表达式不可见
     pub execution_context: Option<Variable>,
+    /// 祖先决策键链（跨文档 decisionNode 环检测）：根图为 None；
+    /// 子图 = 父链 + 进入该图的 decisionNode key。链上已含当前 key 时报环。
+    pub parent_chain: Option<Arc<[Arc<str>]>>,
 }
 
 impl DecisionGraph {
@@ -150,6 +153,7 @@ impl DecisionGraph {
             input,
             nodes,
             execution_context: self.config.execution_context.clone(),
+            parent_chain: self.config.parent_chain.clone(),
             extensions: self.config.extensions.clone(),
             iteration: self.config.iteration,
             trace: match self.config.trace {

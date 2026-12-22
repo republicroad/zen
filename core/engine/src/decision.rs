@@ -78,6 +78,7 @@ impl Decision {
             trace: options.trace,
             iteration: 0,
             execution_context: None,
+            parent_chain: None,
             extensions: NodeHandlerExtensions {
                 loader: self.loader.clone(),
                 custom_node: self.adapter.clone(),
@@ -110,6 +111,7 @@ impl Decision {
             trace: options.trace,
             iteration: 0,
             execution_context,
+            parent_chain: None,
             extensions: NodeHandlerExtensions {
                 loader: self.loader.clone(),
                 custom_node: self.adapter.clone(),
@@ -157,6 +159,7 @@ impl Decision {
             trace: false,
             iteration: 0,
             execution_context: None,
+            parent_chain: None,
             extensions: Default::default(),
         })?;
 
@@ -171,8 +174,8 @@ impl Decision {
 
 #[cfg(test)]
 mod execution_context_tests {
-    //! Execution context propagation guard: custom node handlers must receive the
-    //! execution_context passed to evaluate; host-owned and single-source per evaluation.
+    //! 执行上下文透传守卫（上游执行上下文提案）：自定义节点 handler 必须收到
+    //! evaluate 注入的 execution_context，且宿主单源、每次求值独立。
     use super::*;
     use crate::nodes::custom::{CustomNodeAdapter, CustomNodeRequest};
     use crate::nodes::{NodeError, NodeResult};
@@ -181,7 +184,7 @@ mod execution_context_tests {
     use std::pin::Pin;
     use std::sync::Mutex;
 
-    /// Variable is !Send (Lrc/RefCell) — the capture side stores serde JSON values (Send)
+    /// Variable 非 Send（Lrc/RefCell）——捕获面转存 serde Value（Send）
     #[derive(Debug)]
     struct CapturingAdapter {
         seen: Arc<Mutex<Vec<Option<Value>>>>,
@@ -197,7 +200,7 @@ mod execution_context_tests {
                 seen.lock()
                     .unwrap()
                     .push(request.execution_context.map(|v| v.to_value()));
-                // Stop evaluation with an error (Noop semantics); assertions focus on captured state
+                // 捕获即止（复用 Noop 语义：Err 结束求值，断言聚焦在捕获面）
                 Err(NodeError {
                     node_id: request.node.id.clone(),
                     trace: None,
@@ -210,10 +213,10 @@ mod execution_context_tests {
     fn graph_content() -> GraphContent {
         serde_json::from_value(json!({
             "nodes": [
-                { "id": "in-1", "type": "inputNode", "name": "input", "position": { "x": 0, "y": 0 } },
+                { "id": "in-1", "type": "inputNode", "name": "入参", "position": { "x": 0, "y": 0 } },
                 { "id": "c-1", "type": "customNode", "name": "handler", "position": { "x": 0, "y": 0 },
                   "content": { "kind": "UDF", "config": {} } },
-                { "id": "out-1", "type": "outputNode", "name": "output", "position": { "x": 0, "y": 0 } }
+                { "id": "out-1", "type": "outputNode", "name": "出", "position": { "x": 0, "y": 0 } }
             ],
             "edges": [
                 { "id": "e1", "sourceId": "in-1", "targetId": "c-1" },
@@ -238,16 +241,12 @@ mod execution_context_tests {
             )
             .await;
 
-        // The capturing adapter ends evaluation with an error; assertions focus on captured state
+        // 捕获适配器以 Err 结束求值——断言聚焦在上下文捕获面
         assert!(outcome.is_err());
         let captured = seen.lock().unwrap();
-        assert_eq!(captured.len(), 1, "handler must be called exactly once");
-        let seen_ctx = captured[0].as_ref().expect("execution_context is Some");
-        assert_eq!(
-            seen_ctx["tenantId"],
-            json!("t-1"),
-            "must reach the handler unchanged"
-        );
+        assert_eq!(captured.len(), 1, "handler 恰被调用一次");
+        let seen_ctx = captured[0].as_ref().expect("execution_context 应为 Some");
+        assert_eq!(seen_ctx["tenantId"], json!("t-1"), "原样到达 handler");
         assert_eq!(seen_ctx["traceId"], json!("tr-9"));
     }
 
@@ -263,9 +262,6 @@ mod execution_context_tests {
 
         let captured = seen.lock().unwrap();
         assert_eq!(captured.len(), 1);
-        assert!(
-            captured[0].is_none(),
-            "handler receives None when no execution context is provided"
-        );
+        assert!(captured[0].is_none(), "未注入时 handler 收到 None");
     }
 }

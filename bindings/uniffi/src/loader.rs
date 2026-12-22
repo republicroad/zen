@@ -7,7 +7,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use uniffi::deps::anyhow::anyhow;
 use zen_engine::loader::{
-    DecisionLoader, DynamicLoader, LoaderConfig, LoaderError, LoaderResponse,
+    CachedLoader, DecisionLoader, DynamicLoader, LoaderConfig, LoaderError, LoaderResponse,
 };
 use zen_engine::model::DecisionContent;
 
@@ -46,7 +46,10 @@ impl ZenLoader {
     pub fn into_dynamic_loader(self) -> Result<DynamicLoader, ZenError> {
         let config = match self {
             ZenLoader::Callback { callback } => {
-                return Ok(Arc::new(ZenDecisionLoaderCallbackWrapper(callback)));
+                let inner: DynamicLoader = Arc::new(ZenDecisionLoaderCallbackWrapper(callback));
+                // 子图（decisionNode）与重复求值共用同一份已反序列化并编译的内容：
+                // 回调型 loader（Kotlin/Java/Swift/C# 的 DB/服务后端）只在首次命中
+                return Ok(Arc::new(CachedLoader::from(inner)));
             }
             ZenLoader::Static { content } => {
                 let content = content

@@ -61,8 +61,7 @@ impl PyZenDecision {
     ) -> PyResult<Py<PyAny>> {
         let context: Value = ctx.0;
         let options = opts.unwrap_or_default();
-        // Variable is !Send — carry it across spawn_pinned as a serde JSON value and
-        // convert back inside the closure
+        // Variable 非 Send——跨 spawn_pinned 以 serde Value 携带，闭包内转回
         let execution_context: Option<Value> = execution_context.map(|v| v.0.to_value());
 
         let decision = self.0.clone();

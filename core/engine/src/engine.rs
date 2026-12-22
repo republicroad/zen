@@ -40,11 +40,10 @@ pub struct EvaluationOptions {
     pub max_depth: u8,
 }
 
-/// Explicit evaluation request: input, evaluation options, and a request-scoped
-/// execution context in one struct. The execution context is injected into every
-/// custom node handler request (`CustomNodeRequest::execution_context`) and stays
-/// invisible to graph expressions (excluded from input views, results, and traces).
-/// Host-owned and single-source per evaluation.
+/// 显式求值请求（执行上下文提案）：入参 + 求值选项 + 请求级执行上下文三件套。
+/// execution_context 随求值链注入每个自定义节点的 handler request
+/// （`CustomNodeRequest::execution_context`），对图表达式不可见
+/// （不进输入视图/结果/trace），宿主单源、每次求值独立。
 #[derive(Debug, Clone, Default)]
 pub struct EvaluationRequest {
     pub input: Variable,

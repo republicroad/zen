@@ -259,6 +259,85 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn callback_loader_content_is_cached_across_requests() {
+        // decisionNode 子图：回调 loader 只在首次被命中（加载→反序列化→编译一次），
+        // 之后请求复用编译产物
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        struct CountingCallback {
+            loads: AtomicUsize,
+        }
+
+        #[async_trait::async_trait]
+        impl crate::loader::ZenDecisionLoaderCallback for CountingCallback {
+            async fn load(&self, key: String) -> Result<Option<JsonBuffer>, ZenError> {
+                self.loads.fetch_add(1, Ordering::SeqCst);
+                let content = if key == "sub.json" {
+                    serde_json::json!({
+                        "nodes": [
+                            { "id": "in", "name": "in", "type": "inputNode", "content": {} },
+                            { "id": "e", "name": "e", "type": "expressionNode",
+                              "content": { "passThrough": true,
+                                           "expressions": [{ "id": "x1", "key": "ok", "value": "true" }] } },
+                            { "id": "out", "name": "out", "type": "outputNode", "content": {} }
+                        ],
+                        "edges": [
+                            { "id": "e1", "sourceId": "in", "targetId": "e" },
+                            { "id": "e2", "sourceId": "e", "targetId": "out" }
+                        ]
+                    })
+                } else {
+                    serde_json::json!({
+                        "nodes": [
+                            { "id": "in", "name": "in", "type": "inputNode", "content": {} },
+                            { "id": "call", "name": "call", "type": "decisionNode",
+                              "content": { "key": "sub.json" } },
+                            { "id": "out", "name": "out", "type": "outputNode", "content": {} }
+                        ],
+                        "edges": [
+                            { "id": "e1", "sourceId": "in", "targetId": "call" },
+                            { "id": "e2", "sourceId": "call", "targetId": "out" }
+                        ]
+                    })
+                };
+
+                Ok(Some(JsonBuffer(content.to_string().into_bytes())))
+            }
+        }
+
+        let counting = Arc::new(CountingCallback {
+            loads: AtomicUsize::new(0),
+        });
+        let engine = ZenEngine::new(
+            Some(ZenLoader::Callback {
+                callback: counting.clone(),
+            }),
+            None,
+        )
+        .unwrap();
+
+        let first = engine
+            .evaluate("top.json".to_string(), JsonBuffer(br#"{}"#.to_vec()), None)
+            .await
+            .unwrap();
+        let second = engine
+            .evaluate("top.json".to_string(), JsonBuffer(br#"{}"#.to_vec()), None)
+            .await
+            .unwrap();
+
+        // top + sub 各自只穿透到回调一次；第二次请求全部命中 CachedLoader
+        assert_eq!(
+            counting.loads.load(Ordering::SeqCst),
+            2,
+            "每个决策只应加载一次"
+        );
+        let result: Value = first.result.try_into().unwrap();
+        assert_eq!(result, serde_json::json!({ "ok": true }));
+        let result: Value = second.result.try_into().unwrap();
+        assert_eq!(result, serde_json::json!({ "ok": true }));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn evaluate_batch_mixed_results() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-data").to_string();
         let engine = ZenEngine::new(Some(ZenLoader::Filesystem { path }), None).unwrap();

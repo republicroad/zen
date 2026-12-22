@@ -148,10 +148,15 @@ async fn engine_errors() {
         .await;
     match recursive.unwrap_err().deref() {
         EvaluationError::NodeError { source, .. } => {
-            println!("{:?}", source);
-            assert_eq!(source.to_string(), "Depth limit exceeded")
+            // 环检测在调用点报精确链（取代烧满 max_depth 的 "Depth limit exceeded"）
+            assert!(
+                source.to_string().contains(
+                    "Circular decision reference: recursive-table2.json → recursive-table1.json → recursive-table2.json",
+                ),
+                "实际: {source}"
+            );
         }
-        _ => assert!(false, "Depth limit not exceeded"),
+        _ => assert!(false, "决策环未被检测到"),
     }
 }
 

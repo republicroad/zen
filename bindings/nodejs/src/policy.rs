@@ -596,7 +596,10 @@ impl Workspace {
     pub fn set_document(&mut self, path: String, document: Value) -> napi::Result<()> {
         let doc: zen_engine::model::DecisionContent =
             serde_json::from_value(document).map_err(|e| anyhow!("Invalid document: {e}"))?;
-        self.inner.set_document(path, doc);
+        // 校验式保存：成环的文档在保存点即被拒绝（图内拓扑环 / 跨文档引用环）
+        self.inner
+            .try_set_document(path, doc)
+            .map_err(|cycle| anyhow!("{cycle}"))?;
         Ok(())
     }
 

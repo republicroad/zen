@@ -329,6 +329,10 @@ impl Db {
         &self.dependencies
     }
 
+    pub(crate) fn document_dependencies_mut(&mut self) -> &mut DependencyIndex {
+        &mut self.dependencies
+    }
+
     pub fn document_paths(&self) -> Vec<Arc<str>> {
         self.inputs.borrow().documents.keys().cloned().collect()
     }

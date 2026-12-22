@@ -9,9 +9,12 @@ pub(crate) mod search;
 pub(crate) mod slot;
 pub(crate) mod types;
 
+use std::fmt;
 use std::sync::Arc;
 
-use crate::model::DecisionContent;
+use ahash::{HashMap, HashSet};
+
+use crate::model::{DecisionContent, GraphContent};
 use crate::policy::evaluator::EvalArtifact;
 use crate::policy::raw::PolicyDocument;
 use db::Db;
@@ -35,6 +38,18 @@ pub use types::{
 
 use types::Global;
 
+/// 保存时环校验失败：携带闭合环链（首尾相同，形如 `a → b → a`）。
+#[derive(Debug)]
+pub struct CycleChain {
+    pub chain: Vec<Arc<str>>,
+}
+
+impl fmt::Display for CycleChain {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Circular decision reference: {}", self.chain.join(" → "))
+    }
+}
+
 pub struct Workspace {
     db: Db,
 }
@@ -50,6 +65,35 @@ impl Workspace {
 
     pub fn set_document_arc(&mut self, path: impl Into<Arc<str>>, document: Arc<DecisionContent>) {
         self.db.set_document(path.into(), document);
+    }
+
+    /// 校验式保存：落库前拒绝会成环的文档，Err 携带精确环链且不落库。
+    /// ① 图内拓扑环——仅对 GraphContent 生效（policy 无 nodes/edges 结构）；
+    /// ② 跨文档 decisionNode 引用环——Signature 边试算（落新边 → 查回到自身 → 回滚）。
+    /// policy 的依赖只有 Import 边、无 Signature 边，两道校验天然通过，直接落库。
+    pub fn try_set_document(
+        &mut self,
+        path: impl Into<Arc<str>>,
+        document: DecisionContent,
+    ) -> Result<(), CycleChain> {
+        let path = path.into();
+
+        if let DecisionContent::Graph(graph) = &document {
+            if let Some(chain) = intra_graph_cycle(graph) {
+                return Err(CycleChain { chain });
+            }
+        }
+
+        if let Some(chain) = self
+            .db
+            .document_dependencies_mut()
+            .would_cycle_after_set(&path, &document)
+        {
+            return Err(CycleChain { chain });
+        }
+
+        self.db.set_document(path, Arc::new(document));
+        Ok(())
     }
 
     pub fn set_policy(&mut self, path: impl Into<Arc<str>>, document: PolicyDocument) {
@@ -274,4 +318,65 @@ impl Default for Workspace {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// 图内环检测（迭代 DFS，深图不递归爆栈）：
+/// visiting（灰，当前路径）命中 → 环，返回闭合链 n1 → n2 → n1；自环同样命中。
+fn intra_graph_cycle(graph: &GraphContent) -> Option<Vec<Arc<str>>> {
+    let mut adjacency: HashMap<&str, Vec<&str>> = HashMap::default();
+    for edge in &graph.edges {
+        adjacency
+            .entry(edge.source_id.as_ref())
+            .or_default()
+            .push(edge.target_id.as_ref());
+    }
+
+    let mut visiting: HashSet<&str> = HashSet::default();
+    let mut done: HashSet<&str> = HashSet::default();
+    let mut path: Vec<&str> = Vec::new();
+    let mut cursors: Vec<usize> = Vec::new();
+
+    for root in &graph.nodes {
+        let root_id = root.id.as_ref();
+        if done.contains(root_id) || visiting.contains(root_id) {
+            continue;
+        }
+        path.push(root_id);
+        visiting.insert(root_id);
+        cursors.push(0);
+
+        while let Some(current) = path.last().copied() {
+            let cursor = cursors.last_mut().expect("cursors 与 path 同长");
+            let next = adjacency
+                .get(current)
+                .and_then(|neighbors| neighbors.get(*cursor))
+                .copied();
+            *cursor += 1;
+
+            let Some(next) = next else {
+                // 邻接耗尽：灰→黑出栈
+                visiting.remove(current);
+                done.insert(current);
+                path.pop();
+                cursors.pop();
+                continue;
+            };
+
+            if visiting.contains(&next) {
+                // 灰命中 → 环：从重复节点截取并闭合显示
+                let start = path.iter().position(|node| *node == next).unwrap_or(0);
+                let mut chain: Vec<Arc<str>> =
+                    path[start..].iter().map(|node| Arc::from(*node)).collect();
+                chain.push(Arc::from(path[start]));
+                return Some(chain);
+            }
+            if done.contains(&next) {
+                continue;
+            }
+            path.push(next);
+            visiting.insert(next);
+            cursors.push(0);
+        }
+    }
+    None
 }

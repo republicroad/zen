@@ -22,7 +22,7 @@ use crate::loader::{DecisionLoader, LoaderTsfn};
 use crate::mt::spawn_worker;
 use crate::safe_result::SafeResult;
 use crate::types::{ZenEngineHandlerRequest, ZenEngineHandlerResponse};
-use zen_engine::loader::{DynamicLoader, LoaderConfig};
+use zen_engine::loader::{CachedLoader, DynamicLoader, LoaderConfig};
 use zen_engine::model::DecisionContent;
 use zen_engine::EvaluationRequest;
 use zen_engine::{
@@ -182,7 +182,10 @@ impl ZenEngine {
 
                 let arc_loader_tsfn = Arc::new(loader_tsfn);
                 loader_tsfn_opt = Some(arc_loader_tsfn.clone());
-                Arc::new(DecisionLoader::new(arc_loader_tsfn))
+                let dynamic: DynamicLoader = Arc::new(DecisionLoader::new(arc_loader_tsfn));
+                // 子图（decisionNode）与重复求值共用同一份已反序列化并编译的内容：
+                // 动态回调 loader（DB/服务）只在首次命中，之后走进程内缓存
+                Arc::new(CachedLoader::from(dynamic))
             }
             Some(Either::B(config_obj)) => {
                 let loader_type: Option<String> = config_obj.get("type")?;

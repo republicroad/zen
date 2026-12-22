@@ -172,5 +172,52 @@ class ZenEngine(unittest.TestCase):
                 self.assertEqual(engine_response["result"], test_case["output"], key)
                 self.assertEqual(decision_response["result"], test_case["output"], key)
 
+    def test_subgraph_content_is_cached_across_requests(self):
+        # decisionNode 子图：动态 loader 只在首次被命中（加载→反序列化→编译一次），
+        # 之后请求复用编译产物，且 execution_context 仍按请求注入子图 handler
+        sub = json.dumps({
+            "nodes": [
+                {"id": "in", "name": "in", "type": "inputNode", "content": {}},
+                {"id": "c", "name": "c", "type": "customNode", "content": {"kind": "UDF", "config": {}}},
+                {"id": "out", "name": "out", "type": "outputNode", "content": {}},
+            ],
+            "edges": [
+                {"id": "e1", "sourceId": "in", "targetId": "c"},
+                {"id": "e2", "sourceId": "c", "targetId": "out"},
+            ],
+        })
+        top = json.dumps({
+            "nodes": [
+                {"id": "in", "name": "in", "type": "inputNode", "content": {}},
+                {"id": "call", "name": "call", "type": "decisionNode", "content": {"key": "sub.json"}},
+                {"id": "out", "name": "out", "type": "outputNode", "content": {}},
+            ],
+            "edges": [
+                {"id": "e1", "sourceId": "in", "targetId": "call"},
+                {"id": "e2", "sourceId": "call", "targetId": "out"},
+            ],
+        })
+
+        loads = []
+
+        def counting_loader(key):
+            loads.append(key)
+            return sub if key == "sub.json" else top
+
+        seen = []
+
+        def handler(request):
+            seen.append(request.execution_context)
+            return {"output": {"ok": True}}
+
+        engine = zen.ZenEngine({"loader": counting_loader, "customHandler": handler})
+        r1 = engine.evaluate("top.json", {}, execution_context={"tenantId": "t-1"})
+        r2 = engine.evaluate("top.json", {}, execution_context={"tenantId": "t-2"})
+
+        self.assertEqual(r1["result"], {"ok": True})
+        self.assertEqual(r2["result"], {"ok": True})
+        self.assertEqual(sorted(loads), ["sub.json", "top.json"])
+        self.assertEqual(seen, [{"tenantId": "t-1"}, {"tenantId": "t-2"}])
+
 if __name__ == '__main__':
     unittest.main()

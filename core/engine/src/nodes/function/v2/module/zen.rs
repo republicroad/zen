@@ -109,10 +109,9 @@ impl RuntimeListener for ZenListener {
                                     execution_context: None,
                                     // 环检测：子图继承祖先链 + 本次调用 key
                                     parent_chain: Some({
-                                        let mut extended: Vec<Arc<str>> =
-                                            parent_chain.as_ref().map_or(Vec::new(), |chain| {
-                                                chain.to_vec()
-                                            });
+                                        let mut extended: Vec<Arc<str>> = parent_chain
+                                            .as_ref()
+                                            .map_or(Vec::new(), |chain| chain.to_vec());
                                         extended.push(key.clone().into());
                                         Arc::from(extended.into_boxed_slice())
                                     }),

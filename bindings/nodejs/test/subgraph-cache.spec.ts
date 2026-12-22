@@ -49,15 +49,17 @@ describe('Sub-graph content caching', () => {
   it('loaderTtlMs=0 penetrates the loader on every evaluation', async () => {
     let calls = 0;
     const engine = new ZenEngine({
-      loader: async () => {
+      // 按 key 分流：子图必须是叶子图，否则自引用递归会在 TTL=0 下无限穿透
+      loader: async (key: string) => {
         calls += 1;
-        return Buffer.from(JSON.stringify(topGraph));
+        return Buffer.from(JSON.stringify(key === 'sub.json' ? subGraph : topGraph));
       },
+      customHandler: async () => ({ output: { ok: true } }),
     });
 
     await engine.evaluate('top.json', {});
     await engine.evaluate('top.json', {});
-    expect(calls).toBe(2);
+    expect(calls.sort()).toEqual(['sub.json', 'sub.json', 'top.json', 'top.json']);
   }, 10000);
 
   it('invalidateDecision forces reload on next evaluation', async () => {
@@ -73,7 +75,8 @@ describe('Sub-graph content caching', () => {
     await engine.evaluate('top.json', {});
     expect(calls.sort()).toEqual(['sub.json', 'top.json']);
 
-    expect(engine.invalidateDecision('top.json')).toBe(true);
+    // 返回清除的条目数：恰好 1
+    expect(engine.invalidateDecision('top.json')).toBe(1);
     await engine.evaluate('top.json', {});
     expect(calls.sort()).toEqual(['sub.json', 'sub.json', 'top.json', 'top.json']);
   }, 10000);

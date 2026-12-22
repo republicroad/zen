@@ -55,7 +55,10 @@ impl DependencyIndex {
     /// 沿 Signature 边 DFS：start 能否回到 target；返回路径（target 结尾）。
     fn reaches(&self, start: &Arc<str>, target: &Arc<str>) -> Option<Vec<Arc<str>>> {
         let mut path = vec![start.clone()];
-        let mut visited = HashSet::from([start.clone()]);
+        // ahash::HashSet 没有 std 那个针对自身 RandomState 的 From<[T; N]> 实现，
+        // 不能写 HashSet::from([...])
+        let mut visited = HashSet::default();
+        visited.insert(start.clone());
 
         fn dfs(
             index: &DependencyIndex,

@@ -41,17 +41,6 @@ jobs:
               yarn build -- --target x86_64-apple-darwin -- --locked
               strip -x ./*.node
 
-          - host: macos-latest
-            target: 'aarch64-apple-darwin'
-            build: |
-              sudo rm -Rf /Library/Developer/CommandLineTools/SDKs/*;
-              export CC=$(xcrun -f clang);
-              export CXX=$(xcrun -f clang++);
-              SYSROOT=$(xcrun --sdk macosx --show-sdk-path);
-              export CFLAGS="-isysroot $SYSROOT -isystem $SYSROOT";
-              yarn build -- --target aarch64-apple-darwin -- --locked
-              strip -x ./*.node
-
           - host: ubuntu-latest
             target: 'x86_64-unknown-linux-gnu'
             zig: true
@@ -154,7 +143,8 @@ jobs:
         shell: bash
 
       - name: Upload typings
-        if: ${{ matrix.settings.target == 'aarch64-apple-darwin' }}
+        # 必须挂在跑 yarn build（napi build --dts）的腿上——zigbuild 腿不生成 dts
+        if: ${{ matrix.settings.target == 'x86_64-unknown-linux-musl' }}
         uses: actions/upload-artifact@v4
         with:
           name: typings
@@ -194,8 +184,6 @@ jobs:
           # Native runners
           - host: macos-15-intel
             target: 'x86_64-apple-darwin'
-          - host: macos-latest
-            target: 'aarch64-apple-darwin'
           - host: windows-latest
             target: 'x86_64-pc-windows-msvc'
           # Linux: run inside the matching libc container; arm adds QEMU
@@ -332,9 +320,9 @@ jobs:
           check-latest: true
           cache: yarn
           cache-dependency-path: 'bindings/nodejs/yarn.lock'
-          registry-url: 'https://registry.npmjs.org'
-          # Organisation
-          scope: '@gorules'
+          # fork 发布：npmjs 公共源（@republicroad scope）
+          registry-url: 'https://registry.npmjs.org/'
+          scope: '@republicroad'
 
       - name: 'Install dependencies'
         run: yarn install --immutable --mode=skip-build
@@ -368,9 +356,26 @@ jobs:
         run: ls ./
         shell: bash
 
+      - name: Configure npm auth
+        # npmjs 公共源:setup-node 已写入 ${NODE_AUTH_TOKEN} 占位的 ~/.npmrc;
+        # 这里只补构建期 fetch 重试参数
+        run: |
+          NPMRC="${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+          echo 'fetch-retries=6' >> "$NPMRC"
+          echo 'fetch-retry-mintimeout=30000' >> "$NPMRC"
+          echo 'fetch-retry-maxtimeout=180000' >> "$NPMRC"
+          echo 'fetch-timeout=600000' >> "$NPMRC"
+
+      - name: Reset build modifications (lerna requires clean tree)
+        # 发布内容以 tag 提交为准：还原构建期改动（browser.js 重建差异）并清掉
+        # 未跟踪的 artifacts/，满足 lerna 的干净工作树检查
+        run: |
+          git checkout -- . || true
+          rm -rf ../../artifacts
+        shell: bash
+
       - name: Lerna publish
         run: yarn lerna publish from-package --dist-tag ${{ contains(github.ref, '-beta') && 'beta' || 'latest' }} --no-verify-access --yes
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

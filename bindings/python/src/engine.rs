@@ -16,7 +16,7 @@ use pyo3_async_runtimes::{tokio, TaskLocals};
 use pythonize::{depythonize, pythonize};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zen_engine::loader::{DynamicLoader, LoaderConfig};
+use zen_engine::loader::{CachedLoader, DynamicLoader, LoaderConfig};
 use zen_engine::EvaluationRequest;
 use zen_engine::{DecisionEngine, EvaluationOptions};
 
@@ -150,10 +150,15 @@ impl PyZenEngine {
         let loader: DynamicLoader = match options.get_item("loader")? {
             Some(loader) => match loader.downcast::<PyDict>() {
                 Ok(config) => Self::config_loader(config)?,
-                Err(_) => Arc::new(PyDecisionLoader::new(
-                    Some(loader.into_py_any(py)?),
-                    make_locals(),
-                )),
+                Err(_) => {
+                    let dynamic: DynamicLoader = Arc::new(PyDecisionLoader::new(
+                        Some(loader.into_py_any(py)?),
+                        make_locals(),
+                    ));
+                    // 子图（decisionNode）与重复求值共用同一份已反序列化并编译的内容：
+                    // 回调型 loader（DB/服务）只在首次命中，之后走进程内缓存
+                    Arc::new(CachedLoader::from(dynamic))
+                }
             },
             None => Arc::new(PyDecisionLoader::default()),
         };

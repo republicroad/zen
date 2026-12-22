@@ -14,7 +14,6 @@ classifiers = [
 description = "Open-Source Business Rules Engine"
 readme = "README.md"
 authors = [{ name = "GoRules Team", email = "hi@gorules.io" }]
-license = { file = "LICENSE" }
 
 keywords = ["gorules",
     "zen-engine",

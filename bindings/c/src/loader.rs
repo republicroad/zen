@@ -6,7 +6,8 @@ use std::sync::Arc;
 use anyhow::anyhow;
 
 use zen_engine::loader::{
-    DecisionLoader, DynamicLoader, LoaderConfig, LoaderError, LoaderResponse, NoopLoader,
+    CachedLoader, DecisionLoader, DynamicLoader, LoaderConfig, LoaderError, LoaderResponse,
+    NoopLoader,
 };
 use zen_engine::model::DecisionContent;
 
@@ -26,6 +27,28 @@ pub(crate) enum DynamicDecisionLoader {
 impl Default for DynamicDecisionLoader {
     fn default() -> Self {
         Self::Noop(Default::default())
+    }
+}
+
+impl DynamicDecisionLoader {
+    /// 转换为引擎可用的 DynamicLoader。
+    /// 宿主回调型 loader（Native 函数指针 / Go CGO，典型为 DB/服务后端）包一层
+    /// CachedLoader：子图（decisionNode）与重复求值只做一次「反序列化 + 编译」，
+    /// 之后走进程内缓存；Noop 无缓存意义；Config 已是 static(zip 物化)/fs 自管，保持原样。
+    pub(crate) fn into_dynamic_loader(self) -> DynamicLoader {
+        match self {
+            DynamicDecisionLoader::Noop(loader) => Arc::new(loader),
+            DynamicDecisionLoader::Native(loader) => {
+                let inner: DynamicLoader = Arc::new(loader);
+                Arc::new(CachedLoader::from(inner))
+            }
+            DynamicDecisionLoader::Config(loader) => loader,
+            #[cfg(feature = "go")]
+            DynamicDecisionLoader::Go(loader) => {
+                let inner: DynamicLoader = Arc::new(loader);
+                Arc::new(CachedLoader::from(inner))
+            }
+        }
     }
 }
 
@@ -135,5 +158,53 @@ impl ZenDecisionLoaderResult {
             })?;
 
         Ok(Arc::new(decision_content))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zen_engine::loader::MemoryLoader;
+
+    extern "C" fn noop_loader_callback(_: *const c_char) -> ZenDecisionLoaderResult {
+        ZenDecisionLoaderResult {
+            content: std::ptr::null_mut(),
+            error: std::ptr::null_mut(),
+        }
+    }
+
+    #[test]
+    fn native_loader_is_wrapped_with_content_cache() {
+        let loader = DynamicDecisionLoader::Native(NativeDecisionLoader::new(noop_loader_callback));
+        let dynamic = loader.into_dynamic_loader();
+
+        assert!(
+            dynamic.as_ref().downcast_ref::<CachedLoader>().is_some(),
+            "Native loader 应被 CachedLoader 包裹"
+        );
+    }
+
+    #[cfg(feature = "go")]
+    #[test]
+    fn go_loader_is_wrapped_with_content_cache() {
+        let loader = DynamicDecisionLoader::Go(crate::languages::go::GoDecisionLoader::default());
+        let dynamic = loader.into_dynamic_loader();
+
+        assert!(
+            dynamic.as_ref().downcast_ref::<CachedLoader>().is_some(),
+            "Go loader 应被 CachedLoader 包裹"
+        );
+    }
+
+    #[test]
+    fn config_loader_passes_through_unwrapped() {
+        let loader = DynamicDecisionLoader::Config(Arc::new(MemoryLoader::default()));
+        let dynamic = loader.into_dynamic_loader();
+
+        assert!(
+            dynamic.as_ref().downcast_ref::<CachedLoader>().is_none(),
+            "Config loader（static/zip 已物化、fs 自管）不应二次包裹"
+        );
+        assert!(dynamic.as_ref().downcast_ref::<MemoryLoader>().is_some());
     }
 }

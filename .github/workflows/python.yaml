@@ -55,6 +55,10 @@ jobs:
           python-version: '3.13'
           architecture: ${{ matrix.architecture }}
 
+      - name: Remove LICENSE (maturin auto-emits License-File metadata that the Aliyun PyPI backend rejects)
+        run: rm -f bindings/python/LICENSE
+        shell: bash
+
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
@@ -76,6 +80,10 @@ jobs:
       - uses: actions/setup-python@v4
         with:
           python-version: '3.13'
+
+      - name: Remove LICENSE (see wheels job)
+        run: rm -f bindings/python/LICENSE
+        shell: bash
 
       - name: Build sdist
         uses: PyO3/maturin-action@v1
@@ -100,11 +108,15 @@ jobs:
         with:
           pattern: wheels-*
           merge-multiple: true
+          path: dist
 
-      - name: Publish to PyPI
-        uses: PyO3/maturin-action@v1
+      - name: Publish to private PyPI (Aliyun)
+        # fork 发布：阿里云制品仓库私有源（republicroad/zen 专用）。
+        # 凭证走环境变量（twine 原生读取）——凭证含特殊字符时严禁经 ${{ secrets }}
+        # 明文替换进脚本（bash 语法注入，已实证：密码含括号致 syntax error）
+        run: |
+          pip install "twine==6.1.0"
+          twine upload             --repository-url https://sealweave-cn-hangzhou.devops.aliyuncs.com/packages/api/protocol/pypi/repo-tvrur             dist/*
         env:
-          MATURIN_PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
-        with:
-          command: upload
-          args: --skip-existing *
+          TWINE_USERNAME: ${{ secrets.ZEN_PYPI_USER }}
+          TWINE_PASSWORD: ${{ secrets.ZEN_PYPI_PASS }}

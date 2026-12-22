@@ -24,6 +24,72 @@ pub struct DependencyIndex {
 }
 
 impl DependencyIndex {
+    /// 试算：若将 content 提交为 document，document 是否会落入 Signature 环
+    /// （decisionNode 引用环）。返回环链（document → … → document）。
+    /// 只动 uses 索引条目并随即回滚，不触碰内容存储。
+    pub fn would_cycle_after_set(
+        &mut self,
+        document: &Arc<str>,
+        content: &DecisionContent,
+    ) -> Option<Vec<Arc<str>>> {
+        let previous = self.uses.remove(document);
+        self.uses.insert(
+            document.clone(),
+            Self::declared(content)
+                .into_iter()
+                .filter(|(_, kind)| *kind == DependencyKind::Signature)
+                .collect(),
+        );
+        let chain = self.reaches(document, document);
+        match previous {
+            Some(old) => {
+                self.uses.insert(document.clone(), old);
+            }
+            None => {
+                self.uses.remove(document);
+            }
+        }
+        chain
+    }
+
+    /// 沿 Signature 边 DFS：start 能否回到 target；返回路径（target 结尾）。
+    fn reaches(
+        &self,
+        start: &Arc<str>,
+        target: &Arc<str>,
+    ) -> Option<Vec<Arc<str>>> {
+        let mut path = vec![start.clone()];
+        let mut visited = HashSet::from([start.clone()]);
+
+        fn dfs(
+            index: &DependencyIndex,
+            current: &Arc<str>,
+            target: &Arc<str>,
+            path: &mut Vec<Arc<str>>,
+            visited: &mut HashSet<Arc<str>>,
+        ) -> bool {
+            for (dependency, kind) in index.uses(current) {
+                if *kind != DependencyKind::Signature {
+                    continue;
+                }
+                if dependency == target {
+                    path.push(target.clone());
+                    return true;
+                }
+                if visited.insert(dependency.clone()) {
+                    path.push(dependency.clone());
+                    if dfs(index, dependency, target, path, visited) {
+                        return true;
+                    }
+                    path.pop();
+                }
+            }
+            false
+        }
+
+        dfs(self, start, target, &mut path, &mut visited).then_some(path)
+    }
+
     pub fn set(&mut self, document: Arc<str>, content: &DecisionContent) {
         self.remove(&document);
         let uses = Self::declared(content);

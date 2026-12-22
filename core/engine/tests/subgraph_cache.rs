@@ -39,10 +39,7 @@ struct RecordingAdapter {
 }
 
 impl CustomNodeAdapter for RecordingAdapter {
-    fn handle(
-        &self,
-        request: CustomNodeRequest,
-    ) -> Pin<Box<dyn Future<Output = NodeResult> + '_>> {
+    fn handle(&self, request: CustomNodeRequest) -> Pin<Box<dyn Future<Output = NodeResult> + '_>> {
         let seen = self.seen.clone();
         Box::pin(async move {
             seen.lock().unwrap().push(

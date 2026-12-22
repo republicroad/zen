@@ -75,10 +75,10 @@ describe('Sub-graph content caching', () => {
     await engine.evaluate('top.json', {});
     expect(calls.sort()).toEqual(['sub.json', 'top.json']);
 
-    // 返回清除的条目数：恰好 1
+    // 返回清除的条目数：恰好 1（只失效 top.json；sub.json 仍命中缓存）
     expect(engine.invalidateDecision('top.json')).toBe(1);
     await engine.evaluate('top.json', {});
-    expect(calls.sort()).toEqual(['sub.json', 'sub.json', 'top.json', 'top.json']);
+    expect(calls.sort()).toEqual(['sub.json', 'top.json', 'top.json']);
   }, 10000);
 
   it('refreshDecision eagerly reloads the graph with decision-children cascade', async () => {

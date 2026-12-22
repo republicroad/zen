@@ -4,6 +4,7 @@ use crate::EvaluationError;
 use std::cell::RefCell;
 use std::ops::Deref;
 use std::rc::Rc;
+use std::sync::Arc;
 use zen_types::decision::{DecisionNodeContent, TransformAttributes};
 use zen_types::variable::{ToVariable, Variable};
 

@@ -33,6 +33,8 @@ where
     /// 请求级执行上下文（宿主经 evaluate 注入）：仅自定义节点 handler 可读，
     /// 对图表达式不可见（不进输入视图/结果/trace）
     pub execution_context: Option<Variable>,
+    /// 祖先决策键链（跨文档 decisionNode 环检测）：链上含当前节点 key 时报环
+    pub parent_chain: Option<Arc<[Arc<str>]>>,
     pub trace: Option<RefCell<TraceData>>,
     pub extensions: NodeHandlerExtensions,
     pub iteration: u8,
@@ -64,6 +66,7 @@ where
             input: base.input,
             nodes: base.nodes,
             execution_context: base.execution_context,
+            parent_chain: base.parent_chain,
             extensions: base.extensions,
             iteration: base.iteration,
             trace: base.config.trace.then(|| Default::default()),
@@ -404,6 +407,7 @@ where
             input: value.input,
             nodes: value.nodes,
             execution_context: value.execution_context,
+            parent_chain: value.parent_chain,
             extensions: value.extensions,
             iteration: value.iteration,
             config: value.config,

@@ -106,3 +106,39 @@ async fn diamond_reference_is_not_a_false_positive() {
     let response = decision.evaluate(json!({}).into()).await.unwrap();
     assert_eq!(response.result, json!({}).into());
 }
+
+#[tokio::test]
+#[cfg_attr(miri, ignore)]
+async fn zen_module_cycle_is_detected_across_the_sandbox() {
+    // 经 function 的 zen 模块递归调用（JS → Rust 回调换图）：
+    // 祖先链穿进沙箱，zen.evaluate 的重复 key 在调用点报精确环链
+    let source =
+        "import { evaluate } from 'zen';\nexport const handler = async (input) => await evaluate('loop.json', input);";
+    let looped: Arc<GraphContent> = Arc::new(
+        serde_json::from_value::<GraphContent>(json!({
+            "nodes": [
+                { "id": "in", "name": "in", "type": "inputNode", "content": {} },
+                { "id": "fn", "name": "fn", "type": "functionNode", "content": { "source": source } },
+                { "id": "out", "name": "out", "type": "outputNode", "content": {} }
+            ],
+            "edges": [
+                { "id": "e1", "sourceId": "in", "targetId": "fn" },
+                { "id": "e2", "sourceId": "fn", "targetId": "out" }
+            ]
+        }))
+        .unwrap(),
+    );
+    let loader = Arc::new(MemoryLoader::default());
+    loader.add("loop.json", looped.clone());
+
+    let decision = Decision::from(looped).with_loader(loader);
+    let err = decision.evaluate(json!({}).into()).await.unwrap_err();
+
+    assert!(
+        err.deref()
+            .to_string()
+            .contains("Circular decision reference: loop.json → loop.json"),
+        "实际: {}",
+        err.deref()
+    );
+}

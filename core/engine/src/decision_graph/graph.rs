@@ -53,6 +53,10 @@ pub struct DecisionGraphConfig {
 
 impl DecisionGraph {
     pub fn try_new(config: DecisionGraphConfig) -> Result<Self, DecisionGraphValidationError> {
+        let mut config = config;
+        // 环检测链路：祖先链随 extensions 进入本图全部节点上下文
+        // （function 的 zen 模块子求值由此捕获链）
+        config.extensions.parent_chain = config.parent_chain.clone();
         let graph = Self::build_graph(config.content.deref())?;
         Ok(Self {
             initial_graph: graph.clone(),

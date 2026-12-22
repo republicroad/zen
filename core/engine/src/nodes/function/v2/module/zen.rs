@@ -11,6 +11,7 @@ use rquickjs::prelude::{Async, Func, Opt};
 use rquickjs::{CatchResultExt, Ctx, Function, Object};
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use crate::nodes::function::http_handler::DynamicHttpHandler;
 
@@ -18,6 +19,9 @@ pub(crate) struct ZenListener {
     pub loader: DynamicLoader,
     pub custom_node: DynamicCustomNode,
     pub http_handler: DynamicHttpHandler,
+    /// 祖先决策键链（跨文档 decisionNode/function 环检测）：
+    /// 图进入时的链快照，由 extensions 在构造时捕获
+    pub parent_chain: Option<Arc<[Arc<str>]>>,
 }
 
 impl RuntimeListener for ZenListener {
@@ -29,6 +33,7 @@ impl RuntimeListener for ZenListener {
         let loader = self.loader.clone();
         let custom_node = self.custom_node.clone();
         let http_handler = self.http_handler.clone();
+        let parent_chain = self.parent_chain.clone();
 
         Box::pin(async move {
             if event != RuntimeEvent::Startup {
@@ -46,6 +51,7 @@ impl RuntimeListener for ZenListener {
                             let loader = loader.clone();
                             let custom_node = custom_node.clone();
                             let http_handler = http_handler.clone();
+                            let parent_chain = parent_chain.clone();
 
                             async move {
                                 let config: Object = ctx.globals().get("config").or_throw(&ctx)?;
@@ -59,6 +65,27 @@ impl RuntimeListener for ZenListener {
 
                                 let load_result = loader.load(key.as_str()).await;
                                 let decision_content = load_result.or_throw(&ctx)?;
+
+                                // 跨文档 decisionNode/function 环检测：
+                                // key 已在祖先链 → 立即报精确环链（不再烧满 max_depth）
+                                if let Some(chain) = &parent_chain {
+                                    if chain.iter().any(|k| k.as_ref() == key) {
+                                        let shown = format!(
+                                            "{} → {}",
+                                            chain
+                                                .iter()
+                                                .map(|k| k.as_ref())
+                                                .collect::<Vec<&str>>()
+                                                .join(" → "),
+                                            key
+                                        );
+                                        return Err(rquickjs::Exception::throw_message(
+                                            &ctx,
+                                            &format!("Circular decision reference: {shown}"),
+                                        ));
+                                    }
+                                }
+
                                 let kind = decision_content.kind();
                                 let Some(graph_content) = decision_content.into_graph_arc() else {
                                     return Err(rquickjs::Exception::throw_message(
@@ -80,8 +107,15 @@ impl RuntimeListener for ZenListener {
                                     // v1 限制：function 模块子树暂不透传执行上下文
                                     // （ctx 为 rquickjs 作用域，需模块级捕获通道，见提案 D2 备注）
                                     execution_context: None,
-                                    // v1 同款限制：function 模块子树无祖先链，跨文档环仍由 max_depth 兜底
-                                    parent_chain: None,
+                                    // 环检测：子图继承祖先链 + 本次调用 key
+                                    parent_chain: Some({
+                                        let mut extended: Vec<Arc<str>> =
+                                            parent_chain.as_ref().map_or(Vec::new(), |chain| {
+                                                chain.to_vec()
+                                            });
+                                        extended.push(key.clone().into());
+                                        Arc::from(extended.into_boxed_slice())
+                                    }),
                                 })
                                 .or_throw(&ctx)?;
 

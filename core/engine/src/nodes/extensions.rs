@@ -23,6 +23,8 @@ pub struct NodeHandlerExtensions {
     pub(crate) compiled_cache: Option<Arc<OpcodeCache>>,
     pub(crate) stripped_functions: Option<Arc<ahash::HashMap<Arc<str>, Arc<str>>>>,
     pub(crate) dt_indexes: Option<Arc<ahash::HashMap<Arc<str>, TableIndex>>>,
+    /// 祖先决策键链（跨文档 decisionNode/function 环检测）：随图进入子图/沙箱
+    pub(crate) parent_chain: Option<Arc<[Arc<str>]>>,
 }
 
 impl Default for NodeHandlerExtensions {
@@ -37,6 +39,7 @@ impl Default for NodeHandlerExtensions {
             stripped_functions: None,
             dt_indexes: None,
             http_handler: None,
+            parent_chain: None,
         }
     }
 }
@@ -55,6 +58,7 @@ impl NodeHandlerExtensions {
                             loader: self.loader.clone(),
                             custom_node: self.custom_node.clone(),
                             http_handler: self.http_handler.clone(),
+                            parent_chain: self.parent_chain.clone(),
                         }),
                     ]),
                 })

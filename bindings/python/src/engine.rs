@@ -16,6 +16,7 @@ use pyo3_async_runtimes::{tokio, TaskLocals};
 use pythonize::{depythonize, pythonize};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::time::Duration;
 use zen_engine::loader::{CachedLoader, DynamicLoader, LoaderConfig};
 use zen_engine::EvaluationRequest;
 use zen_engine::{DecisionEngine, EvaluationOptions};
@@ -24,6 +25,7 @@ use zen_engine::{DecisionEngine, EvaluationOptions};
 #[pyo3(name = "ZenEngine")]
 pub struct PyZenEngine {
     engine: Arc<DecisionEngine>,
+    cached_loader: Option<Arc<CachedLoader>>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -75,6 +77,7 @@ impl Default for PyZenEngine {
                 Arc::new(PyDecisionLoader::default()),
                 Arc::new(PyCustomNode::default()),
             )),
+            cached_loader: None,
         }
     }
 }
@@ -147,6 +150,8 @@ impl PyZenEngine {
                 .flatten()
         };
 
+        let mut cached_loader_opt: Option<Arc<CachedLoader>> = None;
+
         let loader: DynamicLoader = match options.get_item("loader")? {
             Some(loader) => match loader.downcast::<PyDict>() {
                 Ok(config) => Self::config_loader(config)?,
@@ -156,8 +161,28 @@ impl PyZenEngine {
                         make_locals(),
                     ));
                     // 子图（decisionNode）与重复求值共用同一份已反序列化并编译的内容：
-                    // 回调型 loader（DB/服务）只在首次命中，之后走进程内缓存
-                    Arc::new(CachedLoader::from(dynamic))
+                    // 回调型 loader（DB/服务）只在首次命中，之后走进程内缓存；
+                    // loader_ttl_ms 控制 TTL（缺省 / -1 = 永久，0 = 禁用缓存）
+                    let ttl = match options.get_item("loader_ttl_ms")? {
+                        Some(value) => {
+                            let ms: i64 = value.extract()?;
+                            if ms > 0 {
+                                Some(Duration::from_millis(ms as u64))
+                            } else if ms == 0 {
+                                Some(Duration::ZERO)
+                            } else {
+                                None // 负数 = 永久
+                            }
+                        }
+                        None => None,
+                    };
+                    let inner = match ttl {
+                        Some(ttl) => CachedLoader::with_ttl(dynamic, ttl),
+                        None => CachedLoader::from(dynamic),
+                    };
+                    let cached = Arc::new(inner);
+                    cached_loader_opt = Some(cached.clone());
+                    Arc::new(cached)
                 }
             },
             None => Arc::new(PyDecisionLoader::default()),
@@ -171,6 +196,7 @@ impl PyZenEngine {
 
         Ok(Self {
             engine: Arc::new(engine),
+            cached_loader: cached_loader_opt,
         })
     }
 
@@ -291,6 +317,37 @@ impl PyZenEngine {
         })?;
 
         Ok(result.unbind())
+    }
+
+    /// 失效决策内容缓存：下次 evaluate 回源重编译。key 缺省 = 失效全部。
+    /// 仅对动态回调 loader 生效。返回清除的条目数。
+    #[pyo3(signature = (key=None))]
+    pub fn invalidate_decision(&self, key: Option<String>) -> PyResult<u32> {
+        let Some(cached) = &self.cached_loader else {
+            return Err(anyhow!(
+                "Caching loader is unavailable (engine was built without a callback loader)"
+            )
+            .into());
+        };
+        Ok(match key {
+            Some(key) => cached.invalidate(&key) as u32,
+            None => cached.invalidate_all() as u32,
+        })
+    }
+
+    /// 失效 + 立即回源重编译（预热式，级联该图 decisionNode 引用的全部子键）。
+    #[pyo3(signature = (key))]
+    pub fn refresh_decision(&self, py: Python, key: String) -> PyResult<()> {
+        let Some(cached) = &self.cached_loader else {
+            return Err(anyhow!(
+                "Caching loader is unavailable (engine was built without a callback loader)"
+            )
+            .into());
+        };
+        let result = py
+            .allow_threads(|| block_on(async { cached.refresh(&key).await }))
+            .map_err(|e| anyhow!(e.to_string()))?;
+        Ok(())
     }
 
     pub fn create_decision(&self, content: PyZenDecisionContentJson) -> PyResult<PyZenDecision> {

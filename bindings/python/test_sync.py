@@ -219,5 +219,74 @@ class ZenEngine(unittest.TestCase):
         self.assertEqual(sorted(loads), ["sub.json", "top.json"])
         self.assertEqual(seen, [{"tenantId": "t-1"}, {"tenantId": "t-2"}])
 
+    def test_loader_ttl_zero_penetrates_on_every_evaluate(self):
+        # loader_ttl_ms=0 → 禁用缓存：每次 evaluate 都穿透 loader
+        loads = []
+
+        def counting_loader(key):
+            loads.append(key)
+            return json.dumps({
+                "nodes": [
+                    {"id": "in", "name": "in", "type": "inputNode", "content": {}},
+                    {"id": "out", "name": "out", "type": "outputNode", "content": {}},
+                ],
+                "edges": [
+                    {"id": "e1", "sourceId": "in", "targetId": "out"},
+                ],
+            })
+
+        engine = zen.ZenEngine({"loader": counting_loader, "loader_ttl_ms": 0})
+        engine.evaluate("top.json", {})
+        engine.evaluate("top.json", {})
+        self.assertEqual(sorted(loads), ["top.json", "top.json"])
+
+    def test_invalidate_decision_forces_reload(self):
+        # invalidate_decision 失效后，下次 evaluate 回源（拿到当时的最新内容）
+        loads = []
+
+        def counting_loader(key):
+            loads.append(key)
+            return json.dumps({
+                "nodes": [
+                    {"id": "in", "name": "in", "type": "inputNode", "content": {}},
+                    {"id": "out", "name": "out", "type": "outputNode", "content": {}},
+                ],
+                "edges": [
+                    {"id": "e1", "sourceId": "in", "targetId": "out"},
+                ],
+            })
+
+        engine = zen.ZenEngine({"loader": counting_loader})
+        engine.evaluate("k.json", {})
+        engine.invalidate_decision("k.json")
+        engine.evaluate("k.json", {})
+        self.assertEqual(sorted(loads), ["k.json", "k.json"])
+
+    def test_refresh_decision_eagerly_reloads_with_cascade(self):
+        # refreshDecision 失效 + 立即回源重编译（级联子键）——热路径零穿透
+        loads = []
+
+        def counting_loader(key):
+            loads.append(key)
+            return json.dumps({
+                "nodes": [
+                    {"id": "in", "name": "in", "type": "inputNode", "content": {}},
+                    {"id": "call", "name": "call", "type": "decisionNode", "content": {"key": "sub.json"}},
+                    {"id": "out", "name": "out", "type": "outputNode", "content": {}},
+                ],
+                "edges": [
+                    {"id": "e1", "sourceId": "in", "targetId": "call"},
+                    {"id": "e2", "sourceId": "call", "targetId": "out"},
+                ],
+            })
+
+        engine = zen.ZenEngine({"loader": counting_loader})
+        engine.refresh_decision("top.json")
+        self.assertEqual(sorted(loads), ["sub.json", "top.json"])
+
+        # 预热后：求值零穿透
+        engine.evaluate("top.json", {})
+        self.assertEqual(len(loads), 2)
+
 if __name__ == '__main__':
     unittest.main()

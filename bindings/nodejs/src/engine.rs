@@ -1,5 +1,6 @@
 use std::str::FromStr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use napi::anyhow::{anyhow, Context};
 use napi::bindgen_prelude::{
@@ -36,6 +37,7 @@ pub struct ZenEngine {
     custom_node_tsfn: Option<CustomNodeTsfn>,
     loader_tsfn: Option<LoaderTsfn>,
     http_handler_tsfn: Option<HttpHandlerTsfn>,
+    cached_loader: Option<Arc<CachedLoader>>,
 }
 
 #[derive(Debug, Default)]
@@ -146,6 +148,11 @@ pub struct ZenEngineOptions {
     #[napi(ts_type = "(request: ZenHttpHandlerRequest) => Promise<ZenHttpHandlerResponse>")]
     pub http_handler:
         Option<Function<'static, ZenHttpHandlerRequest, Promise<ZenHttpHandlerResponse>>>,
+
+    /// 回调 loader 的内容缓存 TTL（毫秒）。缺省 / -1 = 永久缓存（手动失效）；
+    /// 0 = 禁用缓存（每次求值回源）；>0 = 写后过期。
+    #[napi(ts_type = "number | undefined")]
+    pub loader_ttl_ms: Option<i64>,
 }
 
 #[napi]
@@ -163,12 +170,14 @@ impl ZenEngine {
                 loader_tsfn: None,
                 http_handler_tsfn: None,
                 custom_node_tsfn: None,
+                cached_loader: None,
             });
         };
 
         let mut loader_tsfn_opt: Option<LoaderTsfn> = None;
         let mut http_handler_tsfn_opt: Option<HttpHandlerTsfn> = None;
         let mut custom_node_tsfn_opt: Option<CustomNodeTsfn> = None;
+        let mut cached_loader_opt: Option<Arc<CachedLoader>> = None;
 
         let loader: DynamicLoader = match opts.loader {
             None => Arc::new(DecisionLoader::default()),
@@ -184,8 +193,17 @@ impl ZenEngine {
                 loader_tsfn_opt = Some(arc_loader_tsfn.clone());
                 let dynamic: DynamicLoader = Arc::new(DecisionLoader::new(arc_loader_tsfn));
                 // 子图（decisionNode）与重复求值共用同一份已反序列化并编译的内容：
-                // 动态回调 loader（DB/服务）只在首次命中，之后走进程内缓存
-                Arc::new(CachedLoader::from(dynamic))
+                // 动态回调 loader（DB/服务）只在首次命中，之后走进程内缓存；
+                // loaderTtlMs 控制 TTL（缺省 / -1 = 永久，0 = 禁用缓存）
+                let cached = match opts.loader_ttl_ms {
+                    Some(ms) if ms > 0 => {
+                        Arc::new(CachedLoader::with_ttl(dynamic, Duration::from_millis(ms as u64)))
+                    }
+                    Some(0) => Arc::new(CachedLoader::with_ttl(dynamic, Duration::ZERO)),
+                    _ => Arc::new(CachedLoader::from(dynamic)),
+                };
+                cached_loader_opt = Some(cached.clone());
+                Arc::new(cached)
             }
             Some(Either::B(config_obj)) => {
                 let loader_type: Option<String> = config_obj.get("type")?;
@@ -244,6 +262,7 @@ impl ZenEngine {
             loader_tsfn: loader_tsfn_opt,
             http_handler_tsfn: http_handler_tsfn_opt,
             custom_node_tsfn: custom_node_tsfn_opt,
+            cached_loader: cached_loader_opt,
         })
     }
 
@@ -424,6 +443,38 @@ impl ZenEngine {
         spawn_worker(|| async move { graph.compile() })
             .await
             .map_err(|_| anyhow!("Hook timed out"))?;
+        Ok(())
+    }
+
+    /// 失效决策内容缓存：下次 evaluate 回源重编译。key 缺省 = 失效全部。
+    /// 仅对动态回调 loader（构造时传入函数的 engine）生效。返回清除的条目数。
+    #[napi(ts_return_type = "number")]
+    pub fn invalidate_decision(&self, key: Option<String>) -> napi::Result<u32> {
+        let Some(cached) = &self.cached_loader else {
+            return Err(anyhow!(
+                "Loader cache is unavailable (engine was built without a callback loader)"
+            )
+            .into());
+        };
+        Ok(match key {
+            Some(key) => u32::from(cached.invalidate(&key)),
+            None => cached.invalidate_all() as u32,
+        })
+    }
+
+    /// 失效 + 立即回源重编译（预热式，级联该图 decisionNode 引用的全部子键）。
+    #[napi(ts_return_type = "Promise<void>")]
+    pub async fn refresh_decision(&self, key: String) -> napi::Result<()> {
+        let Some(cached) = &self.cached_loader else {
+            return Err(anyhow!(
+                "Loader cache is unavailable (engine was built without a callback loader)"
+            )
+            .into());
+        };
+        cached
+            .refresh(&key)
+            .await
+            .map_err(|e| anyhow!(e.to_string()))?;
         Ok(())
     }
 

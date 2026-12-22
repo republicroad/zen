@@ -45,4 +45,54 @@ describe('Sub-graph content caching', () => {
     // 动态 loader 只在首次被命中：top + sub 各一次，第二次求值零穿透
     expect(calls.sort()).toEqual(['sub.json', 'top.json']);
   }, 10000);
+
+  it('loaderTtlMs=0 penetrates the loader on every evaluation', async () => {
+    let calls = 0;
+    const engine = new ZenEngine({
+      loader: async () => {
+        calls += 1;
+        return Buffer.from(JSON.stringify(topGraph));
+      },
+    });
+
+    await engine.evaluate('top.json', {});
+    await engine.evaluate('top.json', {});
+    expect(calls).toBe(2);
+  }, 10000);
+
+  it('invalidateDecision forces reload on next evaluation', async () => {
+    const calls: string[] = [];
+    const engine = new ZenEngine({
+      loader: async (key: string) => {
+        calls.push(key);
+        return Buffer.from(JSON.stringify(key === 'sub.json' ? subGraph : topGraph));
+      },
+      customHandler: async () => ({ output: { ok: true } }),
+    });
+
+    await engine.evaluate('top.json', {});
+    expect(calls.sort()).toEqual(['sub.json', 'top.json']);
+
+    expect(engine.invalidateDecision('top.json')).toBe(true);
+    await engine.evaluate('top.json', {});
+    expect(calls.sort()).toEqual(['sub.json', 'sub.json', 'top.json', 'top.json']);
+  }, 10000);
+
+  it('refreshDecision eagerly reloads the graph with decision-children cascade', async () => {
+    const calls: string[] = [];
+    const engine = new ZenEngine({
+      loader: async (key: string) => {
+        calls.push(key);
+        return Buffer.from(JSON.stringify(key === 'sub.json' ? subGraph : topGraph));
+      },
+      customHandler: async () => ({ output: { ok: true } }),
+    });
+
+    await engine.refreshDecision('top.json');
+    expect(calls.sort()).toEqual(['sub.json', 'top.json']);
+
+    // refresh 已预热：后续求值零穿透
+    await engine.evaluate('top.json', {});
+    expect(calls.length).toBe(2);
+  }, 10000);
 });

@@ -118,10 +118,7 @@ fn self_reference_key_is_rejected() {
     let doc = graph_from(graph_with_decision_value("s.json"));
 
     let err = workspace.try_set_document("s.json", doc).unwrap_err();
-    assert!(
-        err.to_string().contains("s.json → s.json"),
-        "实际: {err}"
-    );
+    assert!(err.to_string().contains("s.json → s.json"), "实际: {err}");
     assert!(workspace.get_document("s.json").is_none());
 }
 
@@ -132,10 +129,16 @@ fn diamond_and_dangling_references_are_allowed() {
         .try_set_document("leaf.json", graph_from(leaf_graph_value()))
         .unwrap();
     workspace
-        .try_set_document("d1.json", graph_from(graph_with_decision_value("leaf.json")))
+        .try_set_document(
+            "d1.json",
+            graph_from(graph_with_decision_value("leaf.json")),
+        )
         .unwrap();
     workspace
-        .try_set_document("d2.json", graph_from(graph_with_decision_value("leaf.json")))
+        .try_set_document(
+            "d2.json",
+            graph_from(graph_with_decision_value("leaf.json")),
+        )
         .unwrap();
 
     // 菱形引用（leaf 被两条路径引用但不成环）+ 悬空 key 均应放行

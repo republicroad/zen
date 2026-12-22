@@ -365,10 +365,8 @@ fn intra_graph_cycle(graph: &GraphContent) -> Option<Vec<Arc<str>>> {
             if visiting.contains(&next) {
                 // 灰命中 → 环：从重复节点截取并闭合显示
                 let start = path.iter().position(|node| *node == next).unwrap_or(0);
-                let mut chain: Vec<Arc<str>> = path[start..]
-                    .iter()
-                    .map(|node| Arc::from(*node))
-                    .collect();
+                let mut chain: Vec<Arc<str>> =
+                    path[start..].iter().map(|node| Arc::from(*node)).collect();
                 chain.push(Arc::from(path[start]));
                 return Some(chain);
             }

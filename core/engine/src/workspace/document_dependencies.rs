@@ -53,11 +53,7 @@ impl DependencyIndex {
     }
 
     /// 沿 Signature 边 DFS：start 能否回到 target；返回路径（target 结尾）。
-    fn reaches(
-        &self,
-        start: &Arc<str>,
-        target: &Arc<str>,
-    ) -> Option<Vec<Arc<str>>> {
+    fn reaches(&self, start: &Arc<str>, target: &Arc<str>) -> Option<Vec<Arc<str>>> {
         let mut path = vec![start.clone()];
         let mut visited = HashSet::from([start.clone()]);
 

@@ -178,7 +178,11 @@ impl DecisionLoader for CachedLoader {
     }
 
     fn load_sync(&self, key: &str) -> Option<LoaderResponse> {
-        let cached = self.cache.read().ok().and_then(|cache| cache.get(key).cloned());
+        let cached = self
+            .cache
+            .read()
+            .ok()
+            .and_then(|cache| cache.get(key).cloned());
         let fresh = match (&self.ttl, &cached) {
             (Some(ttl), Some(entry)) => entry.inserted_at.elapsed() < *ttl,
             (Some(_), None) | (None, None) => false,

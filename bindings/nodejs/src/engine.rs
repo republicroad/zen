@@ -196,9 +196,10 @@ impl ZenEngine {
                 // 动态回调 loader（DB/服务）只在首次命中，之后走进程内缓存；
                 // loaderTtlMs 控制 TTL（缺省 / -1 = 永久，0 = 禁用缓存）
                 let cached = match opts.loader_ttl_ms {
-                    Some(ms) if ms > 0 => {
-                        Arc::new(CachedLoader::with_ttl(dynamic, Duration::from_millis(ms as u64)))
-                    }
+                    Some(ms) if ms > 0 => Arc::new(CachedLoader::with_ttl(
+                        dynamic,
+                        Duration::from_millis(ms as u64),
+                    )),
                     Some(0) => Arc::new(CachedLoader::with_ttl(dynamic, Duration::ZERO)),
                     _ => Arc::new(CachedLoader::from(dynamic)),
                 };

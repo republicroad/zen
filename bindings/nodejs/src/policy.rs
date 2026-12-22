@@ -599,7 +599,8 @@ impl Workspace {
         // 校验式保存：成环的文档在保存点即被拒绝（图内拓扑环 / 跨文档引用环）
         self.inner
             .try_set_document(path, doc)
-            .map_err(|cycle| anyhow!("{cycle}"))
+            .map_err(|cycle| anyhow!("{cycle}"))?;
+        Ok(())
     }
 
     #[napi]

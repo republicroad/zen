@@ -38,6 +38,25 @@ impl NodeHandler for DecisionNodeHandler {
     }
 
     async fn handle(&self, ctx: NodeContext<Self::NodeData, Self::TraceData>) -> NodeResult {
+        // 跨文档 decisionNode 环检测：当前 key 已在祖先链上 → 立即报环
+        // （精确诊断替代烧满 max_depth 的 "Depth limit exceeded"）
+        let key = ctx.node.key.clone();
+        let mut chain: Vec<Arc<str>> = ctx
+            .parent_chain
+            .as_ref()
+            .map(|chain| chain.to_vec())
+            .unwrap_or_default();
+        if let Some(position) = chain.iter().position(|k| *k == key) {
+            let mut cycle: Vec<&str> = chain[position..].iter().map(|k| k.deref()).collect();
+            cycle.push(key.deref());
+            return ctx.error(format!(
+                "Circular decision reference: {}",
+                cycle.join(" → ")
+            ));
+        }
+        chain.push(key.clone());
+        let parent_chain: Arc<[Arc<str>]> = Arc::from(chain.into_boxed_slice());
+
         let mut decision_graph_ref = self.decision_graph.borrow_mut();
 
         if decision_graph_ref.is_none() {
@@ -74,6 +93,7 @@ impl NodeHandler for DecisionNodeHandler {
                 iteration: ctx.iteration + 1,
                 max_depth: ctx.config.max_depth,
                 execution_context: ctx.execution_context.clone(),
+                parent_chain: Some(parent_chain),
             })
             .node_context(&ctx)?;
 

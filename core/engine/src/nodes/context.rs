@@ -325,6 +325,8 @@ pub struct NodeContextBase {
     pub nodes: Option<Variable>,
     /// 请求级执行上下文（执行上下文提案，见 make_isolate 旁注释的可见性边界）
     pub execution_context: Option<Variable>,
+    /// 祖先决策键链（跨文档 decisionNode 环检测）：链上含当前节点 key 时报环
+    pub parent_chain: Option<Arc<[Arc<str>]>>,
     pub iteration: u8,
     pub extensions: NodeHandlerExtensions,
     pub config: NodeContextConfig,

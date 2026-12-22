@@ -78,6 +78,7 @@ impl Decision {
             trace: options.trace,
             iteration: 0,
             execution_context: None,
+            parent_chain: None,
             extensions: NodeHandlerExtensions {
                 loader: self.loader.clone(),
                 custom_node: self.adapter.clone(),
@@ -110,6 +111,7 @@ impl Decision {
             trace: options.trace,
             iteration: 0,
             execution_context,
+            parent_chain: None,
             extensions: NodeHandlerExtensions {
                 loader: self.loader.clone(),
                 custom_node: self.adapter.clone(),
@@ -157,6 +159,7 @@ impl Decision {
             trace: false,
             iteration: 0,
             execution_context: None,
+            parent_chain: None,
             extensions: Default::default(),
         })?;
 

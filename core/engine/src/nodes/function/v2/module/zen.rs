@@ -80,6 +80,8 @@ impl RuntimeListener for ZenListener {
                                     // v1 限制：function 模块子树暂不透传执行上下文
                                     // （ctx 为 rquickjs 作用域，需模块级捕获通道，见提案 D2 备注）
                                     execution_context: None,
+                                    // v1 同款限制：function 模块子树无祖先链，跨文档环仍由 max_depth 兜底
+                                    parent_chain: None,
                                 })
                                 .or_throw(&ctx)?;
 

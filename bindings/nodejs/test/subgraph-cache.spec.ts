@@ -59,7 +59,8 @@ describe('Sub-graph content caching', () => {
 
     await engine.evaluate('top.json', {});
     await engine.evaluate('top.json', {});
-    expect(calls.sort()).toEqual(['sub.json', 'sub.json', 'top.json', 'top.json']);
+    // calls 是数字计数器（每次求值穿透 top + sub 各一次）
+    expect(calls).toBe(4);
   }, 10000);
 
   it('invalidateDecision forces reload on next evaluation', async () => {

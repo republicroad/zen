@@ -50,6 +50,7 @@ describe('Sub-graph content caching', () => {
     let calls = 0;
     const engine = new ZenEngine({
       // 按 key 分流：子图必须是叶子图，否则自引用递归会在 TTL=0 下无限穿透
+      loaderTtlMs: 0,
       loader: async (key: string) => {
         calls += 1;
         return Buffer.from(JSON.stringify(key === 'sub.json' ? subGraph : topGraph));
